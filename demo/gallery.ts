@@ -257,6 +257,21 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "xy",
+    title: "Correlation",
+    description:
+      "Heat pump power against the outdoor temperature, hour by hour, with a trend line.",
+    config: {
+      title: "Heating curve",
+      chart_type: "xy",
+      graph_span: "14d",
+      series: [
+        { entity: "sensor.outdoor_temperature", name: "Outdoor" },
+        { entity: "sensor.heat_pump_power", name: "Heat pump", color: "#EF4444" },
+      ],
+    },
+  },
+  {
     id: "zoom",
     title: "Zoom and toolbox",
     description: "A week of power with a slider to zoom, and save as image.",

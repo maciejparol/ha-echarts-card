@@ -57,6 +57,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **Hour-by-day heatmaps** and **calendars**                       |       ❌        |      ✅      |
 | **State timelines** (who was home, lights, HVAC modes)           |       ❌        |      ✅      |
 | **Sankey** energy flows and **radar** charts                     |       ❌        |      ✅      |
+| **Correlations**: one sensor against another, with a trend line  |       ❌        |      ✅      |
 | A pulse on the latest value, glow, gradients                     |       ❌        |      ✅      |
 | One axis per unit without configuration                          |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                |      brush      |      ✅      |
@@ -152,6 +153,7 @@ Set `chart_type`. Every type takes the same `series` list.
 | `calendar`             | A value per day, like a contribution graph | Daily statistics            | `graph_span` 365d by default                               |
 | `timeline`             | States as colored bars                     | Its history, as text        | For binary sensors, lights, climate, persons…              |
 | `sankey`               | Flows between nodes                        | One value: the flow into it | `source` names the node it flows from                      |
+| `xy`                   | One value against another                  | Hourly statistics           | The first series is the x-axis; a trend line for the rest  |
 
 "One value" is the current state, or an `aggregate` of the window such as
 `max` or `delta` (see below). Names from apexcharts-card work too:
@@ -233,6 +235,25 @@ series:
 
 Each series is a flow from `source` into the node with the series' name.
 
+### Correlation
+
+```yaml
+type: custom:echarts-card
+title: Heating curve
+chart_type: xy
+graph_span: 14d
+series:
+  - entity: sensor.outdoor_temperature # the x-axis
+  - entity: sensor.heat_pump_power
+```
+
+Each series after the first is drawn against it: a point for every hour,
+from long-term statistics, with a straight line fitted through them. Its
+tooltip gives the slope, such as −105 W/°C, and R², how well the line fits
+(1 is perfectly). Entities without statistics are paired by their history,
+each value with the first series' value at that moment. `trendline: false`
+leaves the line out.
+
 ## Configuration reference
 
 Durations are written as `90s`, `30min` (or `30m`), `6h`, `2d`, `1w`,
@@ -303,6 +324,7 @@ theme variable such as `var(--red-color)`.
 | `source`            |                   | Sankeys: the node this series flows from.                                                                                                                                                  |
 | `state_colors`      |                   | Timelines: a color per state.                                                                                                                                                              |
 | `extend_to`         | `now`             | Draw the last state until `now`, the `end` of the window, or not (`false`).                                                                                                                |
+| `trendline`         | `true` for `xy`   | Correlations: a straight line fitted through the points.                                                                                                                                   |
 | `show.in_header`    | `true` for `line` |                                                                                                                                                                                            |
 | `show.in_chart`     | `true`            | `false` keeps a series in the header only.                                                                                                                                                 |
 | `show.in_legend`    | `true`            |                                                                                                                                                                                            |

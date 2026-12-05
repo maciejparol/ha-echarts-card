@@ -38,6 +38,8 @@ więc przesiadka zajmuje kilka minut.
   pomiarów.
 - **Oś czasu stanów**: kto był w domu, światła, tryby pompy ciepła.
 - **Sankey** (przepływ energii) i **radar**.
+- **Korelacja**: jeden czujnik względem drugiego (np. moc pompy ciepła
+  względem temperatury na zewnątrz), z linią trendu.
 - Pulsujący ostatni punkt, poświata, gradienty, płynne animacje.
 - Osobna oś dla każdej jednostki, bez konfiguracji.
 - Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
@@ -103,6 +105,7 @@ rosną na żywo, a okno przesuwa się z zegarem.
 | `calendar`             | Wartość dla każdego dnia                | Statystyki dzienne                                                           |
 | `timeline`             | Stany jako kolorowe paski               | Historię stanów                                                              |
 | `sankey`               | Przepływy między węzłami                | Jedną wartość; `source` to węzeł, z którego płynie                           |
+| `xy`                   | Jedną wartość względem drugiej          | Statystyki godzinowe; pierwsza seria to oś X, reszta dostaje linię trendu    |
 
 „Jedna wartość” to bieżący stan albo `aggregate` z okna, np. `max` lub
 `delta`.

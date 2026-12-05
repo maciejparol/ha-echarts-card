@@ -56,7 +56,7 @@ export const axisBound = (
   throw new Error(`Invalid yaxis ${kind} "${spec}"; use a number, "~10" or "|+2|"`);
 };
 
-interface AxisPlan {
+export interface AxisPlan {
   options: Json[];
   /** Series index → y-axis index. */
   axisOf: Map<number, number>;
@@ -64,7 +64,7 @@ interface AxisPlan {
 }
 
 /** One y-axis per entry of `yaxis`, or else one per unit, alternating sides. */
-const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
+export const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
   const { config, theme, fmt } = context;
   const axisOf = new Map<number, number>();
   const defs: YAxisConfig[] = config.yaxis.map((axis) => ({ ...axis }));

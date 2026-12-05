@@ -30,6 +30,7 @@ const ALIASES: Readonly<Record<string, ChartType>> = {
   radialbar: "gauge",
   punchcard: "heatmap",
   history: "timeline",
+  correlation: "xy",
 };
 
 const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
@@ -43,6 +44,7 @@ const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
   calendar: "365d",
   timeline: "24h",
   sankey: "24h",
+  xy: "7d",
 };
 
 const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
@@ -56,6 +58,7 @@ const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
   calendar: 190,
   timeline: 0,
   sankey: 300,
+  xy: 260,
 };
 
 const MIN_UPDATE_INTERVAL = 10_000;
@@ -226,6 +229,7 @@ export const normalizeSeries = (
     source: raw.source,
     stateColors: raw.state_colors ?? {},
     extendTo: raw.extend_to ?? "now",
+    trendline: raw.trendline ?? chartType === "xy",
     show: {
       in_header: show.in_header ?? chartType === "line",
       in_chart: show.in_chart ?? true,
@@ -252,7 +256,8 @@ export const normalizeConfig = (input: unknown): Config => {
   const raw = input as CardConfig;
   const named = raw.chart_type ?? "line";
   const chartType = ALIASES[named] ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
-  const defaultType: SeriesType = raw.chart_type === "scatter" ? "scatter" : "line";
+  const defaultType: SeriesType =
+    raw.chart_type === "scatter" || chartType === "xy" ? "scatter" : "line";
   if (!Array.isArray(raw.series)) {
     throw new Error(
       "Add at least one entry under series, such as - entity: sensor.power",

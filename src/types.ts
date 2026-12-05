@@ -11,6 +11,7 @@ export const CHART_TYPES = [
   "calendar",
   "timeline",
   "sankey",
+  "xy",
 ] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
@@ -92,6 +93,7 @@ export interface SeriesConfig {
   source?: string;
   state_colors?: Record<string, string>;
   extend_to?: ExtendTo;
+  trendline?: boolean;
   show?: SeriesShowConfig;
   echarts?: Record<string, unknown>;
 }
@@ -195,6 +197,7 @@ export interface Series {
   source?: string;
   stateColors: Record<string, string>;
   extendTo: ExtendTo;
+  trendline: boolean;
   show: Required<SeriesShowConfig>;
   echarts?: Record<string, unknown>;
 }

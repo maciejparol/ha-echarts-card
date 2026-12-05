@@ -49,7 +49,8 @@ export const statisticsFor = (
   hass: HomeAssistant,
   chartType: ChartType,
 ): Statistics | undefined => {
-  const auto = chartType === "heatmap" || chartType === "calendar";
+  const auto =
+    chartType === "heatmap" || chartType === "calendar" || chartType === "xy";
   const wanted: Partial<Statistics> | undefined =
     series.statistics ?? (auto && !series.attribute ? {} : undefined);
   if (!wanted || series.generator) return undefined;

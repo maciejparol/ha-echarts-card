@@ -71,6 +71,13 @@ const power = (at: number) =>
         : 0),
   );
 
+const outdoor = (at: number) =>
+  3 +
+  4.5 * wave(at, 14) +
+  3 * noise("outdoor", at, 9 * HOUR) +
+  // The weather drifts from day to day.
+  7 * noise("outdoor-weather", at, 4 * DAY);
+
 const NUMERIC: Record<string, Numeric> = {
   "sensor.power": { name: "Power", unit: "W", stateClass: "measurement", value: power },
   "sensor.solar_power": {
@@ -96,12 +103,14 @@ const NUMERIC: Record<string, Numeric> = {
     name: "Outdoor",
     unit: "°C",
     stateClass: "measurement",
+    value: outdoor,
+  },
+  "sensor.heat_pump_power": {
+    name: "Heat pump",
+    unit: "W",
+    stateClass: "measurement",
     value: (at) =>
-      3 +
-      4.5 * wave(at, 14) +
-      3 * noise("outdoor", at, 9 * HOUR) +
-      // The weather drifts from day to day.
-      7 * noise("outdoor-weather", at, 4 * DAY),
+      Math.max(150, 2300 - 105 * outdoor(at) + 900 * noise("heat-pump", at, 2 * HOUR)),
   },
   "sensor.humidity": {
     name: "Humidity",

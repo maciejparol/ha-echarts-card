@@ -298,6 +298,66 @@ describe("grids", () => {
   });
 });
 
+describe("correlations", () => {
+  const outdoor = computed([
+    [START, 0],
+    [START + HOUR, 5],
+    [START + 2 * HOUR, 10],
+  ]);
+  const heating = computed([
+    [START, 3000],
+    [START + HOUR, 2000],
+    [START + 2 * HOUR, 1000],
+  ]);
+
+  it("plots each series against the first, with a trend line", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          chart_type: "xy",
+          series: [
+            { entity: "sensor.outdoor", unit: "°C" },
+            { entity: "sensor.heating", unit: "W" },
+          ],
+        },
+        [outdoor, heating],
+      ),
+    );
+    expect(ids(option)).toEqual(["s1", "s1-trend"]);
+    const [points, trend] = seriesOf(option);
+    expect(points).toMatchObject({ type: "scatter" });
+    expect(points?.data).toEqual([
+      [0, 3000, START],
+      [5, 2000, START + HOUR],
+      [10, 1000, START + 2 * HOUR],
+    ]);
+    expect(trend?.data).toEqual([
+      [0, 3000],
+      [10, 1000],
+    ]);
+    expect(option.xAxis).toMatchObject({ type: "value", name: "sensor.outdoor (°C)" });
+    const tooltip = (option.tooltip as Json).formatter as (params: Json) => string;
+    expect(tooltip({ seriesId: "s1-trend" })).toContain("-200 W/°C");
+    expect(tooltip({ seriesId: "s1", value: [5, 2000, START + HOUR] })).toContain(
+      "2,000 W",
+    );
+  });
+
+  it("leaves the trend line out when asked", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          chart_type: "xy",
+          series: [{ entity: "sensor.outdoor" }, { entity: "sensor.heating" }],
+          all_series_config: { trendline: false },
+        },
+        [outdoor, heating],
+      ),
+    );
+    expect(ids(option)).toEqual(["s1"]);
+  });
+});
+
 describe("buildOption", () => {
   it.each(CHART_TYPES)("builds %s with no series yet", (chart_type) => {
     expect(() =>

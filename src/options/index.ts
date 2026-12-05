@@ -5,6 +5,7 @@ import type { BuildContext, Json } from "./common";
 import { buildCalendar, buildHeatmap, buildTimeline } from "./grid";
 import { buildGauge, buildPie, buildRadar, buildSankey } from "./single";
 import { buildTimeseries } from "./timeseries";
+import { buildXY } from "./xy";
 
 export type { BuildContext } from "./common";
 
@@ -19,6 +20,7 @@ const BUILDERS: Readonly<Record<ChartType, (context: BuildContext) => Json>> = {
   calendar: buildCalendar,
   timeline: buildTimeline,
   sankey: buildSankey,
+  xy: buildXY,
 };
 
 /** Merges each series' `echarts` options into the ECharts series with its id. */

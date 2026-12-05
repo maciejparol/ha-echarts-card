@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { indexAt, linearFit, pairUp, valueAt } from "../src/data/stats";
+import type { Point } from "../src/types";
+
+const points: Point[] = [
+  [10, 1],
+  [20, null],
+  [30, 3],
+];
+
+describe("valueAt", () => {
+  it("holds the last value until the next one", () => {
+    expect(indexAt(points, 5)).toBe(-1);
+    expect(indexAt(points, 10)).toBe(0);
+    expect(indexAt(points, 29)).toBe(1);
+    expect(indexAt(points, 99)).toBe(2);
+    expect(valueAt(points, 5)).toBeNull();
+    expect(valueAt(points, 15)).toBe(1);
+    expect(valueAt(points, 25)).toBeNull();
+    expect(valueAt(points, 30)).toBe(3);
+    expect(valueAt([], 30)).toBeNull();
+  });
+});
+
+describe("pairUp", () => {
+  it("pairs each y value with the x value at its time", () => {
+    const y: Point[] = [
+      [5, 100],
+      [10, 110],
+      [25, 120],
+      [35, null],
+      [40, 130],
+    ];
+    expect(pairUp(points, y)).toEqual([
+      [1, 110, 10],
+      [3, 130, 40],
+    ]);
+  });
+});
+
+describe("linearFit", () => {
+  it("fits a straight line and says how well", () => {
+    const fit = linearFit([
+      [0, 1],
+      [1, 3],
+      [2, 5],
+    ]);
+    expect(fit?.slope).toBeCloseTo(2);
+    expect(fit?.intercept).toBeCloseTo(1);
+    expect(fit?.r2).toBeCloseTo(1);
+    const loose = linearFit([
+      [0, 0],
+      [1, 2],
+      [2, 1],
+      [3, 3],
+    ]);
+    expect(loose?.r2).toBeGreaterThan(0);
+    expect(loose?.r2).toBeLessThan(1);
+  });
+
+  it("stays precise with times in milliseconds", () => {
+    const start = 1_780_000_000_000;
+    const fit = linearFit([
+      [start, 10],
+      [start + 3_600_000, 11],
+      [start + 7_200_000, 12],
+    ]);
+    expect((fit?.slope ?? 0) * 3_600_000).toBeCloseTo(1);
+  });
+
+  it("needs two different x values", () => {
+    expect(linearFit([[1, 1]])).toBeUndefined();
+    expect(
+      linearFit([
+        [1, 1],
+        [1, 2],
+      ]),
+    ).toBeUndefined();
+  });
+});

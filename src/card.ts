@@ -377,6 +377,11 @@ export class EChartsCard extends LitElement {
       return this.computed.every((data) => data.value === null);
     if (chartType === "timeline")
       return this.computed.every((data) => !data.states?.length);
+    if (chartType === "xy")
+      return (
+        !this.computed[0]?.points.length ||
+        this.computed.slice(1).every((data) => data.points.length === 0)
+      );
     return this.computed.every((data) => data.points.length === 0);
   }
 
