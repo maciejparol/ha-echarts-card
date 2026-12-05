@@ -52,6 +52,8 @@ więc przesiadka zajmuje kilka minut.
 - Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
 - **Wspólny kursor i zoom** kart z tym samym `group`: najedź na jeden
   wykres, a pozostałe pokażą tę samą chwilę.
+- **Porównanie** z wczoraj albo z zeszłym tygodniem jedną linijką
+  (`compare: 1d`), ze zmianą w dymku: ▲ 120 W · 15%.
 - **Zacieniowane okresy** z innej encji (grzanie, tania energia) i **linie
   odniesienia** z wartości albo stanu encji, np. temperatury zadanej.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
@@ -179,17 +181,14 @@ series:
 ```
 
 ```yaml
-# Dziś i wczoraj
+# Dziś i wczoraj: wczoraj przerywaną linią, zmiana w dymku
 type: custom:echarts-card
 span: { start: day }
 series:
   - entity: sensor.moc
     name: Dziś
     type: area
-  - entity: sensor.moc
-    name: Wczoraj
-    offset: -1d
-    show: { pulse: false, in_header: false }
+    compare: { offset: 1d, name: Wczoraj }
 ```
 
 ## Przesiadka z apexcharts-card

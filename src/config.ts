@@ -158,6 +158,47 @@ const merge = (base: Partial<SeriesConfig>, own: SeriesConfig): SeriesConfig => 
       : (own.statistics ?? base.statistics),
 });
 
+const compareOf = (raw: SeriesConfig["compare"], entity: string): Series["compare"] => {
+  if (raw === undefined) return undefined;
+  const { offset, name, color } = typeof raw === "object" ? raw : { offset: raw };
+  const ms = Math.abs(parseDuration(offset));
+  if (ms === 0) throw new Error(`compare of ${entity} must not be zero`);
+  return { ms, name, color };
+};
+
+const COMPARABLE = new Set<SeriesType>(["line", "area", "column", "scatter"]);
+
+const comparisons = (series: Series[], chartType: ChartType): Series[] => {
+  if (chartType !== "line") return [];
+  return series
+    .filter((item) => item.compare && COMPARABLE.has(item.type))
+    .map((item, position): Series => {
+      const index = series.length + position;
+      const compare = item.compare ?? { ms: 0 };
+      return {
+        ...item,
+        index,
+        id: `s${index}`,
+        name: compare.name,
+        color: compare.color ?? item.color,
+        stack: undefined,
+        offsetMs: item.offsetMs - compare.ms,
+        thresholds: [],
+        trendline: false,
+        role: "compare",
+        compareOf: item.index,
+        show: {
+          ...item.show,
+          in_header: false,
+          legend_value: false,
+          extremas: false,
+          datalabels: false,
+          pulse: false,
+        },
+      };
+    });
+};
+
 export const normalizeSeries = (
   raw: SeriesConfig,
   index: number,
@@ -226,6 +267,7 @@ export const normalizeSeries = (
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
     offsetMs: optionalDuration(raw.offset) ?? 0,
+    compare: compareOf(raw.compare, entity),
     groupBy,
     statistics,
     transform: raw.transform ? compileTransform(raw.transform, entity) : undefined,
@@ -291,9 +333,10 @@ export const normalizeConfig = (input: unknown): Config => {
     animation: raw.effects?.animation ?? true,
   };
   const base = raw.all_series_config ?? {};
-  const series = raw.series.map((item, index) =>
+  const series: Series[] = raw.series.map((item, index) =>
     normalizeSeries(merge(base, item), index, chartType, defaultType, effects.pulse),
   );
+  series.push(...comparisons(series, chartType));
 
   if (raw.mark_areas !== undefined && !Array.isArray(raw.mark_areas)) {
     throw new Error("mark_areas must be a list");

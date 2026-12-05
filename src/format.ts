@@ -50,7 +50,17 @@ export interface Formatter {
   month(at: number): string;
   duration(ms: number): string;
   percent(value: number): string;
+  ago(ms: number): string;
 }
+
+const AGO: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 86_400_000],
+  ["month", 30 * 86_400_000],
+  ["week", 7 * 86_400_000],
+  ["day", 86_400_000],
+  ["hour", 3_600_000],
+  ["minute", 60_000],
+];
 
 export const formatter = (
   hass: HomeAssistant | undefined,
@@ -83,6 +93,7 @@ export const formatter = (
   });
   const weekday = dates({ weekday: "short" });
   const month = dates({ month: "short", year: "numeric" });
+  const relative = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
     maximumFractionDigits: 1,
@@ -109,6 +120,13 @@ export const formatter = (
     date: (at) => date.format(at),
     dateTime: (at) => dateTime.format(at),
     weekday: (at) => weekday.format(at),
+    ago: (ms) => {
+      const size = Math.abs(ms);
+      const [unit, length] = AGO.find(
+        ([, length]) => size >= length && size % length === 0,
+      ) ?? ["minute", 60_000];
+      return relative.format(-Math.round(size / length), unit);
+    },
     month: (at) => month.format(at),
     duration: (ms) => {
       const minutes = Math.round(Math.abs(ms) / 60_000);

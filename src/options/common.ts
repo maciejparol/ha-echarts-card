@@ -82,7 +82,7 @@ export const tooltipTitle = (text: string): string =>
 
 export const legendOption = (
   context: BuildContext,
-  names: string[],
+  names: (string | Json)[],
   extra: Json = {},
 ): Json => ({
   type: "scroll",

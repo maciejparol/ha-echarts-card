@@ -1,5 +1,6 @@
 // Time series: lines, areas, columns, scatters and min–max bands over time.
 import type { Box } from "../data/aggregate";
+import type { Computed } from "../data/series";
 import { alpha, fade, type Theme } from "../theme";
 import type { MarkLine, Point, Series, YAxisConfig } from "../types";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
@@ -268,6 +269,86 @@ interface TimeLabelExtra {
   time?: { level?: number };
 }
 
+const spacing = (points: Point[]): number | undefined => {
+  let least: number | undefined;
+  for (let index = 1; index < points.length; index += 1) {
+    const gap = (points[index]?.[0] ?? 0) - (points[index - 1]?.[0] ?? 0);
+    if (gap > 0 && (least === undefined || gap < least)) least = gap;
+  }
+  return least;
+};
+
+const ghostItem = (
+  common: Json,
+  series: Series,
+  computed: Computed,
+  color: string,
+  theme: Theme,
+): Json => {
+  if (series.type === "scatter") {
+    return {
+      ...common,
+      type: "scatter",
+      z: 2,
+      data: computed.points,
+      symbolSize: 6,
+      itemStyle: {
+        color: alpha(color, 0.12),
+        borderColor: alpha(color, 0.6),
+        borderWidth: 1,
+      },
+    };
+  }
+  const points = computed.points;
+  const step =
+    series.type === "column" ? (computed.step ?? spacing(points)) : undefined;
+  const middle = computed.step === undefined ? 0 : step;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const data =
+    step !== undefined && middle !== undefined && first && last
+      ? [
+          [first[0] + middle / 2 - step / 2, first[1]],
+          ...points.map(([at, value]) => [at + middle / 2, value]),
+          [last[0] + middle / 2 + step / 2, last[1]],
+        ]
+      : points;
+  return {
+    ...common,
+    type: "line",
+    z: 2,
+    data,
+    showSymbol: false,
+    symbol: "circle",
+    symbolSize: 6,
+    smooth: step === undefined && series.curve === "smooth" ? 0.35 : false,
+    smoothMonotone: "x",
+    step: step !== undefined ? "middle" : series.curve === "stepline" ? "end" : false,
+    connectNulls: false,
+    lineStyle: {
+      color: alpha(color, 0.75),
+      width: Math.max(1.5, series.strokeWidth - 0.5),
+      type: [5, 4],
+      cap: "round",
+      join: "round",
+    },
+    itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
+  };
+};
+
+const changeText = (
+  context: BuildContext,
+  index: number,
+  current: number,
+  earlier: number,
+): string => {
+  const delta = current - earlier;
+  const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "=";
+  const share =
+    earlier === 0 ? "" : ` · ${context.fmt.percent(Math.abs(delta / earlier))}`;
+  return `${arrow} ${formatSeriesValue(context, index, Math.abs(delta))}${share}`;
+};
+
 export const buildTimeseries = (context: BuildContext): Json => {
   const { config, data, colors, names, theme, fmt, t, span, now } = context;
   const shown = visible(context);
@@ -314,6 +395,11 @@ export const buildTimeseries = (context: BuildContext): Json => {
         itemStyle: { opacity: 0.25 },
       },
     };
+
+    if (series.compareOf !== undefined) {
+      list.push(ghostItem(common, series, computed, color, theme));
+      continue;
+    }
 
     let item: Json;
     if (series.type === "column") {
@@ -529,13 +615,17 @@ export const buildTimeseries = (context: BuildContext): Json => {
   };
   list.push(...areaItems(context), ...lineItems(context, placeLine));
 
-  const legendNames = [
-    ...new Set(
-      [...shown.filter((series) => series.show.in_legend), ...markAreas(context)].map(
-        (series) => names[series.index] ?? series.entity,
-      ),
-    ),
+  const legendSeries = [
+    ...shown.filter((series) => series.show.in_legend),
+    ...markAreas(context),
   ];
+  const nameOf = (series: Series) => names[series.index] ?? series.entity;
+  const legendNames = [...new Set(legendSeries.map(nameOf))];
+  const legendData = legendNames.map((name) =>
+    legendSeries.find((series) => nameOf(series) === name)?.compareOf === undefined
+      ? name
+      : { name, itemStyle: { opacity: 0.45 } },
+  );
   const showLegend = config.show.legend ?? legendNames.length > 1;
   const slider = config.show.zoom === "slider";
 
@@ -593,6 +683,36 @@ export const buildTimeseries = (context: BuildContext): Json => {
             : `${fmt.number(low, context.decimals[index])} – ${formatSeriesValue(context, index, high)}`;
         return [tooltipRow(color, name, range)];
       }
+      if (series.compareOf !== undefined) {
+        const earlier = valueOf(param.value);
+        const rows = [
+          tooltipRow(
+            alpha(color, 0.5),
+            name,
+            formatSeriesValue(context, index, earlier),
+          ),
+        ];
+        const original = series.compareOf;
+        const match = items.find(
+          (other) =>
+            other.seriesId !== undefined &&
+            byId.get(other.seriesId)?.index === original,
+        );
+        const current = match ? valueOf(match.value) : null;
+        const latest = data[original]?.points.at(-1)?.[0];
+        const reach =
+          latest === undefined ? -Infinity : latest + (data[original]?.step ?? 0);
+        if (current !== null && earlier !== null && at !== undefined && at <= reach) {
+          rows.push(
+            tooltipRow(
+              "transparent",
+              t("change"),
+              changeText(context, original, current, earlier),
+            ),
+          );
+        }
+        return rows;
+      }
       const value = valueOf(param.value);
       const dot = series.thresholds.length
         ? thresholdColor(context, series, value, color)
@@ -623,7 +743,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     series: [...list, ...pulses],
     visualMap: visualMaps,
     legend: {
-      ...legendOption(context, legendNames),
+      ...legendOption(context, legendData),
       show: showLegend,
       formatter: (name: string) => {
         const series = shown.find((item) => names[item.index] === name);

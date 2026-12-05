@@ -553,13 +553,29 @@ export class EChartsCard extends LitElement {
     this.context = {
       config,
       data: this.computed,
-      colors: config.series.map((series) =>
-        seriesColor(theme, this, series.index, series.color),
-      ),
-      names: config.series.map((series) => {
+      colors: config.series.reduce<string[]>((colors, series) => {
+        const original =
+          series.compareOf === undefined || series.color !== undefined
+            ? undefined
+            : colors[series.compareOf];
+        colors.push(original ?? seriesColor(theme, this, series.index, series.color));
+        return colors;
+      }, []),
+      names: config.series.reduce<string[]>((names, series) => {
         const friendly = hass.states[series.entity]?.attributes.friendly_name;
-        return series.name ?? (typeof friendly === "string" ? friendly : series.entity);
-      }),
+        const own =
+          series.name ?? (typeof friendly === "string" ? friendly : series.entity);
+        const original =
+          series.compareOf === undefined || series.name !== undefined
+            ? undefined
+            : names[series.compareOf];
+        names.push(
+          original === undefined
+            ? own
+            : `${original} (${fmt.ago(series.compare?.ms ?? 0)})`,
+        );
+        return names;
+      }, []),
       units,
       decimals: config.series.map(
         (series) =>

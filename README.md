@@ -64,6 +64,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **Treemaps** and **sunbursts**: house → floor → room                              |       ❌        |      ✅      |
 | Hourly **prices and forecasts** from attributes (Nord Pool, Solcast)              | data_generator  |      ✅      |
 | **Shaded periods** from another entity (heating, cheap hours) and reference lines |  static lines   |      ✅      |
+| **Compare** with yesterday or last week in one line, the change in the tooltip    | a second series |      ✅      |
 | A pulse on the latest value, glow, gradients                                      |       ❌        |      ✅      |
 | One axis per unit without configuration                                           |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
@@ -88,7 +89,7 @@ where you can hover, zoom and copy each card's YAML.
 |                                                                                                                            **Donut**                                                                                                                            |                                                                                                                     **Gauge**                                                                                                                     |
 |                          <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/rings-dark.png"><img alt="Battery levels as concentric rings" src="docs/images/screenshots/rings-light.png"></picture>                           | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/sankey-dark.png"><img alt="Today's energy flowing from grid and solar to the house and its loads" src="docs/images/screenshots/sankey-light.png"></picture> |
 |                                                                                                                       **Activity rings**                                                                                                                        |                                                                                                             **Energy flow (sankey)**                                                                                                              |
-|             <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/columns-dark.png"><img alt="Energy per hour as columns, with yesterday as a step line" src="docs/images/screenshots/columns-light.png"></picture>             |                     <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/radar-dark.png"><img alt="Power of every room on a radar" src="docs/images/screenshots/radar-light.png"></picture>                      |
+|            <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/columns-dark.png"><img alt="Energy per hour as columns, with yesterday dashed over them" src="docs/images/screenshots/columns-light.png"></picture>            |                     <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/radar-dark.png"><img alt="Power of every room on a radar" src="docs/images/screenshots/radar-light.png"></picture>                      |
 |                                                                                                                    **Columns vs. yesterday**                                                                                                                    |                                                                                                                     **Radar**                                                                                                                     |
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/heatmap-dark.png"><img alt="A week of energy as an hour-by-day heatmap" src="docs/images/screenshots/heatmap-light.png"></picture>
@@ -382,6 +383,7 @@ theme variable such as `var(--red-color)`.
 | `unit`              | the entity's      |                                                                                                                                                                                            |
 | `yaxis_id`          |                   | The `id` of the y-axis to use.                                                                                                                                                             |
 | `offset`            |                   | Shift this series in time, e.g. `-1d` to compare with yesterday.                                                                                                                           |
+| `compare`           |                   | Add this series from earlier, dashed, e.g. `1d` or `1w`; the tooltip tells the change. Or `{ offset, name, color }`. Charts over time only.                                                |
 | `group_by.func`     | `avg`             | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`.                                                                                                         |
 | `group_by.duration` | `1h`              | The length of each group.                                                                                                                                                                  |
 | `group_by.fill`     | `last`            | Empty groups: `last` value, `zero` or `null` (a gap). Sums and counts fill with zero.                                                                                                      |
@@ -559,14 +561,16 @@ graph_span: 24h
 span: { start: day }
 series:
   - entity: sensor.power
-    name: Today
     type: area
-  - entity: sensor.power
-    name: Yesterday
-    offset: -1d
-    color: var(--secondary-text-color)
-    show: { pulse: false, in_header: false }
+    compare: 1d
 ```
+
+The same series from a day earlier is drawn dashed in its color, named
+"Power (yesterday)" in your language, and runs on past now, so you see
+what the rest of the day looked like. Hover for both values and the change:
+▲ 120 W · 15%. Over columns, the earlier period is a dashed step over each
+column. For a series of its own, styled any way, shift a copy with
+`offset: -1d` instead.
 
 ### Energy per day, as columns
 

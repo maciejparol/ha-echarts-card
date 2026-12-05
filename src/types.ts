@@ -93,6 +93,7 @@ export interface SeriesConfig {
   unit?: string;
   yaxis_id?: string;
   offset?: string;
+  compare?: string | { offset: string; name?: string; color?: string };
   group_by?: { func?: Func; duration?: string; fill?: Fill };
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
   transform?: string;
@@ -221,6 +222,8 @@ export interface Series {
   unit?: string;
   yaxisId?: string;
   offsetMs: number;
+  compare?: { ms: number; name?: string; color?: string };
+  compareOf?: number;
   groupBy?: GroupBy;
   /** Statistics as configured; heatmaps and calendars choose them when absent. */
   statistics?: Partial<Statistics>;
@@ -241,7 +244,7 @@ export interface Series {
   trendline: boolean;
   show: Required<SeriesShowConfig>;
   echarts?: Record<string, unknown>;
-  role?: "mark_area";
+  role?: "mark_area" | "compare";
   marks?: { states?: string[]; above?: number; below?: number };
 }
 

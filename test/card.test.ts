@@ -163,6 +163,17 @@ describe("echarts-card", () => {
     expect(chart.setGroup).toHaveBeenLastCalledWith(undefined);
   });
 
+  it("names a comparison by how long ago it was, in the series' color", async () => {
+    await mount(
+      { series: [{ entity: "sensor.temperature", compare: "1d" }] },
+      fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+    );
+    const [today, yesterday] = (lastOption()?.series ?? []) as Json[];
+    expect(today?.name).toBe("Living room");
+    expect(yesterday?.name).toBe("Living room (yesterday)");
+    expect((yesterday?.itemStyle as Json).color).toBe((today?.itemStyle as Json).color);
+  });
+
   it("opens more info from the header", async () => {
     const card = await mount(
       { series: [{ entity: "sensor.temperature" }] },

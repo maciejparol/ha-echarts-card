@@ -120,29 +120,20 @@ export const EXAMPLES: Example[] = [
   },
   {
     id: "columns",
-    title: "Hourly columns",
+    title: "Compared with yesterday",
     description:
-      "Energy per hour from statistics, compared with the same hours yesterday.",
+      "Energy per hour from statistics, with yesterday's hours dashed over them and the change in the tooltip.",
     config: {
       title: "Energy per hour",
       graph_span: "24h",
-      span: { end: "hour" },
+      span: { start: "day" },
       series: [
         {
           entity: "sensor.energy",
           name: "Today",
           type: "column",
           statistics: { type: "change", period: "hour" },
-        },
-        {
-          entity: "sensor.energy",
-          name: "Yesterday",
-          type: "line",
-          curve: "stepline",
-          offset: "-1d",
-          color: "#8B5CF6",
-          statistics: { type: "change", period: "hour" },
-          show: { in_header: false },
+          compare: { offset: "1d", name: "Yesterday" },
         },
       ],
     },
