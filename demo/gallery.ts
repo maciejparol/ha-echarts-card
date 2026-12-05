@@ -54,16 +54,22 @@ export const EXAMPLES: Example[] = [
   {
     id: "band",
     title: "Min–max band",
-    description: "Hourly minimum and maximum from long-term statistics, with the mean.",
+    description:
+      "Each day's minimum and maximum from long-term statistics, with the mean.",
     config: {
       title: "Outdoor temperature",
-      graph_span: "7d",
+      graph_span: "30d",
       series: [
-        { entity: "sensor.outdoor_temperature", name: "Range", type: "band" },
+        {
+          entity: "sensor.outdoor_temperature",
+          name: "Range",
+          type: "band",
+          statistics: { period: "day" },
+        },
         {
           entity: "sensor.outdoor_temperature",
           name: "Mean",
-          statistics: { type: "mean", period: "hour" },
+          statistics: { type: "mean", period: "day" },
           show: { in_header: false, pulse: false },
         },
       ],

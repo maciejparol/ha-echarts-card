@@ -74,7 +74,7 @@ where you can hover, zoom and copy each card's YAML.
 | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/power-dark.png"><img alt="An area chart of house power with a glowing line, extremes and a pulsing latest value" src="docs/images/screenshots/power-light.png"></picture> |                <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/climate-dark.png"><img alt="Temperature and humidity on two axes" src="docs/images/screenshots/climate-light.png"></picture>                 |
 |                                                                                                          **Live power** — area, glow, extremes, pulse                                                                                                           |                                                                                                              **Two units, two axes**                                                                                                              |
-|              <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/band-dark.png"><img alt="A week of outdoor temperature as a min–max band with the mean" src="docs/images/screenshots/band-light.png"></picture>              |           <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/co2-dark.png"><img alt="CO2 that turns from green to amber to red at thresholds" src="docs/images/screenshots/co2-light.png"></picture>           |
+|          <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/band-dark.png"><img alt="A month of outdoor temperature as a daily min–max band with the mean" src="docs/images/screenshots/band-light.png"></picture>           |           <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/co2-dark.png"><img alt="CO2 that turns from green to amber to red at thresholds" src="docs/images/screenshots/co2-light.png"></picture>           |
 |                                                                                                                **Min–max band** from statistics                                                                                                                 |                                                                                                               **Color thresholds**                                                                                                                |
 |                 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/donut-dark.png"><img alt="A donut of power by room with the total in the middle" src="docs/images/screenshots/donut-light.png"></picture>                 |                       <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/gauge-dark.png"><img alt="A gauge with a gradient arc" src="docs/images/screenshots/gauge-light.png"></picture>                       |
 |                                                                                                                            **Donut**                                                                                                                            |                                                                                                                     **Gauge**                                                                                                                     |
@@ -439,18 +439,19 @@ series:
     show: { datalabels: true }
 ```
 
-### A week of temperature, minimum to maximum
+### A month of temperature, minimum to maximum
 
 ```yaml
 type: custom:echarts-card
-graph_span: 7d
+graph_span: 30d
 series:
   - entity: sensor.outdoor_temperature
     name: Range
     type: band
+    statistics: { period: day }
   - entity: sensor.outdoor_temperature
     name: Mean
-    statistics: { type: mean, period: hour }
+    statistics: { type: mean, period: day }
 ```
 
 ### A forecast with data_generator
