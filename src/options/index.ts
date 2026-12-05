@@ -48,11 +48,15 @@ const withSeriesOptions = (option: Json, context: BuildContext): Json => {
   };
 };
 
+const still = (option: Json): Json => {
+  const tooltip = option.tooltip;
+  if (!tooltip || typeof tooltip !== "object" || Array.isArray(tooltip)) return option;
+  return { ...option, tooltip: { ...tooltip, transitionDuration: 0 } };
+};
+
 export const buildOption = (context: BuildContext): Json => {
-  const option = withSeriesOptions(
-    BUILDERS[context.config.chartType](context),
-    context,
-  );
+  const built = withSeriesOptions(BUILDERS[context.config.chartType](context), context);
+  const option = context.still ? still(built) : built;
   const extra = context.config.echartsOptions;
   return extra ? (deepMerge(option, evaluate(extra)) as Json) : option;
 };

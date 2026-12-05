@@ -64,6 +64,7 @@ więc przesiadka zajmuje kilka minut.
   albo miesięcznymi zależnie od jego długości.
 - **Zacieniowane okresy** z innej encji (grzanie, tania energia) i **linie
   odniesienia** z wartości albo stanu encji, np. temperatury zadanej.
+- Bez animacji i pulsowania, gdy system prosi o **ograniczenie ruchu**.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
   czasowa jak w Twoim profilu; interfejs po polsku.
 - **Edytor wizualny** dla prawie wszystkich opcji, w zwijanych sekcjach:

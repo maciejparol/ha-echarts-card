@@ -531,7 +531,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
         pulses.push({
           id: `${series.id}-pulse`,
           name: names[index],
-          type: "effectScatter",
+          type: context.still ? "scatter" : "effectScatter",
           yAxisIndex,
           data: [last],
           symbolSize: 8,
@@ -539,7 +539,9 @@ export const buildTimeseries = (context: BuildContext): Json => {
           silent: true,
           tooltip: { show: false },
           legendHoverLink: false,
-          rippleEffect: { brushType: "stroke", scale: 3.6, period: 3.2, number: 2 },
+          rippleEffect: context.still
+            ? undefined
+            : { brushType: "stroke", scale: 3.6, period: 3.2, number: 2 },
           itemStyle: { color: pulseColor, shadowBlur: 12, shadowColor: pulseColor },
         });
       }

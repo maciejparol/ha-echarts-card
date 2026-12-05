@@ -107,6 +107,11 @@ export class EChartsCard extends LitElement {
   private energyWait: number | undefined;
   private energyTries = 0;
   private readonly gesture = new Gesture();
+  private motion: MediaQueryList | undefined;
+  private readonly onMotion = () => {
+    this.buildChartOption();
+    this.requestUpdate();
+  };
   private fetchedAt = 0;
   private generation = 0;
   private generatorRun = 0;
@@ -187,6 +192,8 @@ export class EChartsCard extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    this.motion.addEventListener("change", this.onMotion);
     this.tick = window.setInterval(() => {
       this.onTick();
     }, TICK_MS);
@@ -199,6 +206,7 @@ export class EChartsCard extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this.tick);
+    this.motion?.removeEventListener("change", this.onMotion);
     this.stopEnergy();
     this.gesture.dispose();
     window.clearTimeout(this.renderTimer);
@@ -632,6 +640,7 @@ export class EChartsCard extends LitElement {
       span,
       now: Date.now(),
       resolve: (color) => resolveColor(this, color),
+      still: this.motion?.matches ?? false,
     };
     try {
       this.option = buildOption(this.context);

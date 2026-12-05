@@ -74,6 +74,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | Follows the **Energy dashboard's date picker**                                    |       ❌        |      ✅      |
 | **Tap, hold and double tap** actions, on values and on the chart                  |       ❌        |      ✅      |
 | Follows the Home Assistant theme, light and dark, live                            |     partly      |      ✅      |
+| Keeps still when the system asks for **reduced motion**                           |       ❌        |      ✅      |
 | Numbers, dates and the time zone as set in your profile                           |     partly      |      ✅      |
 | A **visual editor** for nearly every option, in sections                          |       ❌        |      ✅      |
 | Canvas or SVG rendering                                                           |       SVG       |     both     |
@@ -364,8 +365,8 @@ theme variable such as `var(--red-color)`.
 | `show.grid_lines`                                | `true`            |                                                                                                                                    |
 | `effects.glow`                                   | `true`            | A soft glow under lines and rings.                                                                                                 |
 | `effects.gradient`                               | `true`            | Gradient fills; flat colors otherwise.                                                                                             |
-| `effects.pulse`                                  | `true`            | A pulse at the latest value of lines.                                                                                              |
-| `effects.animation`                              | `true`            |                                                                                                                                    |
+| `effects.pulse`                                  | `true`            | A pulse at the latest value of lines; a still dot with reduced motion.                                                             |
+| `effects.animation`                              | `true`            | Off by itself, with the pulse, when the system asks for reduced motion.                                                            |
 | `hours_12`                                       | your profile      | Force a 12- or 24-hour clock.                                                                                                      |
 | `group`                                          |                   | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment.                            |
 | `energy_date_selection`                          | `false`           | On an Energy dashboard, show the period picked in its date picker instead of `graph_span`. See [below](#on-the-energy-dashboard).  |

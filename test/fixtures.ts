@@ -79,6 +79,7 @@ export const buildContext = (
     span: { start: NOW - DAY, end: NOW },
     now: NOW,
     resolve: (color) => color,
+    still: false,
   };
 };
 

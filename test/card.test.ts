@@ -261,6 +261,33 @@ describe("echarts-card", () => {
     });
   });
 
+  it("stops moving when the system asks for less motion", async () => {
+    let reduce = false;
+    let changed: (() => void) | undefined;
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          get matches() {
+            return query.includes("reduced-motion") && reduce;
+          },
+          addEventListener: (_type: string, listener: () => void) => {
+            if (query.includes("reduced-motion")) changed = listener;
+          },
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    const card = await mount(
+      { series: [{ entity: "sensor.temperature" }] },
+      fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+    );
+    expect(lastOption()?.animation).toBe(true);
+    reduce = true;
+    changed?.();
+    await card.updateComplete;
+    expect(lastOption()?.animation).toBe(false);
+    spy.mockRestore();
+  });
+
   it("opens more info from the header", async () => {
     const card = await mount(
       { series: [{ entity: "sensor.temperature" }] },

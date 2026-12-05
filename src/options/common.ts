@@ -26,6 +26,7 @@ export interface BuildContext {
   now: number;
   /** Resolves CSS variables in colors from the configuration. */
   resolve: (color: string) => string;
+  still: boolean;
 }
 
 /** The series shown in the chart, with their index among all series. */
@@ -40,7 +41,7 @@ export const formatSeriesValue = (
 
 export const baseOption = (context: BuildContext): Json => {
   const { theme, config } = context;
-  const animation = config.effects.animation;
+  const animation = config.effects.animation && !context.still;
   return {
     backgroundColor: "transparent",
     color: context.colors,
