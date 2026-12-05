@@ -96,7 +96,12 @@ const NUMERIC: Record<string, Numeric> = {
     name: "Outdoor",
     unit: "°C",
     stateClass: "measurement",
-    value: (at) => 3 + 4.5 * wave(at, 14) + 3 * noise("outdoor", at, 9 * HOUR),
+    value: (at) =>
+      3 +
+      4.5 * wave(at, 14) +
+      3 * noise("outdoor", at, 9 * HOUR) +
+      // The weather drifts from day to day.
+      7 * noise("outdoor-weather", at, 4 * DAY),
   },
   "sensor.humidity": {
     name: "Humidity",
