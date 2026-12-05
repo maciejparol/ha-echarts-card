@@ -1,0 +1,186 @@
+<div align="center">
+
+<img alt="ECharts Card: piękne, interaktywne wykresy dla Home Assistant" src="docs/images/hero.svg" width="100%">
+
+# ECharts Card dla Home Assistant
+
+**Piękne, interaktywne wykresy na dashboard, zbudowane na [Apache ECharts](https://echarts.apache.org).**
+Historia i statystyki długoterminowe jako świecące linie, obszary, słupki i
+pasma min–maks; wskaźniki i pierścienie; wykresy kołowe; mapy ciepła
+godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
+Konfiguracja jak w [apexcharts-card](https://github.com/RomRider/apexcharts-card),
+więc przesiadka zajmuje kilka minut.
+
+[![CI](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml/badge.svg)](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/maciejparol/ha-echarts-card?sort=semver)](https://github.com/maciejparol/ha-echarts-card/releases)
+[![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.6%2B-18BCF2.svg)](https://www.home-assistant.io/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**[▶ Demo na żywo](https://maciejparol.github.io/ha-echarts-card/?lang=pl)** — każdy rodzaj wykresu w przeglądarce, z gotowym YAML
+
+[![Otwórz to repozytorium w HACS w swoim Home Assistant.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maciejparol&repository=ha-echarts-card&category=plugin)
+
+</div>
+
+> 🇬🇧 Pełna dokumentacja wszystkich opcji jest w [README.md](README.md);
+> nazwy opcji są takie same.
+
+## Co potrafi
+
+- **Linie, obszary, słupki, punkty i pasma min–maks** z historii albo ze
+  statystyk długoterminowych, z `group_by`, `transform`, `data_generator`,
+  `offset` (np. porównanie z wczoraj) i progami kolorów.
+- **Wskaźnik** z gradientowym łukiem albo **pierścienie** dla kilku encji.
+- **Wykres kołowy, pierścieniowy i różany** z sumą w środku.
+- **Mapa ciepła godzina × dzień** i **kalendarz** dziennych wartości —
+  statystyki wybierane same: zmiana dla liczników energii, średnia dla
+  pomiarów.
+- **Oś czasu stanów**: kto był w domu, światła, tryby pompy ciepła.
+- **Sankey** (przepływ energii) i **radar**.
+- Pulsujący ostatni punkt, poświata, gradienty, płynne animacje.
+- Osobna oś dla każdej jednostki, bez konfiguracji.
+- Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
+- Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
+  czasowa jak w Twoim profilu; interfejs po polsku.
+- Edytor wizualny dla podstawowych opcji.
+
+## Instalacja
+
+### HACS
+
+1. Kliknij **Otwórz w HACS** powyżej albo w HACS wybierz **⋮ → Własne
+   repozytoria**, dodaj `https://github.com/maciejparol/ha-echarts-card` z typem
+   **Dashboard**.
+2. Pobierz **ECharts Card**.
+3. Odśwież przeglądarkę.
+
+### Ręcznie
+
+1. Pobierz `echarts-card.js` z
+   [ostatniego wydania](https://github.com/maciejparol/ha-echarts-card/releases/latest)
+   do `config/www/`.
+2. W **Ustawienia → Dashboardy → ⋮ → Zasoby** dodaj `/local/echarts-card.js`
+   jako **moduł JavaScript**.
+3. Odśwież przeglądarkę.
+
+Każde wydanie jest budowane przez GitHub Actions z oznaczonego commita, z
+poświadczeniem pochodzenia i SBOM. Sprawdzenie pobranego pliku:
+
+```sh
+gh attestation verify echarts-card.js --repo maciejparol/ha-echarts-card
+```
+
+## Szybki start
+
+```yaml
+type: custom:echarts-card
+title: Moc w domu
+graph_span: 24h
+series:
+  - entity: sensor.moc
+    type: area
+    show:
+      extremas: true
+  - entity: sensor.fotowoltaika_moc
+    type: area
+    color: "#F59E0B"
+```
+
+W nagłówku widać ostatnią wartość każdej serii i jej zmianę w oknie
+wykresu; kliknięcie wartości, wycinka czy pierścienia otwiera encję. Linie
+rosną na żywo, a okno przesuwa się z zegarem.
+
+## Rodzaje wykresów
+
+| `chart_type`           | Pokazuje                                | Każda seria daje                                                             |
+| ---------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `line` (domyślny)      | Wartości w czasie                       | Historię lub statystyki; `type`: `line`, `area`, `column`, `scatter`, `band` |
+| `donut`, `pie`, `rose` | Udziały w całości                       | Jedną wartość                                                                |
+| `gauge`                | Wskaźnik albo pierścienie               | Jedną wartość; `min`, `max`, `color_threshold`                               |
+| `radar`                | Wartości dookoła koła                   | Jedną wartość                                                                |
+| `heatmap`              | Wartość dla każdej godziny każdego dnia | Statystyki godzinowe                                                         |
+| `calendar`             | Wartość dla każdego dnia                | Statystyki dzienne                                                           |
+| `timeline`             | Stany jako kolorowe paski               | Historię stanów                                                              |
+| `sankey`               | Przepływy między węzłami                | Jedną wartość; `source` to węzeł, z którego płynie                           |
+
+„Jedna wartość” to bieżący stan albo `aggregate` z okna, np. `max` lub
+`delta`.
+
+### Przykłady
+
+```yaml
+# Wskaźnik z progami
+type: custom:echarts-card
+chart_type: gauge
+series:
+  - entity: sensor.procesor
+    color_threshold:
+      - { value: 0, color: "#10B981" }
+      - { value: 60, color: "#F59E0B" }
+      - { value: 85, color: "#EF4444" }
+```
+
+```yaml
+# Energia w każdej godzinie tygodnia
+type: custom:echarts-card
+chart_type: heatmap
+graph_span: 7d
+span: { end: day }
+series:
+  - entity: sensor.energia
+```
+
+```yaml
+# Kto był w domu
+type: custom:echarts-card
+chart_type: timeline
+series:
+  - entity: person.anna
+  - entity: person.tomek
+  - entity: climate.pompa_ciepla
+    attribute: hvac_action
+    state_colors: { heating: "#EF4444" }
+```
+
+```yaml
+# Dziś i wczoraj
+type: custom:echarts-card
+span: { start: day }
+series:
+  - entity: sensor.moc
+    name: Dziś
+    type: area
+  - entity: sensor.moc
+    name: Wczoraj
+    offset: -1d
+    show: { pulse: false, in_header: false }
+```
+
+## Przesiadka z apexcharts-card
+
+Zmień typ na `custom:echarts-card`, a `apex_config` na `echarts_options`
+(z [nazwami opcji ECharts](https://echarts.apache.org/en/option.html)).
+Reszta — `graph_span`, `span`, `series` z `group_by`, `statistics`,
+`transform`, `offset`, `yaxis` z `~` i `|+N|`, `header` — działa tak samo.
+`radialBar` to `gauge`, `now.show` to `show.now_marker`,
+`experimental.brush` to `show.zoom: slider`, a `data_generator` dostaje
+`(entity, start, end, hass, series)` zamiast `moment`. Szczegóły w
+[tabeli w README.md](README.md#moving-from-apexcharts-card).
+
+## Najczęstsze pytania
+
+**Wykres jest pusty.** Encja musi mieć historię w oknie wykresu (sprawdź
+**Historię**). Statystyki, mapy ciepła i kalendarze wymagają `state_class`.
+Błędy konfiguracji karta pokazuje sama.
+
+**Dane starsze niż trzyma rekorder?** Użyj `statistics` — statystyki
+długoterminowe są przechowywane bezterminowo.
+
+**Która wersja?** Konsola przeglądarki pokazuje `ECHARTS-CARD` z numerem.
+
+## Współpraca
+
+Pomysły, zgłoszenia i pull requesty są mile widziane; zobacz
+[CONTRIBUTING.md](CONTRIBUTING.md). Licencja [MIT](LICENSE); Apache ECharts
+jest na licencji Apache 2.0.

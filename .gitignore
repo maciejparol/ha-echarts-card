@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+dist/
+site/
+.DS_Store
+*.log
+
+# Local Home Assistant used to try the card
+.devhome/

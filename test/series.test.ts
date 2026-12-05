@@ -1,0 +1,289 @@
+import { describe, expect, it, vi } from "vitest";
+import { normalizeConfig } from "../src/config";
+import {
+  clip,
+  computeSeries,
+  generatedPoints,
+  loadSeries,
+  statisticsFor,
+} from "../src/data/series";
+import type { ChartType } from "../src/types";
+import { DAY, HOUR, NOW, entity, fakeHass } from "./fixtures";
+
+const START = NOW - DAY;
+
+const seriesOf = (series: Record<string, unknown>, chartType = "line") => {
+  const [first] = normalizeConfig({
+    type: "custom:echarts-card",
+    chart_type: chartType,
+    series: [series],
+  }).series;
+  if (!first) throw new Error("No series");
+  return first;
+};
+
+const context = (chartType: ChartType = "line", hass = fakeHass()) => ({
+  hass,
+  start: START,
+  end: NOW,
+  now: NOW,
+  chartType,
+});
+
+describe("computeSeries", () => {
+  const history = {
+    kind: "history" as const,
+    states: [
+      { t: START - 1000, s: "10" },
+      { t: START + 1000, s: "20" },
+      { t: START + 2000, s: "unavailable" },
+      { t: START + 3000, s: "30" },
+    ],
+  };
+
+  it("clips history to the window and extends the last state to now", () => {
+    const result = computeSeries(seriesOf({ entity: "sensor.a" }), history, context());
+    expect(result.points).toEqual([
+      [START, 10],
+      [START + 1000, 20],
+      [START + 2000, null],
+      [START + 3000, 30],
+      [NOW, 30],
+    ]);
+    expect(result.value).toBe(30);
+    expect(result.first).toBe(10);
+  });
+
+  it("does not extend columns", () => {
+    const result = computeSeries(
+      seriesOf({ entity: "sensor.a", type: "column" }),
+      history,
+      context(),
+    );
+    expect(result.points[result.points.length - 1]).toEqual([START + 3000, 30]);
+  });
+
+  it("transforms and inverts values", () => {
+    const series = seriesOf({
+      entity: "sensor.a",
+      transform: "return Number(x) / 10;",
+      invert: true,
+      extend_to: false,
+    });
+    expect(computeSeries(series, history, context()).points[1]).toEqual([
+      START + 1000,
+      -2,
+    ]);
+  });
+
+  it("reads attributes", () => {
+    const series = seriesOf({ entity: "climate.a", attribute: "temperature" });
+    const result = computeSeries(
+      series,
+      {
+        kind: "history",
+        states: [{ t: START + 1, s: "heat", a: { temperature: 21.5 } }],
+      },
+      context(),
+    );
+    expect(result.value).toBe(21.5);
+  });
+
+  it("groups by time", () => {
+    const series = seriesOf({
+      entity: "sensor.a",
+      group_by: { func: "max", duration: "12h" },
+    });
+    expect(computeSeries(series, history, context()).points).toEqual([
+      [START, 30],
+      [START + 12 * HOUR, 30],
+    ]);
+  });
+
+  it("aggregates the single value", () => {
+    const series = seriesOf({ entity: "sensor.a", aggregate: "max", extend_to: false });
+    expect(computeSeries(series, history, context()).value).toBe(30);
+  });
+
+  it("takes the current state when no history is needed", () => {
+    const hass = fakeHass([entity("sensor.a", "42")]);
+    const result = computeSeries(
+      seriesOf({ entity: "sensor.a" }, "gauge"),
+      { kind: "state" },
+      context("gauge", hass),
+    );
+    expect(result).toEqual({ points: [[NOW, 42]], value: 42, first: 42 });
+  });
+
+  it("keeps the edges of bands", () => {
+    const result = computeSeries(
+      seriesOf({ entity: "sensor.a", type: "band" }),
+      {
+        kind: "band",
+        lower: [[START + HOUR, 1]],
+        upper: [[START + HOUR, 5]],
+      },
+      context(),
+    );
+    expect(result.points).toEqual([[START + HOUR, 1]]);
+    expect(result.upper).toEqual([[START + HOUR, 5]]);
+    expect(result.value).toBe(5);
+  });
+
+  it("keeps the states of timelines as text", () => {
+    const result = computeSeries(
+      seriesOf({ entity: "light.a" }, "timeline"),
+      { kind: "history", states: [{ t: START + 1, s: "on" }] },
+      context("timeline"),
+    );
+    expect(result.states).toEqual([{ t: START + 1, s: "on" }]);
+  });
+});
+
+describe("clip", () => {
+  it("moves the last point before the window to its start", () => {
+    expect(
+      clip(
+        [
+          [0, 1],
+          [5, 2],
+          [15, 3],
+          [25, 4],
+        ],
+        10,
+        20,
+      ),
+    ).toEqual([
+      [10, 2],
+      [15, 3],
+    ]);
+  });
+});
+
+describe("generatedPoints", () => {
+  it("reads pairs and x/y objects", () => {
+    expect(
+      generatedPoints([
+        [1, "2"],
+        { x: "1970-01-01T00:00:00.002Z", y: 3 },
+        ["not a time", 1],
+      ]),
+    ).toEqual([
+      [1, 2],
+      [2, 3],
+    ]);
+  });
+
+  it("needs a list", () => {
+    expect(() => generatedPoints({})).toThrow(/list/);
+  });
+});
+
+describe("loadSeries", () => {
+  const span = { start: START, end: NOW };
+
+  it("needs no history for the current state", async () => {
+    const callWS = vi.fn(() => Promise.resolve({}));
+    const source = await loadSeries(
+      fakeHass([], callWS),
+      seriesOf({ entity: "sensor.a" }, "donut"),
+      span,
+      "donut",
+    );
+    expect(source).toEqual({ kind: "state" });
+    expect(callWS).not.toHaveBeenCalled();
+  });
+
+  it("loads history moved by the offset", async () => {
+    const callWS = vi.fn(() =>
+      Promise.resolve({ "sensor.a": [{ s: "1", lu: (START - DAY) / 1000 }] }),
+    );
+    const source = await loadSeries(
+      fakeHass([], callWS),
+      seriesOf({ entity: "sensor.a", offset: "-1d" }),
+      span,
+      "line",
+    );
+    expect(callWS).toHaveBeenCalledWith(
+      expect.objectContaining({ start_time: new Date(START - DAY).toISOString() }),
+    );
+    expect(source).toEqual({ kind: "history", states: [{ t: START, s: "1" }] });
+  });
+
+  it("loads statistics", async () => {
+    const callWS = vi.fn(() =>
+      Promise.resolve({ "sensor.a": [{ start: START, end: START + DAY, max: 9 }] }),
+    );
+    const source = await loadSeries(
+      fakeHass([], callWS),
+      seriesOf({ entity: "sensor.a", statistics: { type: "max", period: "day" } }),
+      span,
+      "line",
+    );
+    expect(callWS).toHaveBeenCalledWith(
+      expect.objectContaining({ period: "day", types: ["max"] }),
+    );
+    expect(source).toEqual({ kind: "points", points: [[START, 9]] });
+  });
+
+  it("runs data generators", async () => {
+    const series = seriesOf({
+      entity: "sensor.a",
+      data_generator: "return [[start.getTime(), 1], [end.getTime(), 2]];",
+    });
+    await expect(loadSeries(fakeHass(), series, span, "line")).resolves.toEqual({
+      kind: "points",
+      points: [
+        [START, 1],
+        [NOW, 2],
+      ],
+    });
+  });
+
+  it("falls back to history when a heatmap's entity has no statistics", async () => {
+    const callWS = vi.fn((message: Record<string, unknown>) =>
+      Promise.resolve(
+        message.type === "recorder/statistics_during_period" ? {} : { "sensor.a": [] },
+      ),
+    );
+    const source = await loadSeries(
+      fakeHass([], callWS),
+      seriesOf({ entity: "sensor.a" }, "heatmap"),
+      span,
+      "heatmap",
+    );
+    expect(callWS).toHaveBeenCalledTimes(2);
+    expect(source).toEqual({ kind: "history", states: [] });
+  });
+});
+
+describe("statisticsFor", () => {
+  it("chooses the change of totals for heatmaps", () => {
+    const hass = fakeHass([
+      entity("sensor.energy", "5", { state_class: "total_increasing" }),
+    ]);
+    expect(
+      statisticsFor(seriesOf({ entity: "sensor.energy" }, "heatmap"), hass, "heatmap"),
+    ).toEqual({
+      type: "change",
+      period: "hour",
+      align: "start",
+    });
+  });
+
+  it("chooses daily means for calendars", () => {
+    expect(
+      statisticsFor(
+        seriesOf({ entity: "sensor.t" }, "calendar"),
+        fakeHass(),
+        "calendar",
+      ),
+    ).toEqual({ type: "mean", period: "day", align: "start" });
+  });
+
+  it("loads no statistics for lines unless asked", () => {
+    expect(
+      statisticsFor(seriesOf({ entity: "sensor.t" }), fakeHass(), "line"),
+    ).toBeUndefined();
+  });
+});

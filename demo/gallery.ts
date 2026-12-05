@@ -1,0 +1,272 @@
+// The cards of the demo; the README's screenshots are taken from them.
+
+export interface Example {
+  id: string;
+  title: string;
+  description: string;
+  wide?: boolean;
+  config: Record<string, unknown>;
+}
+
+export const EXAMPLES: Example[] = [
+  {
+    id: "power",
+    title: "Live power",
+    description: "A glowing area with a pulse at the latest value, extremes marked.",
+    wide: true,
+    config: {
+      title: "House power",
+      graph_span: "24h",
+      series: [
+        {
+          entity: "sensor.power",
+          name: "Consumption",
+          type: "area",
+          show: { extremas: true },
+        },
+        {
+          entity: "sensor.solar_power",
+          name: "Solar",
+          type: "area",
+          color: "#F59E0B",
+        },
+      ],
+    },
+  },
+  {
+    id: "climate",
+    title: "Two units, two axes",
+    description: "Temperature and humidity, each on its own axis, chosen by unit.",
+    config: {
+      title: "Living room",
+      graph_span: "48h",
+      series: [
+        { entity: "sensor.living_room_temperature", name: "Temperature" },
+        {
+          entity: "sensor.humidity",
+          color: "#06B6D4",
+          curve: "stepline",
+          stroke_width: 1.5,
+        },
+      ],
+    },
+  },
+  {
+    id: "band",
+    title: "Min–max band",
+    description: "Hourly minimum and maximum from long-term statistics, with the mean.",
+    config: {
+      title: "Outdoor temperature",
+      graph_span: "7d",
+      series: [
+        { entity: "sensor.outdoor_temperature", name: "Range", type: "band" },
+        {
+          entity: "sensor.outdoor_temperature",
+          name: "Mean",
+          statistics: { type: "mean", period: "hour" },
+          show: { in_header: false, pulse: false },
+        },
+      ],
+    },
+  },
+  {
+    id: "co2",
+    title: "Color thresholds",
+    description: "The line changes color where it crosses a threshold.",
+    config: {
+      title: "Air quality",
+      graph_span: "24h",
+      yaxis: [{ min: "~400", max: "~1400" }],
+      series: [
+        {
+          entity: "sensor.co2",
+          type: "area",
+          color_threshold: [
+            { value: 0, color: "#10B981" },
+            { value: 800, color: "#F59E0B" },
+            { value: 1100, color: "#EF4444" },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: "columns",
+    title: "Hourly columns",
+    description:
+      "Energy per hour from statistics, compared with the same hours yesterday.",
+    config: {
+      title: "Energy per hour",
+      graph_span: "24h",
+      span: { end: "hour" },
+      series: [
+        {
+          entity: "sensor.energy",
+          name: "Today",
+          type: "column",
+          statistics: { type: "change", period: "hour" },
+        },
+        {
+          entity: "sensor.energy",
+          name: "Yesterday",
+          type: "line",
+          curve: "stepline",
+          offset: "-1d",
+          color: "#8B5CF6",
+          statistics: { type: "change", period: "hour" },
+          show: { in_header: false },
+        },
+      ],
+    },
+  },
+  {
+    id: "donut",
+    title: "Donut",
+    description: "Current power by room, with the total in the middle.",
+    config: {
+      title: "Power by room",
+      chart_type: "donut",
+      series: [
+        { entity: "sensor.kitchen_power" },
+        { entity: "sensor.living_room_power" },
+        { entity: "sensor.office_power" },
+        { entity: "sensor.bedroom_power" },
+        { entity: "sensor.laundry_power" },
+      ],
+    },
+  },
+  {
+    id: "gauge",
+    title: "Gauge",
+    description: "A gradient arc whose color follows thresholds.",
+    config: {
+      chart_type: "gauge",
+      series: [
+        {
+          entity: "sensor.cpu",
+          name: "Processor",
+          color_threshold: [
+            { value: 0, color: "#10B981" },
+            { value: 60, color: "#F59E0B" },
+            { value: 85, color: "#EF4444" },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: "rings",
+    title: "Activity rings",
+    description: "Several gauges as concentric rings, values in the legend.",
+    config: {
+      title: "Batteries",
+      chart_type: "gauge",
+      series: [
+        { entity: "sensor.phone_battery" },
+        { entity: "sensor.car_battery" },
+        { entity: "sensor.watch_battery" },
+      ],
+    },
+  },
+  {
+    id: "heatmap",
+    title: "Hour-by-day heatmap",
+    description: "When energy is used, from hourly statistics; chosen automatically.",
+    wide: true,
+    config: {
+      title: "Energy by hour",
+      chart_type: "heatmap",
+      graph_span: "7d",
+      span: { end: "day" },
+      series: [{ entity: "sensor.energy", color: "#8B5CF6" }],
+    },
+  },
+  {
+    id: "calendar",
+    title: "Calendar",
+    description: "A year of daily totals, like a contribution graph.",
+    wide: true,
+    config: {
+      title: "Daily energy",
+      chart_type: "calendar",
+      graph_span: "26w",
+      series: [{ entity: "sensor.energy", color: "#10B981" }],
+    },
+  },
+  {
+    id: "timeline",
+    title: "State timeline",
+    description: "Who was home, the lights and the heat pump, as bars of states.",
+    wide: true,
+    config: {
+      title: "Today at home",
+      chart_type: "timeline",
+      graph_span: "24h",
+      series: [
+        { entity: "binary_sensor.anna_home", state_colors: { on: "#3B82F6" } },
+        { entity: "binary_sensor.tom_home", state_colors: { on: "#EC4899" } },
+        { entity: "light.living_room", state_colors: { on: "#F59E0B" } },
+        {
+          entity: "climate.heat_pump",
+          state_colors: { heating: "#EF4444", defrosting: "#06B6D4" },
+        },
+      ],
+    },
+  },
+  {
+    id: "sankey",
+    title: "Energy flow",
+    description: "Where today's energy came from and went, as a sankey.",
+    config: {
+      title: "Energy today",
+      chart_type: "sankey",
+      series: [
+        {
+          entity: "sensor.grid_energy_today",
+          name: "House",
+          source: "Grid",
+          color: "#8B5CF6",
+        },
+        { entity: "sensor.solar_energy_today", name: "House", source: "Solar" },
+        { entity: "sensor.heat_pump_energy_today", source: "House", color: "#EF4444" },
+        { entity: "sensor.ev_energy_today", source: "House", color: "#10B981" },
+        { entity: "sensor.other_energy_today", source: "House", color: "#06B6D4" },
+      ],
+    },
+  },
+  {
+    id: "radar",
+    title: "Radar",
+    description: "Power of every room at a glance.",
+    config: {
+      title: "Rooms",
+      chart_type: "radar",
+      series: [
+        { entity: "sensor.kitchen_power", name: "Kitchen" },
+        { entity: "sensor.living_room_power", name: "Living" },
+        { entity: "sensor.office_power", name: "Office" },
+        { entity: "sensor.bedroom_power", name: "Bedroom" },
+        { entity: "sensor.laundry_power", name: "Laundry" },
+      ],
+    },
+  },
+  {
+    id: "zoom",
+    title: "Zoom and toolbox",
+    description: "A week of power with a slider to zoom, and save as image.",
+    wide: true,
+    config: {
+      title: "A week of power",
+      graph_span: "7d",
+      show: { zoom: "slider", toolbox: true },
+      series: [
+        {
+          entity: "sensor.power",
+          type: "column",
+          group_by: { func: "avg", duration: "1h" },
+          color: "#3B82F6",
+        },
+      ],
+    },
+  },
+];

@@ -1,0 +1,40 @@
+# Home Assistant with the card, and the tests in a container. Usually driven
+# through mise (see mise.toml):
+#   mise run dev          Home Assistant at http://localhost:8123
+#   mise run test:docker  the tests, nothing installed locally
+name: echarts-card
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.0
+    ports:
+      - "${HA_PORT:-8123}:8123"
+    environment:
+      TZ: Europe/Warsaw
+    volumes:
+      - ./.devhome:/config
+      - ./dev/dashboards:/config/dashboards:ro
+      # The card as built by `pnpm run build` or `pnpm run watch`.
+      - ./dist:/config/www/echarts-card:ro
+
+  tests:
+    profiles: [test]
+    image: node:26.13.1-trixie-slim
+    working_dir: /src
+    environment:
+      CI: "true"
+    volumes:
+      - .:/src
+      # Keeps the container's Linux packages apart from the host's.
+      - node-modules:/src/node_modules
+      - pnpm-store:/pnpm-store
+    # Node 25+ ships without corepack, so npm only bootstraps pnpm itself.
+    command: >-
+      sh -c "npm install --global --silent pnpm@12.23.0
+      && pnpm config set store-dir /pnpm-store
+      && pnpm install --frozen-lockfile --reporter=silent
+      && pnpm test"
+
+volumes:
+  node-modules:
+  pnpm-store:

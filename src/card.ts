@@ -1,0 +1,583 @@
+import {
+  LitElement,
+  html,
+  nothing,
+  type PropertyValues,
+  type TemplateResult,
+} from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import { normalizeConfig } from "./config";
+import {
+  computeSeries,
+  loadSeries,
+  stateTime,
+  type Computed,
+  type Source,
+} from "./data/series";
+import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
+import { formatter, type Formatter } from "./format";
+import { moreInfo, type HomeAssistant, type LovelaceCardConfig } from "./ha";
+import { localizer, type Key, type Localize } from "./localize";
+import { buildOption, type BuildContext } from "./options";
+import { computeSpan, type Span } from "./span";
+import { cardStyles } from "./styles";
+import { readTheme, resolveColor, seriesColor } from "./theme";
+import { CHART_TYPES, FUNCS, SERIES_TYPES, type Config, type Series } from "./types";
+
+export const CARD_TYPE = "echarts-card";
+const TICK_MS = 60_000;
+const RENDER_THROTTLE_MS = 400;
+const GENERATOR_THROTTLE_MS = 10_000;
+/** History kept from live updates beyond what the window needs. */
+const MAX_LIVE_STATES = 20_000;
+const SINGLE_VALUE = new Set(["pie", "donut", "rose", "gauge", "radar", "sankey"]);
+
+const EMPTY: Computed = { points: [], value: null, first: null };
+
+/** The message of an error, including Home Assistant's websocket errors. */
+export const errorText = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === "object" && "message" in error) {
+    return String(error.message);
+  }
+  return String(error);
+};
+
+/** The parts of the configuration that decide what data to load. */
+const dataKey = (raw: LovelaceCardConfig): string =>
+  JSON.stringify([
+    raw.chart_type,
+    raw.graph_span,
+    raw.span,
+    raw.series,
+    raw.all_series_config,
+  ]);
+
+export class EChartsCard extends LitElement {
+  static override styles = cardStyles;
+
+  static override properties = {
+    hass: { attribute: false },
+    config: { state: true },
+    computed: { state: true },
+    loading: { state: true },
+    error: { state: true },
+  };
+
+  declare hass: HomeAssistant | undefined;
+  declare config: Config | undefined;
+  declare computed: Computed[];
+  declare loading: boolean;
+  declare error: string | undefined;
+
+  private sources: (Source | undefined)[] = [];
+  private loadedKey: string | undefined;
+  private fetched: Span | undefined;
+  private fetchedAt = 0;
+  private generation = 0;
+  private generatorRun = 0;
+  private seen = new Map<number, string>();
+  private span: Span | undefined;
+  private context: BuildContext | undefined;
+  private option: Option | undefined;
+  private painted: Option | undefined;
+  /** The next paint replaces the whole chart, as after a change of configuration. */
+  private fresh = true;
+  private themes: unknown;
+  private chart: Chart | undefined;
+  private chartHost: HTMLElement | undefined;
+  private resizer: ResizeObserver | undefined;
+  private tick: number | undefined;
+  private renderTimer: number | undefined;
+  private lastCompute = 0;
+
+  constructor() {
+    super();
+    this.computed = [];
+    this.loading = false;
+  }
+
+  static getConfigForm() {
+    const t = localizer(document.documentElement.lang || navigator.language);
+    const options = (values: readonly string[]) =>
+      values.map((value) => ({ value, label: value }));
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        {
+          type: "grid",
+          name: "",
+          schema: [
+            {
+              name: "chart_type",
+              selector: { select: { mode: "dropdown", options: options(CHART_TYPES) } },
+            },
+            { name: "graph_span", selector: { text: {} } },
+            {
+              name: "height",
+              selector: {
+                number: {
+                  min: 80,
+                  max: 1200,
+                  step: 10,
+                  mode: "box",
+                  unit_of_measurement: "px",
+                },
+              },
+            },
+            { name: "update_interval", selector: { text: {} } },
+          ],
+        },
+        {
+          name: "series",
+          selector: {
+            object: {
+              multiple: true,
+              label_field: "entity",
+              fields: {
+                entity: {
+                  label: t("editor.entity"),
+                  required: true,
+                  selector: { entity: {} },
+                },
+                name: { label: t("editor.name"), selector: { text: {} } },
+                type: {
+                  label: t("editor.type"),
+                  selector: {
+                    select: { mode: "dropdown", options: options(SERIES_TYPES) },
+                  },
+                },
+                color: { label: t("editor.color"), selector: { text: {} } },
+                unit: { label: t("editor.unit"), selector: { text: {} } },
+                aggregate: {
+                  label: t("editor.aggregate"),
+                  selector: { select: { mode: "dropdown", options: options(FUNCS) } },
+                },
+              },
+            },
+          },
+        },
+        { name: "echarts_options", selector: { object: {} } },
+      ],
+      computeLabel: (schema: { name: string }) =>
+        schema.name ? t(`editor.${schema.name}` as Key) : "",
+    };
+  }
+
+  static getStubConfig(hass: HomeAssistant): Record<string, unknown> {
+    const entity = Object.values(hass.states).find(
+      (state) =>
+        state?.entity_id.startsWith("sensor.") &&
+        typeof state.attributes.unit_of_measurement === "string" &&
+        Number.isFinite(Number(state.state)),
+    );
+    return {
+      graph_span: "24h",
+      series: [{ entity: entity?.entity_id ?? "sensor.example", type: "area" }],
+    };
+  }
+
+  setConfig(raw: LovelaceCardConfig): void {
+    const config = normalizeConfig(raw);
+    const key = dataKey(raw);
+    const renderer = this.config?.renderer;
+    this.config = config;
+    this.fresh = true;
+    if (renderer !== config.renderer) this.destroyChart();
+    if (key === this.loadedKey) {
+      // Only the looks changed, as while editing: keep the data.
+      this.scheduleCompute();
+      return;
+    }
+    this.loadedKey = key;
+    this.sources = [];
+    this.fetched = undefined;
+    this.computed = [];
+    this.error = undefined;
+    this.seen.clear();
+    if (this.isConnected) void this.refresh();
+  }
+
+  getCardSize(): number {
+    const height = Number.parseInt(this.config?.height ?? "220", 10) || 220;
+    return Math.max(2, Math.round(height / 50) + (this.config?.header.show ? 1 : 0));
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 3, min_rows: 2 };
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.tick = window.setInterval(() => {
+      this.onTick();
+    }, TICK_MS);
+    // Back on a dashboard after a while: load again if the data are old.
+    if (this.fetched) this.onTick();
+    else void this.refresh();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.clearInterval(this.tick);
+    window.clearTimeout(this.renderTimer);
+    this.renderTimer = undefined;
+    this.destroyChart();
+  }
+
+  /** Only changes of the shown entities, the theme or the language redraw the card. */
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
+    if (changed.size !== 1 || !changed.has("hass")) return true;
+    const old = changed.get("hass");
+    const hass = this.hass;
+    if (!old || !hass || !this.config) return true;
+    return (
+      old.themes !== hass.themes ||
+      old.locale !== hass.locale ||
+      this.config.series.some(
+        (series) => old.states[series.entity] !== hass.states[series.entity],
+      )
+    );
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has("hass") && this.hass) {
+      if (!this.fetched && !this.loading) void this.refresh();
+      else this.liveUpdate(this.hass);
+    }
+    const themes = this.hass?.themes;
+    if (changed.has("computed") || changed.has("config") || themes !== this.themes) {
+      this.themes = themes;
+      this.buildChartOption();
+    }
+  }
+
+  protected override updated(): void {
+    this.ensureChart();
+    if (this.chart && this.option && this.option !== this.painted) {
+      this.chart.setOption(
+        this.option,
+        this.fresh ? { notMerge: true } : { replaceMerge: ["series", "visualMap"] },
+      );
+      this.painted = this.option;
+      this.fresh = false;
+    }
+  }
+
+  override render(): TemplateResult | typeof nothing {
+    const config = this.config;
+    if (!config) return nothing;
+    const t = this.localize();
+    const empty =
+      !this.loading && !this.error && this.fetched !== undefined && this.isEmpty();
+    return html`<ha-card>
+      ${this.renderHeader()}
+      <div class="chart-wrap" style=${styleMap({ "--chart-height": config.height })}>
+        <div
+          class="chart"
+          role="img"
+          aria-label=${config.title ?? config.chartType}
+        ></div>
+        ${
+          this.loading
+            ? html`<div class="overlay" aria-label=${t("loading")}>
+                <svg class="skeleton" viewBox="0 0 400 100" preserveAspectRatio="none">
+                  <path
+                    d="M0 70 C 50 20, 90 90, 140 55 S 230 15, 270 50 S 350 85, 400 30"
+                  />
+                </svg>
+              </div>`
+            : nothing
+        }
+        ${empty ? html`<div class="overlay">${t("no_data")}</div>` : nothing}
+        ${this.error ? html`<div class="overlay error">${this.error}</div>` : nothing}
+      </div>
+    </ha-card>`;
+  }
+
+  private renderHeader(): TemplateResult | typeof nothing {
+    const config = this.config;
+    const context = this.context;
+    if (!config?.header.show) return nothing;
+    const shown = config.header.showStates
+      ? config.series.filter((series) => series.show.in_header)
+      : [];
+    return html`<div class="header">
+      ${
+        config.header.title
+          ? html`<div class="title">${config.header.title}</div>`
+          : nothing
+      }
+      ${
+        shown.length && context
+          ? html`<div class="states">
+              ${shown.map((series) => this.renderState(series, context))}
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderState(series: Series, context: BuildContext): TemplateResult {
+    const config = this.config;
+    const index = series.index;
+    const data = this.computed[index] ?? EMPTY;
+    const fmt = context.fmt;
+    const color = context.colors[index] ?? "var(--primary-color)";
+    const decimals = context.decimals[index];
+    const delta =
+      config?.header.showTrend && data.value !== null && data.first !== null
+        ? data.value - data.first
+        : 0;
+    const open = () => {
+      moreInfo(this, series.entity);
+    };
+    return html`<div
+      class="state"
+      role="button"
+      tabindex="0"
+      style=${styleMap({
+        "--state-color": config?.header.colorize ? color : "var(--primary-text-color)",
+        "--dot": color,
+      })}
+      @click=${open}
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key === "Enter" || event.key === " ") open();
+      }}
+    >
+      <div class="value">
+        ${data.value === null ? "—" : fmt.number(data.value, decimals)}
+        <span class="unit">${context.units[index] ?? ""}</span>
+        ${
+          delta
+            ? html`<span class="trend"
+                >${delta > 0 ? "▲" : "▼"}
+                ${fmt.value(Math.abs(delta), context.units[index], decimals)}</span
+              >`
+            : nothing
+        }
+      </div>
+      <div class="name"><span class="dot"></span>${context.names[index]}</div>
+    </div>`;
+  }
+
+  private localize(): Localize {
+    return localizer(this.hass?.locale?.language ?? this.hass?.language);
+  }
+
+  private isEmpty(): boolean {
+    const chartType = this.config?.chartType ?? "line";
+    if (SINGLE_VALUE.has(chartType))
+      return this.computed.every((data) => data.value === null);
+    if (chartType === "timeline")
+      return this.computed.every((data) => !data.states?.length);
+    return this.computed.every((data) => data.points.length === 0);
+  }
+
+  private onTick(): void {
+    const config = this.config;
+    if (!config || !this.hass) return;
+    const now = Date.now();
+    const span = computeSpan(now, config.graphSpanMs, config.span);
+    const anchored = config.span.start !== undefined || config.span.end !== undefined;
+    if (
+      now - this.fetchedAt >= config.updateIntervalMs ||
+      this.error !== undefined ||
+      (anchored && span.start !== this.fetched?.start)
+    ) {
+      void this.refresh();
+    } else {
+      this.scheduleCompute();
+    }
+  }
+
+  private async refresh(): Promise<void> {
+    const { config, hass } = this;
+    if (!config || !hass || !this.isConnected) return;
+    const generation = ++this.generation;
+    const now = Date.now();
+    const span = computeSpan(now, config.graphSpanMs, config.span);
+    this.loading = this.sources.length === 0;
+    this.fetchedAt = now;
+    if (config.series.some((series) => series.generator)) this.generatorRun = now;
+    try {
+      const sources = await Promise.all(
+        config.series.map((series) => loadSeries(hass, series, span, config.chartType)),
+      );
+      if (generation !== this.generation) return;
+      this.sources = sources;
+      this.fetched = span;
+      this.error = undefined;
+      for (const series of config.series) {
+        const entity = hass.states[series.entity];
+        if (entity) this.seen.set(series.index, entity.last_updated);
+      }
+    } catch (error) {
+      if (generation !== this.generation) return;
+      this.fetched ??= span;
+      this.error = errorText(error);
+    } finally {
+      if (generation === this.generation) this.loading = false;
+    }
+    this.compute();
+  }
+
+  /** Adds new states to the loaded history, so lines grow without loading it again. */
+  private liveUpdate(hass: HomeAssistant): void {
+    const config = this.config;
+    if (!config) return;
+    let changed = false;
+    let regenerate = false;
+    for (const series of config.series) {
+      const entity = hass.states[series.entity];
+      if (!entity) continue;
+      const previous = this.seen.get(series.index);
+      if (previous === entity.last_updated) continue;
+      this.seen.set(series.index, entity.last_updated);
+      changed = true;
+      if (previous === undefined) continue;
+      if (series.generator) {
+        regenerate = true;
+        continue;
+      }
+      const source = this.sources[series.index];
+      if (source?.kind === "history" && series.offsetMs === 0) {
+        source.states.push({
+          t: stateTime(entity),
+          s: entity.state,
+          a: entity.attributes,
+        });
+        if (source.states.length > MAX_LIVE_STATES) source.states.splice(0, 1000);
+      }
+    }
+    if (regenerate && Date.now() - this.generatorRun > GENERATOR_THROTTLE_MS) {
+      void this.refresh();
+    } else if (changed) {
+      this.scheduleCompute();
+    }
+  }
+
+  private scheduleCompute(): void {
+    if (this.renderTimer !== undefined) return;
+    const wait = Math.max(0, RENDER_THROTTLE_MS - (Date.now() - this.lastCompute));
+    this.renderTimer = window.setTimeout(() => {
+      this.renderTimer = undefined;
+      this.compute();
+    }, wait);
+  }
+
+  /** Turns the loaded data into what the chart and the header show, for the window now. */
+  private compute(): void {
+    const { config, hass } = this;
+    if (!config || !hass) return;
+    const now = Date.now();
+    this.lastCompute = now;
+    const span = computeSpan(now, config.graphSpanMs, config.span);
+    this.span = span;
+    try {
+      this.computed = config.series.map((series, index) => {
+        const source = this.sources[index];
+        return source
+          ? computeSeries(series, source, {
+              hass,
+              start: span.start,
+              end: span.end,
+              now,
+              chartType: config.chartType,
+            })
+          : EMPTY;
+      });
+    } catch (error) {
+      this.error = errorText(error);
+    }
+  }
+
+  private buildChartOption(): void {
+    const { config, hass, span } = this;
+    if (!config || !hass || !span) return;
+    const dark =
+      hass.themes?.darkMode ??
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const theme = readTheme(this, dark, config.colors);
+    const fmt: Formatter = formatter(hass, config.hours12);
+    const units = config.series.map((series) => {
+      if (series.unit !== undefined) return series.unit;
+      if (series.attribute !== undefined) return undefined;
+      const unit = hass.states[series.entity]?.attributes.unit_of_measurement;
+      return typeof unit === "string" ? unit : undefined;
+    });
+    this.context = {
+      config,
+      data: this.computed,
+      colors: config.series.map((series) =>
+        seriesColor(theme, this, series.index, series.color),
+      ),
+      names: config.series.map((series) => {
+        const friendly = hass.states[series.entity]?.attributes.friendly_name;
+        return series.name ?? (typeof friendly === "string" ? friendly : series.entity);
+      }),
+      units,
+      decimals: config.series.map(
+        (series) =>
+          series.precision ?? hass.entities?.[series.entity]?.display_precision,
+      ),
+      theme,
+      fmt,
+      t: this.localize(),
+      hass,
+      span,
+      now: Date.now(),
+      resolve: (color) => resolveColor(this, color),
+    };
+    try {
+      this.option = buildOption(this.context);
+    } catch (error) {
+      this.error = errorText(error);
+    }
+  }
+
+  private ensureChart(): void {
+    const host = this.renderRoot.querySelector<HTMLElement>(".chart");
+    if (!host || !this.config) return;
+    if (this.chart && this.chartHost === host) return;
+    this.destroyChart();
+    this.chart = createChart(host, this.config.renderer);
+    this.chartHost = host;
+    this.chart.on("click", (params) => {
+      this.onChartClick(params);
+    });
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizer = new ResizeObserver(() => {
+        this.chart?.resize();
+      });
+      this.resizer.observe(host);
+    }
+  }
+
+  private destroyChart(): void {
+    this.resizer?.disconnect();
+    this.resizer = undefined;
+    this.chart?.dispose();
+    this.chart = undefined;
+    this.chartHost = undefined;
+    this.painted = undefined;
+    this.fresh = true;
+  }
+
+  /** Opens the entity behind what was clicked: a slice, a ring, a node or a series. */
+  private onChartClick(params: ChartClick): void {
+    const data = params.data;
+    if (
+      data &&
+      typeof data === "object" &&
+      "entity" in data &&
+      typeof data.entity === "string"
+    ) {
+      moreInfo(this, data.entity);
+      return;
+    }
+    const id = params.seriesId?.replace(/-(pulse|base)$/, "");
+    const series = this.config?.series.find((item) => item.id === id);
+    if (series) moreInfo(this, series.entity);
+  }
+}

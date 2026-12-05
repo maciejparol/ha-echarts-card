@@ -1,0 +1,22 @@
+name: Feature request
+description: A chart type, an option, or something apexcharts-card does that this card does not.
+labels: [enhancement, needs triage]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to show?
+      description: The data, and how you would like to see it. A sketch or an ECharts example helps.
+    validations:
+      required: true
+  - type: textarea
+    id: apexcharts
+    attributes:
+      label: The apexcharts-card configuration you use for it today
+      description: If you are moving from apexcharts-card.
+      render: yaml
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried
+      description: Options or echarts_options you tried, and what was missing.

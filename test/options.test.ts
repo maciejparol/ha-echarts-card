@@ -1,0 +1,298 @@
+import { describe, expect, it } from "vitest";
+import type { Json } from "../src/options/common";
+import { buildOption } from "../src/options";
+import { dateKey, segments } from "../src/options/grid";
+import { niceCeil } from "../src/options/single";
+import { axisBound } from "../src/options/timeseries";
+import { DAY, HOUR, NOW, buildContext, computed } from "./fixtures";
+
+const START = NOW - DAY;
+
+type SeriesList = Json[];
+const seriesOf = (option: Json): SeriesList => option.series as SeriesList;
+const ids = (option: Json) => seriesOf(option).map((item) => item.id);
+
+const line = computed([
+  [START, 1],
+  [START + HOUR, 3],
+  [NOW, 2],
+]);
+
+describe("axisBound", () => {
+  it("reads numbers, soft and relative bounds", () => {
+    expect(axisBound(undefined, "min")).toBeUndefined();
+    expect(axisBound("auto", "min")).toBeUndefined();
+    expect(axisBound(5, "min")).toBe(5);
+    expect(axisBound("7", "max")).toBe(7);
+    const soft = axisBound("~10", "min") as (extent: {
+      min: number;
+      max: number;
+    }) => number;
+    expect(soft({ min: 12, max: 30 })).toBe(10);
+    expect(soft({ min: 5, max: 30 })).toBe(5);
+    const relative = axisBound("|+2|", "max") as (extent: {
+      min: number;
+      max: number;
+    }) => number;
+    expect(relative({ min: 0, max: 30 })).toBe(32);
+    expect(() => axisBound("lots", "max")).toThrow(/yaxis max/);
+  });
+});
+
+describe("time series", () => {
+  it("draws a line over the window, with a pulse at its latest point", () => {
+    const option = buildOption(
+      buildContext({ series: [{ entity: "sensor.a" }] }, [line]),
+    );
+    expect(ids(option)).toEqual(["s0", "s0-pulse"]);
+    const [main] = seriesOf(option);
+    expect(main).toMatchObject({
+      type: "line",
+      data: line.points,
+      areaStyle: undefined,
+    });
+    expect(option.xAxis).toMatchObject({ type: "time", min: START, max: NOW });
+    expect((option.legend as Json).show).toBe(false);
+  });
+
+  it("fills areas and draws columns", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          series: [
+            { entity: "sensor.a", type: "area" },
+            { entity: "sensor.b", type: "column" },
+          ],
+        },
+        [line, line],
+      ),
+    );
+    const [area, column] = seriesOf(option);
+    expect(area?.areaStyle).toBeDefined();
+    expect(column?.type).toBe("bar");
+    expect((option.legend as Json).show).toBe(true);
+  });
+
+  it("stacks a band from its lower edge", () => {
+    const band = computed([[START, 1]], { upper: [[START, 4]] });
+    const option = buildOption(
+      buildContext({ series: [{ entity: "sensor.a", type: "band" }] }, [band]),
+    );
+    expect(ids(option)).toEqual(["s0-base", "s0"]);
+    expect(seriesOf(option)[1]?.data).toEqual([[START, 3]]);
+  });
+
+  it("colors by thresholds", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          series: [
+            {
+              entity: "sensor.a",
+              color_threshold: [
+                { value: 20, color: "red" },
+                { value: 0, color: "blue" },
+              ],
+            },
+          ],
+        },
+        [line],
+      ),
+    );
+    expect(option.visualMap).toEqual([
+      expect.objectContaining({
+        seriesIndex: 0,
+        pieces: [
+          { color: "blue", lt: 20 },
+          { color: "red", gte: 20 },
+        ],
+      }),
+    ]);
+  });
+
+  it("gives each unit its own axis", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          series: [
+            { entity: "sensor.t", unit: "°C" },
+            { entity: "sensor.h", unit: "%" },
+            { entity: "sensor.t2", unit: "°C" },
+          ],
+        },
+        [line, line, line],
+      ),
+    );
+    const axes = option.yAxis as Json[];
+    expect(axes.map((axis) => axis.position)).toEqual(["left", "right"]);
+    expect(
+      seriesOf(option)
+        .filter((item) => item.type === "line")
+        .map((item) => item.yAxisIndex),
+    ).toEqual([0, 1, 0]);
+  });
+
+  it("puts series on the axes they name", () => {
+    const context = buildContext(
+      {
+        yaxis: [{ id: "a" }, { id: "b", min: 0 }],
+        series: [{ entity: "sensor.a", yaxis_id: "b" }],
+      },
+      [line],
+    );
+    expect(seriesOf(buildOption(context))[0]?.yAxisIndex).toBe(1);
+    const wrong = buildContext(
+      { yaxis: [{ id: "a" }], series: [{ entity: "sensor.a", yaxis_id: "c" }] },
+      [line],
+    );
+    expect(() => buildOption(wrong)).toThrow(/matches no yaxis/);
+  });
+
+  it("marks now when the window reaches into the future", () => {
+    const context = buildContext({ series: [{ entity: "sensor.a" }] }, [line]);
+    context.span = { start: START, end: NOW + DAY };
+    expect(seriesOf(buildOption(context))[0]?.markLine).toBeDefined();
+  });
+
+  it("merges the user's options last", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          series: [{ entity: "sensor.a", echarts: { z: 9 } }],
+          echarts_options: { grid: { left: 40 } },
+        },
+        [line],
+      ),
+    );
+    expect(option.grid).toMatchObject({ left: 40, right: 6 });
+    expect(seriesOf(option)[0]?.z).toBe(9);
+  });
+});
+
+describe("single values", () => {
+  const values = [computed([[NOW, 10]]), computed([[NOW, 20]])];
+  const two = [
+    { entity: "sensor.a", name: "A", unit: "W" },
+    { entity: "sensor.b", name: "B", unit: "W" },
+  ];
+
+  it("shows a donut with the total in the middle", () => {
+    const option = buildOption(
+      buildContext({ chart_type: "donut", series: two }, values),
+    );
+    expect(option.title).toMatchObject({ text: "30 W" });
+    expect(seriesOf(option)[0]?.data).toEqual([
+      expect.objectContaining({ name: "A", value: 10, entity: "sensor.a" }),
+      expect.objectContaining({ name: "B", value: 20, entity: "sensor.b" }),
+    ]);
+  });
+
+  it("shows one gauge, or rings for several", () => {
+    const one = buildOption(
+      buildContext(
+        { chart_type: "gauge", series: [{ entity: "sensor.a", max: 50 }] },
+        values,
+      ),
+    );
+    expect(seriesOf(one)[0]).toMatchObject({
+      type: "gauge",
+      max: 50,
+      data: [{ value: 10 }],
+    });
+    const rings = buildOption(
+      buildContext({ chart_type: "gauge", series: two }, values),
+    );
+    expect(seriesOf(rings).map((item) => item.radius)).toEqual(["92%", "75%"]);
+  });
+
+  it("scales a radar to a round number", () => {
+    const option = buildOption(
+      buildContext({ chart_type: "radar", series: two }, values),
+    );
+    expect((option.radar as Json).indicator).toEqual([
+      { name: "A", min: 0, max: 25 },
+      { name: "B", min: 0, max: 25 },
+    ]);
+  });
+
+  it("links sankey nodes to their sources", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          chart_type: "sankey",
+          series: [
+            { entity: "sensor.a", name: "House", source: "Grid" },
+            { entity: "sensor.b", name: "Heat pump", source: "House" },
+          ],
+        },
+        values,
+      ),
+    );
+    const [sankey] = seriesOf(option);
+    expect(sankey?.links).toEqual([
+      { source: "Grid", target: "House", value: 10 },
+      { source: "House", target: "Heat pump", value: 20 },
+    ]);
+    expect((sankey?.data as Json[]).map((node) => node.name)).toEqual([
+      "House",
+      "Heat pump",
+      "Grid",
+    ]);
+  });
+
+  it("rounds scales up", () => {
+    expect(niceCeil(87)).toBe(100);
+    expect(niceCeil(1.2)).toBe(2);
+    expect(niceCeil(230)).toBe(250);
+    expect(niceCeil(0)).toBe(1);
+  });
+});
+
+describe("grids", () => {
+  it("puts hours into a heatmap by day", () => {
+    const at = new Date(2026, 11, 5, 9).getTime();
+    const option = buildOption(
+      buildContext({ chart_type: "heatmap", series: [{ entity: "sensor.a" }] }, [
+        computed([
+          [at, 2],
+          [at + 60_000, 4],
+        ]),
+      ]),
+    );
+    const data = seriesOf(option)[0]?.data as number[][];
+    expect(data).toEqual([[9, 1, 3]]);
+  });
+
+  it("puts days into a calendar", () => {
+    const at = new Date(2026, 11, 4, 9).getTime();
+    const option = buildOption(
+      buildContext({ chart_type: "calendar", series: [{ entity: "sensor.a" }] }, [
+        computed([
+          [at, 2],
+          [at + HOUR, 3],
+        ]),
+      ]),
+    );
+    expect(seriesOf(option)[0]?.data).toEqual([["2026-12-04", 5]]);
+    expect((option.calendar as Json).range).toEqual([dateKey(START), dateKey(NOW - 1)]);
+  });
+
+  it("joins runs of the same state in a timeline", () => {
+    const context = buildContext(
+      { chart_type: "timeline", series: [{ entity: "light.a" }] },
+      [
+        computed([], {
+          states: [
+            { t: START - HOUR, s: "on" },
+            { t: START + HOUR, s: "on" },
+            { t: START + 2 * HOUR, s: "off" },
+          ],
+        }),
+      ],
+    );
+    expect(segments(context).map((item) => [item.state, ...item.value])).toEqual([
+      ["on", 0, START, START + 2 * HOUR],
+      ["off", 0, START + 2 * HOUR, NOW],
+    ]);
+  });
+});

@@ -1,0 +1,234 @@
+// The card's configuration, as written in YAML, and as normalized by config.ts.
+
+export const CHART_TYPES = [
+  "line",
+  "pie",
+  "donut",
+  "rose",
+  "gauge",
+  "radar",
+  "heatmap",
+  "calendar",
+  "timeline",
+  "sankey",
+] as const;
+export type ChartType = (typeof CHART_TYPES)[number];
+
+export const SERIES_TYPES = ["line", "area", "column", "scatter", "band"] as const;
+export type SeriesType = (typeof SERIES_TYPES)[number];
+
+export const CURVES = ["smooth", "straight", "stepline"] as const;
+export type Curve = (typeof CURVES)[number];
+
+export const FUNCS = [
+  "avg",
+  "min",
+  "max",
+  "first",
+  "last",
+  "sum",
+  "median",
+  "delta",
+  "diff",
+  "count",
+] as const;
+export type Func = (typeof FUNCS)[number];
+
+export const FILLS = ["last", "zero", "null"] as const;
+export type Fill = (typeof FILLS)[number];
+
+export const STAT_TYPES = ["mean", "min", "max", "sum", "state", "change"] as const;
+export type StatType = (typeof STAT_TYPES)[number];
+
+export const STAT_PERIODS = ["5minute", "hour", "day", "week", "month"] as const;
+export type StatPeriod = (typeof STAT_PERIODS)[number];
+
+export const ALIGNS = ["start", "middle", "end"] as const;
+export type Align = (typeof ALIGNS)[number];
+
+export const SPAN_UNITS = ["minute", "hour", "day", "week", "month", "year"] as const;
+export type SpanUnit = (typeof SPAN_UNITS)[number];
+
+export type ExtendTo = "now" | "end" | false;
+
+export interface Threshold {
+  value: number;
+  color: string;
+}
+
+export interface SeriesShowConfig {
+  in_header?: boolean;
+  in_chart?: boolean;
+  in_legend?: boolean;
+  legend_value?: boolean;
+  extremas?: boolean;
+  datalabels?: boolean;
+  pulse?: boolean;
+}
+
+export interface SeriesConfig {
+  entity: string;
+  name?: string;
+  attribute?: string;
+  type?: SeriesType;
+  curve?: Curve;
+  color?: string;
+  opacity?: number;
+  stroke_width?: number;
+  stack?: string;
+  unit?: string;
+  yaxis_id?: string;
+  offset?: string;
+  group_by?: { func?: Func; duration?: string; fill?: Fill };
+  statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
+  transform?: string;
+  data_generator?: string;
+  invert?: boolean;
+  float_precision?: number;
+  color_threshold?: Threshold[];
+  aggregate?: Func;
+  min?: number;
+  max?: number;
+  source?: string;
+  state_colors?: Record<string, string>;
+  extend_to?: ExtendTo;
+  show?: SeriesShowConfig;
+  echarts?: Record<string, unknown>;
+}
+
+export interface YAxisConfig {
+  id?: string;
+  name?: string;
+  unit?: string;
+  min?: number | string;
+  max?: number | string;
+  decimals?: number;
+  opposite?: boolean;
+  show?: boolean;
+  log?: boolean;
+}
+
+export interface CardConfig {
+  type: string;
+  title?: string;
+  chart_type?: string;
+  graph_span?: string;
+  span?: { start?: SpanUnit; end?: SpanUnit; offset?: string };
+  update_interval?: string;
+  height?: number | string;
+  renderer?: "canvas" | "svg";
+  colors?: string[];
+  series?: SeriesConfig[];
+  all_series_config?: Partial<SeriesConfig>;
+  yaxis?: YAxisConfig[];
+  header?: {
+    show?: boolean;
+    title?: string;
+    show_states?: boolean;
+    colorize_states?: boolean;
+    show_trend?: boolean;
+  };
+  show?: {
+    legend?: boolean;
+    zoom?: boolean | "slider";
+    now_marker?: boolean;
+    toolbox?: boolean;
+    grid_lines?: boolean;
+  };
+  effects?: {
+    glow?: boolean;
+    gradient?: boolean;
+    pulse?: boolean;
+    animation?: boolean;
+  };
+  hours_12?: boolean;
+  echarts_options?: Record<string, unknown>;
+}
+
+export interface GroupBy {
+  func: Func;
+  durationMs: number;
+  fill: Fill;
+}
+
+export interface Statistics {
+  type: StatType;
+  period: StatPeriod;
+  align: Align;
+}
+
+export type Transform = (x: unknown, hass: unknown, entity: unknown) => unknown;
+export type Generator = (
+  entity: unknown,
+  start: Date,
+  end: Date,
+  hass: unknown,
+  series: unknown,
+) => Promise<unknown>;
+
+export interface Series {
+  index: number;
+  id: string;
+  entity: string;
+  name?: string;
+  attribute?: string;
+  type: SeriesType;
+  curve: Curve;
+  color?: string;
+  opacity?: number;
+  strokeWidth: number;
+  stack?: string;
+  unit?: string;
+  yaxisId?: string;
+  offsetMs: number;
+  groupBy?: GroupBy;
+  /** Statistics as configured; heatmaps and calendars choose them when absent. */
+  statistics?: Partial<Statistics>;
+  transform?: Transform;
+  generator?: Generator;
+  invert: boolean;
+  precision?: number;
+  thresholds: Threshold[];
+  aggregate?: Func;
+  min?: number;
+  max?: number;
+  source?: string;
+  stateColors: Record<string, string>;
+  extendTo: ExtendTo;
+  show: Required<SeriesShowConfig>;
+  echarts?: Record<string, unknown>;
+}
+
+export interface Config {
+  raw: CardConfig;
+  title?: string;
+  chartType: ChartType;
+  graphSpanMs: number;
+  span: { start?: SpanUnit; end?: SpanUnit; offsetMs: number };
+  updateIntervalMs: number;
+  height: string;
+  renderer: "canvas" | "svg";
+  colors?: string[];
+  series: Series[];
+  yaxis: YAxisConfig[];
+  header: {
+    show: boolean;
+    title?: string;
+    showStates: boolean;
+    colorize: boolean;
+    showTrend: boolean;
+  };
+  show: {
+    legend?: boolean;
+    zoom: boolean | "slider";
+    nowMarker?: boolean;
+    toolbox: boolean;
+    gridLines: boolean;
+  };
+  effects: { glow: boolean; gradient: boolean; pulse: boolean; animation: boolean };
+  hours12?: boolean;
+  echartsOptions?: Record<string, unknown>;
+}
+
+/** A value at a time, in milliseconds; null is a gap. */
+export type Point = [number, number | null];

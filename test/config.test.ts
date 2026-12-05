@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import { normalizeConfig } from "../src/config";
+
+const config = (extra: Record<string, unknown> = {}) =>
+  normalizeConfig({
+    type: "custom:echarts-card",
+    series: [{ entity: "sensor.power" }],
+    ...extra,
+  });
+
+describe("normalizeConfig", () => {
+  it("fills in the defaults", () => {
+    const normalized = config();
+    expect(normalized.chartType).toBe("line");
+    expect(normalized.graphSpanMs).toBe(86_400_000);
+    expect(normalized.updateIntervalMs).toBe(900_000);
+    expect(normalized.height).toBe("220px");
+    expect(normalized.header).toMatchObject({ show: true, showStates: true });
+    expect(normalized.series[0]).toMatchObject({
+      id: "s0",
+      type: "line",
+      curve: "smooth",
+      strokeWidth: 2,
+      offsetMs: 0,
+      extendTo: "now",
+      show: { in_header: true, in_chart: true, pulse: true, extremas: false },
+    });
+  });
+
+  it("knows other names of chart types", () => {
+    expect(config({ chart_type: "radialBar" }).chartType).toBe("gauge");
+    expect(config({ chart_type: "doughnut" }).chartType).toBe("donut");
+    const scatter = config({ chart_type: "scatter" });
+    expect(scatter.chartType).toBe("line");
+    expect(scatter.series[0]?.type).toBe("scatter");
+  });
+
+  it("uses a longer span for calendars", () => {
+    expect(config({ chart_type: "calendar" }).graphSpanMs).toBe(365 * 86_400_000);
+  });
+
+  it("does not show states in the header of a donut", () => {
+    const donut = config({ chart_type: "donut" });
+    expect(donut.header.show).toBe(false);
+    expect(donut.series[0]?.show.in_header).toBe(false);
+  });
+
+  it("sizes a timeline by its rows", () => {
+    const timeline = config({
+      chart_type: "timeline",
+      series: [{ entity: "light.a" }, { entity: "light.b" }],
+    });
+    expect(timeline.height).toBe("112px");
+  });
+
+  it("takes heights in pixels or CSS", () => {
+    expect(config({ height: 300 }).height).toBe("300px");
+    expect(config({ height: "40vh" }).height).toBe("40vh");
+  });
+
+  it("merges all_series_config into each series", () => {
+    const normalized = config({
+      all_series_config: { type: "column", show: { extremas: true } },
+      series: [{ entity: "sensor.a", show: { in_legend: false } }],
+    });
+    expect(normalized.series[0]).toMatchObject({
+      type: "column",
+      show: { extremas: true, in_legend: false },
+    });
+  });
+
+  it("reads group_by, offsets and statistics", () => {
+    const [series] = config({
+      series: [
+        {
+          entity: "sensor.a",
+          offset: "-1d",
+          group_by: { func: "max", duration: "30min" },
+          statistics: { type: "max", period: "day" },
+        },
+      ],
+    }).series;
+    expect(series?.offsetMs).toBe(-86_400_000);
+    expect(series?.groupBy).toEqual({
+      func: "max",
+      durationMs: 1_800_000,
+      fill: "last",
+    });
+    expect(series?.statistics).toEqual({
+      type: "max",
+      period: "day",
+      align: undefined,
+    });
+  });
+
+  it("loads statistics for bands", () => {
+    expect(
+      config({ series: [{ entity: "sensor.a", type: "band" }] }).series[0]?.statistics,
+    ).toEqual({});
+  });
+
+  it("compiles transforms", () => {
+    const transform = config({
+      series: [{ entity: "sensor.a", transform: "return Number(x) * 2;" }],
+    }).series[0]?.transform;
+    expect(transform?.("2", undefined, undefined)).toBe(4);
+  });
+
+  it("sorts color thresholds", () => {
+    const [series] = config({
+      series: [
+        {
+          entity: "sensor.a",
+          color_threshold: [
+            { value: 30, color: "red" },
+            { value: 0, color: "blue" },
+          ],
+        },
+      ],
+    }).series;
+    expect(series?.thresholds.map((threshold) => threshold.value)).toEqual([0, 30]);
+  });
+
+  it("accepts apexcharts-card's names", () => {
+    const normalized = config({
+      span: { start: "isoWeek" },
+      series: [
+        { entity: "sensor.a", curve: "monotoneCubic", group_by: { func: "raw" } },
+      ],
+    });
+    expect(normalized.span.start).toBe("week");
+    expect(normalized.series[0]?.curve).toBe("smooth");
+    expect(normalized.series[0]?.groupBy).toBeUndefined();
+  });
+
+  it.each([
+    [{ series: [] }, /series/],
+    [{ series: [{ name: "x" }] }, /entity/],
+    [{ chart_type: "pyramid" }, /chart_type/],
+    [{ span: { start: "day", end: "day" } }, /span/],
+    [{ graph_span: "soon" }, /duration/],
+    [{ series: [{ entity: "sensor.a", type: "bubble" }] }, /type of sensor.a/],
+    [{ series: [{ entity: "sensor.a", group_by: { func: "mode" } }] }, /group_by func/],
+    [{ series: [{ entity: "sensor.a", transform: "return (" }] }, /Invalid transform/],
+    [
+      { series: [{ entity: "sensor.a", color_threshold: [{ value: 1 }] }] },
+      /color_threshold/,
+    ],
+  ])("rejects %j", (extra, message) => {
+    expect(() => config(extra)).toThrow(message);
+  });
+
+  it("rejects what is not a configuration", () => {
+    expect(() => normalizeConfig(null)).toThrow(/Invalid configuration/);
+  });
+});

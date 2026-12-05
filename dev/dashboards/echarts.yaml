@@ -1,0 +1,63 @@
+# The demo dashboard of `mise run dev`. Edit it and reload the page.
+title: ECharts
+views:
+  - title: Examples
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: custom:echarts-card
+            title: Power
+            graph_span: 6h
+            grid_options: { columns: 12 }
+            series:
+              - entity: sensor.demo_power
+                type: area
+                show: { extremas: true }
+          - type: custom:echarts-card
+            title: Climate
+            graph_span: 6h
+            grid_options: { columns: 12 }
+            series:
+              - entity: sensor.demo_temperature
+              - entity: sensor.demo_humidity
+                curve: stepline
+      - type: grid
+        cards:
+          - type: custom:echarts-card
+            chart_type: gauge
+            grid_options: { columns: 12 }
+            series:
+              - entity: sensor.demo_cpu
+                name: CPU
+                color_threshold:
+                  - { value: 0, color: "#10B981" }
+                  - { value: 60, color: "#F59E0B" }
+                  - { value: 85, color: "#EF4444" }
+          - type: custom:echarts-card
+            title: Presence
+            chart_type: timeline
+            graph_span: 2h
+            grid_options: { columns: 12 }
+            series:
+              - entity: binary_sensor.demo_presence
+              - entity: binary_sensor.demo_window
+                state_colors: { "on": "#EF4444" }
+      - type: grid
+        cards:
+          - type: custom:echarts-card
+            title: Energy by hour
+            chart_type: heatmap
+            graph_span: 2d
+            grid_options: { columns: 12 }
+            series:
+              - entity: sensor.demo_energy
+          - type: custom:echarts-card
+            title: Temperature (min–max)
+            graph_span: 2d
+            grid_options: { columns: 12 }
+            series:
+              - entity: sensor.demo_temperature
+                type: band
+                statistics: { period: 5minute }

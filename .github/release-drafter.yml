@@ -1,0 +1,73 @@
+name-template: v$RESOLVED_VERSION
+tag-template: v$RESOLVED_VERSION
+change-template: "- $TITLE (#$NUMBER)"
+change-title-escapes: '\<*_&'
+template: |
+  $CHANGES
+
+  Update through HACS, then reload the browser (or clear the frontend cache in the
+  companion app). The card logs its version in the browser console.
+
+categories:
+  - type: pre-exclude
+    when:
+      label: ignore-for-release
+  - title: Breaking changes
+    semver-increment: major
+    exclusive: true
+    when:
+      label: breaking-change
+  - title: New features
+    semver-increment: minor
+    exclusive: true
+    when:
+      label: enhancement
+  - title: Bug fixes
+    exclusive: true
+    when:
+      label: bug
+  - title: Documentation
+    exclusive: true
+    when:
+      label: documentation
+  - title: Dependencies
+    collapse-after: 3
+    exclusive: true
+    when:
+      label: dependencies
+  - title: Maintenance
+    exclusive: true
+    when:
+      label: maintenance
+  - title: Other changes
+
+autolabeler:
+  - labels: ["area: charts"]
+    files:
+      - "src/options/**"
+      - "src/theme.ts"
+  - labels: ["area: data"]
+    files:
+      - "src/data/**"
+      - "src/span.ts"
+      - "src/duration.ts"
+  - labels: ["area: card"]
+    files:
+      - "src/card.ts"
+      - "src/config.ts"
+      - "src/styles.ts"
+      - "src/localize.ts"
+  - labels: ["area: demo"]
+    files:
+      - "demo/**"
+      - "scripts/screenshots.mjs"
+  - labels: [breaking-change]
+    branch: ['/^breaking\//']
+  - labels: [enhancement]
+    branch: ['/^feat(ure)?\//']
+  - labels: [bug]
+    branch: ['/^fix\//']
+  - labels: [documentation]
+    branch: ['/^docs?\//']
+  - labels: [maintenance]
+    branch: ['/^(chore|ci|build|refactor|test)\//']

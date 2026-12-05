@@ -1,0 +1,323 @@
+// Validates the YAML configuration and fills in the defaults.
+import { optionalDuration, parseDuration } from "./duration";
+import {
+  ALIGNS,
+  CHART_TYPES,
+  CURVES,
+  FILLS,
+  FUNCS,
+  SERIES_TYPES,
+  SPAN_UNITS,
+  STAT_PERIODS,
+  STAT_TYPES,
+  type CardConfig,
+  type ChartType,
+  type Config,
+  type Generator,
+  type Series,
+  type SeriesConfig,
+  type SeriesType,
+  type Threshold,
+  type Transform,
+} from "./types";
+
+/** Other names for chart types, among them apexcharts-card's. */
+const ALIASES: Readonly<Record<string, ChartType>> = {
+  timeseries: "line",
+  scatter: "line",
+  doughnut: "donut",
+  radialBar: "gauge",
+  radialbar: "gauge",
+  punchcard: "heatmap",
+  history: "timeline",
+};
+
+const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
+  line: "24h",
+  pie: "24h",
+  donut: "24h",
+  rose: "24h",
+  gauge: "24h",
+  radar: "24h",
+  heatmap: "7d",
+  calendar: "365d",
+  timeline: "24h",
+  sankey: "24h",
+};
+
+const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
+  line: 220,
+  pie: 260,
+  donut: 260,
+  rose: 280,
+  gauge: 220,
+  radar: 280,
+  heatmap: 280,
+  calendar: 190,
+  timeline: 0,
+  sankey: 300,
+};
+
+const MIN_UPDATE_INTERVAL = 10_000;
+
+/** A config value as it should appear in an error message. */
+const show = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return `${value}`;
+  return JSON.stringify(value);
+};
+
+export const oneOf = <T extends string>(
+  values: readonly T[],
+  value: unknown,
+  what: string,
+): T | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "string" && (values as readonly string[]).includes(value)) {
+    return value as T;
+  }
+  throw new Error(`Invalid ${what} "${show(value)}"; use one of: ${values.join(", ")}`);
+};
+
+const finite = (value: unknown, what: string): number | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  throw new Error(`${what} must be a number, not "${show(value)}"`);
+};
+
+const compile = (code: string, what: string, make: () => unknown): unknown => {
+  try {
+    return make();
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Invalid ${what}: ${reason}\n${code}`, { cause: error });
+  }
+};
+
+/** Compiles a series' transform, with the arguments apexcharts-card gives it. */
+export const compileTransform = (code: string, entity: string): Transform =>
+  compile(code, `transform of ${entity}`, () => {
+    // Deliberate: the transform is JavaScript written by the dashboard's owner.
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    return new Function("x", "hass", "entity", code);
+  }) as Transform;
+
+/** Compiles a data generator; its body may use await. */
+export const compileGenerator = (code: string, entity: string): Generator =>
+  compile(code, `data_generator of ${entity}`, () => {
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    return new Function(
+      "entity",
+      "start",
+      "end",
+      "hass",
+      "series",
+      `return (async () => {\n${code}\n})();`,
+    );
+  }) as Generator;
+
+const thresholds = (value: unknown, entity: string): Threshold[] => {
+  if (value === undefined) return [];
+  if (!Array.isArray(value))
+    throw new Error(`color_threshold of ${entity} must be a list`);
+  return (value as Partial<Threshold>[])
+    .map((item) => {
+      const at = finite(item.value, `color_threshold value of ${entity}`);
+      if (at === undefined || typeof item.color !== "string") {
+        throw new Error(`Each color_threshold of ${entity} needs a value and a color`);
+      }
+      return { value: at, color: item.color };
+    })
+    .sort((a, b) => a.value - b.value);
+};
+
+const merge = (base: Partial<SeriesConfig>, own: SeriesConfig): SeriesConfig => ({
+  ...base,
+  ...own,
+  show: { ...base.show, ...own.show },
+  group_by:
+    base.group_by || own.group_by ? { ...base.group_by, ...own.group_by } : undefined,
+  statistics:
+    typeof base.statistics === "object" && typeof own.statistics === "object"
+      ? { ...base.statistics, ...own.statistics }
+      : (own.statistics ?? base.statistics),
+});
+
+export const normalizeSeries = (
+  raw: SeriesConfig,
+  index: number,
+  chartType: ChartType,
+  defaultType: SeriesType,
+  pulse: boolean,
+): Series => {
+  const named = raw.entity as unknown;
+  if (typeof named !== "string" || !named.includes(".")) {
+    throw new Error(`Series ${index + 1} needs an entity, such as sensor.temperature`);
+  }
+  const entity = named;
+  const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity}`) ?? defaultType;
+  const line = type === "line" || type === "area";
+  // apexcharts-card's way of saying "no grouping".
+  const grouped =
+    (raw.group_by?.func as string | undefined) === "raw" ? undefined : raw.group_by;
+  const groupBy = grouped && {
+    func: oneOf(FUNCS, grouped.func, `group_by func of ${entity}`) ?? "avg",
+    durationMs: parseDuration(grouped.duration ?? "1h"),
+    fill: oneOf(FILLS, grouped.fill, `group_by fill of ${entity}`) ?? "last",
+  };
+  if (groupBy && groupBy.durationMs <= 0) {
+    throw new Error(`group_by duration of ${entity} must be positive`);
+  }
+  const statistics =
+    raw.statistics === true
+      ? {}
+      : raw.statistics
+        ? {
+            type: oneOf(
+              STAT_TYPES,
+              raw.statistics.type,
+              `statistics type of ${entity}`,
+            ),
+            period: oneOf(
+              STAT_PERIODS,
+              raw.statistics.period,
+              `statistics period of ${entity}`,
+            ),
+            align: oneOf(ALIGNS, raw.statistics.align, `statistics align of ${entity}`),
+          }
+        : // A band is the minimum and maximum, which only statistics keep.
+          type === "band"
+          ? {}
+          : undefined;
+  const show = raw.show ?? {};
+  return {
+    index,
+    id: `s${index}`,
+    entity,
+    name: raw.name,
+    attribute: raw.attribute,
+    type,
+    curve:
+      oneOf(
+        CURVES,
+        // Smooth curves are monotone already.
+        (raw.curve as string | undefined) === "monotoneCubic" ? "smooth" : raw.curve,
+        `curve of ${entity}`,
+      ) ?? "smooth",
+    color: raw.color,
+    opacity: finite(raw.opacity, `opacity of ${entity}`),
+    strokeWidth: finite(raw.stroke_width, `stroke_width of ${entity}`) ?? 2,
+    stack: raw.stack,
+    unit: raw.unit,
+    yaxisId: raw.yaxis_id,
+    offsetMs: optionalDuration(raw.offset) ?? 0,
+    groupBy,
+    statistics,
+    transform: raw.transform ? compileTransform(raw.transform, entity) : undefined,
+    generator: raw.data_generator
+      ? compileGenerator(raw.data_generator, entity)
+      : undefined,
+    invert: raw.invert ?? false,
+    precision: finite(raw.float_precision, `float_precision of ${entity}`),
+    thresholds: thresholds(raw.color_threshold, entity),
+    aggregate: oneOf(FUNCS, raw.aggregate, `aggregate of ${entity}`),
+    min: finite(raw.min, `min of ${entity}`),
+    max: finite(raw.max, `max of ${entity}`),
+    source: raw.source,
+    stateColors: raw.state_colors ?? {},
+    extendTo: raw.extend_to ?? "now",
+    show: {
+      in_header: show.in_header ?? chartType === "line",
+      in_chart: show.in_chart ?? true,
+      in_legend: show.in_legend ?? true,
+      legend_value: show.legend_value ?? false,
+      extremas: show.extremas ?? false,
+      datalabels: show.datalabels ?? false,
+      pulse: show.pulse ?? (pulse && line),
+    },
+    echarts: raw.echarts,
+  };
+};
+
+/** Span units, with apexcharts-card's isoWeek: weeks start on Monday here anyway. */
+const spanUnit = (unit: string | undefined): string | undefined =>
+  unit === "isoWeek" ? "week" : unit;
+
+const cssSize = (value: number | string | undefined, fallback: number): string =>
+  typeof value === "number" ? `${value}px` : (value ?? `${fallback}px`);
+
+/** Validates a configuration; the errors are shown by Home Assistant. */
+export const normalizeConfig = (input: unknown): Config => {
+  if (!input || typeof input !== "object") throw new Error("Invalid configuration");
+  const raw = input as CardConfig;
+  const named = raw.chart_type ?? "line";
+  const chartType = ALIASES[named] ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
+  const defaultType: SeriesType = raw.chart_type === "scatter" ? "scatter" : "line";
+  if (!Array.isArray(raw.series) || raw.series.length === 0) {
+    throw new Error(
+      "Add at least one entry under series, such as - entity: sensor.power",
+    );
+  }
+  const effects = {
+    glow: raw.effects?.glow ?? true,
+    gradient: raw.effects?.gradient ?? true,
+    pulse: raw.effects?.pulse ?? true,
+    animation: raw.effects?.animation ?? true,
+  };
+  const base = raw.all_series_config ?? {};
+  const series = raw.series.map((item, index) =>
+    normalizeSeries(merge(base, item), index, chartType, defaultType, effects.pulse),
+  );
+
+  const graphSpanMs = parseDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
+  if (graphSpanMs <= 0) throw new Error("graph_span must be positive");
+  const span = raw.span ?? {};
+  if (span.start && span.end) throw new Error("Use either span.start or span.end");
+  const updateIntervalMs = Math.max(
+    MIN_UPDATE_INTERVAL,
+    parseDuration(raw.update_interval ?? "15min"),
+  );
+
+  const header = raw.header ?? {};
+  const showStates = header.show_states ?? chartType === "line";
+  const title = raw.title;
+  const timelineHeight = 44 + series.length * 34;
+
+  return {
+    raw,
+    title,
+    chartType,
+    graphSpanMs,
+    span: {
+      start: oneOf(SPAN_UNITS, spanUnit(span.start), "span.start"),
+      end: oneOf(SPAN_UNITS, spanUnit(span.end), "span.end"),
+      offsetMs: optionalDuration(span.offset) ?? 0,
+    },
+    updateIntervalMs,
+    height: cssSize(
+      raw.height,
+      chartType === "timeline" ? timelineHeight : DEFAULT_HEIGHT[chartType],
+    ),
+    renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
+    colors: raw.colors,
+    series,
+    yaxis: raw.yaxis ?? [],
+    header: {
+      show: header.show ?? (title !== undefined || showStates),
+      title: header.title ?? title,
+      showStates,
+      colorize: header.colorize_states ?? true,
+      showTrend: header.show_trend ?? true,
+    },
+    show: {
+      legend: raw.show?.legend,
+      zoom: raw.show?.zoom ?? false,
+      nowMarker: raw.show?.now_marker,
+      toolbox: raw.show?.toolbox ?? false,
+      gridLines: raw.show?.grid_lines ?? true,
+    },
+    effects,
+    hours12: raw.hours_12,
+    echartsOptions: raw.echarts_options,
+  };
+};

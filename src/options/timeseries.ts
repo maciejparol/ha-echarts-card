@@ -1,0 +1,545 @@
+// Time series: lines, areas, columns, scatters and min–max bands over time.
+import { alpha, fade } from "../theme";
+import type { Point, Series, YAxisConfig } from "../types";
+import {
+  baseOption,
+  formatSeriesValue,
+  legendOption,
+  thresholdColor,
+  thresholdPieces,
+  tooltipRow,
+  tooltipStyle,
+  tooltipTitle,
+  visible,
+  type BuildContext,
+  type Json,
+} from "./common";
+
+const DAY = 86_400_000;
+const PULSE_RECENT = 10 * 60_000;
+const AXIS_GAP = 52;
+
+interface Extent {
+  min: number;
+  max: number;
+}
+export type Bound = number | ((extent: Extent) => number) | undefined;
+
+const NUMBER = String.raw`-?\d+(?:\.\d+)?`;
+const SOFT = new RegExp(String.raw`^~\s*(${NUMBER})$`);
+const RELATIVE = new RegExp(String.raw`^\|\s*([+-]\s*\d+(?:\.\d+)?)\s*\|$`);
+
+/**
+ * A y-axis bound, as apexcharts-card writes them: a number; "~10", which
+ * the data may go past; or "|+2|", that far beyond the data.
+ */
+export const axisBound = (
+  spec: number | string | undefined,
+  kind: "min" | "max",
+): Bound => {
+  if (spec === undefined || spec === "auto") return undefined;
+  if (typeof spec === "number") return spec;
+  const text = spec.trim();
+  const soft = SOFT.exec(text);
+  if (soft) {
+    const limit = Number(soft[1]);
+    return (extent) =>
+      kind === "min" ? Math.min(extent.min, limit) : Math.max(extent.max, limit);
+  }
+  const relative = RELATIVE.exec(text);
+  if (relative) {
+    const by = Number((relative[1] ?? "0").replace(/\s/g, ""));
+    return (extent) => (kind === "min" ? extent.min : extent.max) + by;
+  }
+  const fixed = Number(text);
+  if (text !== "" && Number.isFinite(fixed)) return fixed;
+  throw new Error(`Invalid yaxis ${kind} "${spec}"; use a number, "~10" or "|+2|"`);
+};
+
+interface AxisPlan {
+  options: Json[];
+  /** Series index → y-axis index. */
+  axisOf: Map<number, number>;
+  named: boolean;
+}
+
+/** One y-axis per entry of `yaxis`, or else one per unit, alternating sides. */
+const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
+  const { config, theme, fmt } = context;
+  const axisOf = new Map<number, number>();
+  const defs: YAxisConfig[] = config.yaxis.map((axis) => ({ ...axis }));
+  if (defs.length > 0) {
+    for (const series of shown) {
+      const index = series.yaxisId
+        ? defs.findIndex((axis) => axis.id === series.yaxisId)
+        : 0;
+      if (index < 0) {
+        throw new Error(
+          `yaxis_id "${series.yaxisId ?? ""}" of ${series.entity} matches no yaxis`,
+        );
+      }
+      axisOf.set(series.index, index);
+      const axis = defs[index];
+      if (axis) axis.unit ??= context.units[series.index];
+    }
+  } else {
+    const units: (string | undefined)[] = [];
+    for (const series of shown) {
+      const unit = context.units[series.index];
+      let index = units.indexOf(unit);
+      if (index < 0) index = units.push(unit) - 1;
+      axisOf.set(series.index, index);
+    }
+    defs.push(...(units.length ? units : [undefined]).map((unit) => ({ unit })));
+  }
+
+  const named = defs.length > 1;
+  let left = 0;
+  let right = 0;
+  const options = defs.map((axis, index): Json => {
+    const opposite = axis.opposite ?? index % 2 === 1;
+    const offset = (opposite ? right : left) * AXIS_GAP;
+    if (opposite) right += 1;
+    else left += 1;
+    const columns = shown.some(
+      (series) => axisOf.get(series.index) === index && series.type === "column",
+    );
+    return {
+      type: axis.log ? "log" : "value",
+      position: opposite ? "right" : "left",
+      offset,
+      show: axis.show ?? true,
+      name: axis.name ?? (named ? axis.unit : undefined),
+      nameGap: 10,
+      nameTextStyle: {
+        color: theme.secondary,
+        fontSize: 11,
+        align: opposite ? "right" : "left",
+      },
+      scale: !columns,
+      min: axisBound(axis.min, "min"),
+      max: axisBound(axis.max, "max"),
+      splitNumber: 4,
+      axisLabel: {
+        color: theme.secondary,
+        fontSize: 11,
+        formatter: (value: number) => fmt.compact(value, axis.decimals),
+      },
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: {
+        show: config.show.gridLines && index === 0,
+        lineStyle: { color: alpha(theme.divider, 0.8), type: [3, 4] },
+      },
+    };
+  });
+  return { options, axisOf, named };
+};
+
+const valueOf = (value: unknown): number | null => {
+  const raw = Array.isArray(value) ? (value as unknown[])[1] : value;
+  return typeof raw === "number" ? raw : null;
+};
+
+const lastPoint = (points: readonly Point[]): Point | undefined => {
+  for (let index = points.length - 1; index >= 0; index--) {
+    const point = points[index];
+    if (point && point[1] !== null) return point;
+  }
+  return undefined;
+};
+
+/** The height of a band: upper minus lower, point by point. */
+const bandHeights = (lower: readonly Point[], upper: readonly Point[]): Point[] =>
+  lower.map(([at, low], index): Point => {
+    const high = upper[index]?.[1] ?? null;
+    return [at, low === null || high === null ? null : high - low];
+  });
+
+interface TooltipParam {
+  seriesId?: string;
+  value?: unknown;
+  axisValue?: number;
+  dataIndex?: number;
+}
+
+interface TimeLabelExtra {
+  level?: number;
+  time?: { level?: number };
+}
+
+export const buildTimeseries = (context: BuildContext): Json => {
+  const { config, data, colors, names, theme, fmt, t, span, now } = context;
+  const shown = visible(context);
+  const axes = planAxes(context, shown);
+  const glow = config.effects.glow;
+  const gradient = config.effects.gradient;
+
+  const list: Json[] = [];
+  const pulses: Json[] = [];
+  const visualMaps: Json[] = [];
+  const byId = new Map<string, Series>();
+  let marker = config.show.nowMarker ?? span.end > now + 60_000;
+
+  for (const series of shown) {
+    const index = series.index;
+    const computed = data[index];
+    if (!computed) continue;
+    const color = colors[index] ?? theme.primary;
+    const yAxisIndex = axes.axisOf.get(index) ?? 0;
+    const thresholds = series.thresholds.length > 0;
+    const smooth = series.curve === "smooth" ? 0.35 : false;
+    byId.set(series.id, series);
+
+    const label = series.show.datalabels
+      ? {
+          show: true,
+          position: "top",
+          fontSize: 10,
+          color: theme.secondary,
+          formatter: (params: { value?: unknown }) =>
+            formatSeriesValue(context, index, valueOf(params.value)),
+        }
+      : undefined;
+    const common: Json = {
+      id: series.id,
+      name: names[index],
+      yAxisIndex,
+      z: 3,
+      label,
+      emphasis: { focus: "series" },
+      blur: {
+        lineStyle: { opacity: 0.2 },
+        areaStyle: { opacity: 0.05 },
+        itemStyle: { opacity: 0.25 },
+      },
+    };
+
+    let item: Json;
+    if (series.type === "column") {
+      item = {
+        ...common,
+        type: "bar",
+        data: computed.points,
+        stack: series.stack,
+        barMaxWidth: 28,
+        barMinWidth: 2,
+        itemStyle: {
+          color: thresholds ? undefined : gradient ? fade(color, 1, 0.5) : color,
+          borderRadius: [6, 6, 2, 2],
+          opacity: series.opacity,
+        },
+      };
+    } else if (series.type === "scatter") {
+      item = {
+        ...common,
+        type: "scatter",
+        data: computed.points,
+        symbolSize: 7,
+        itemStyle: {
+          color: thresholds ? undefined : color,
+          opacity: series.opacity ?? 0.85,
+          shadowBlur: glow ? 8 : 0,
+          shadowColor: alpha(color, 0.5),
+        },
+      };
+    } else if (series.type === "band") {
+      const stack = `band-${series.id}`;
+      list.push({
+        id: `${series.id}-base`,
+        name: names[index],
+        type: "line",
+        yAxisIndex,
+        data: computed.points,
+        stack,
+        stackStrategy: "all",
+        smooth,
+        symbol: "none",
+        lineStyle: { opacity: 0 },
+        silent: true,
+        tooltip: { show: false },
+        z: 1,
+      });
+      item = {
+        ...common,
+        type: "line",
+        data: bandHeights(computed.points, computed.upper ?? []),
+        stack,
+        stackStrategy: "all",
+        smooth,
+        symbol: "none",
+        lineStyle: { opacity: 0 },
+        areaStyle: { color: alpha(color, series.opacity ?? 0.28) },
+        z: 1,
+      };
+    } else {
+      const area = series.type === "area";
+      const opacity = series.opacity ?? (gradient ? 0.42 : 0.3);
+      item = {
+        ...common,
+        type: "line",
+        data: computed.points,
+        stack: series.stack,
+        showSymbol: false,
+        symbol: "circle",
+        symbolSize: 7,
+        smooth,
+        smoothMonotone: "x",
+        step: series.curve === "stepline" ? "end" : false,
+        connectNulls: false,
+        sampling:
+          computed.points.length > 1500 && series.curve !== "stepline"
+            ? "lttb"
+            : undefined,
+        lineStyle: {
+          width: series.strokeWidth,
+          color: thresholds ? undefined : color,
+          cap: "round",
+          join: "round",
+          shadowBlur: glow ? 14 : 0,
+          shadowColor: alpha(color, 0.5),
+          shadowOffsetY: glow ? 6 : 0,
+        },
+        itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
+        areaStyle: area
+          ? thresholds
+            ? { opacity: series.opacity ?? 0.22 }
+            : { color: gradient ? fade(color, opacity, 0.02) : alpha(color, opacity) }
+          : undefined,
+      };
+
+      const last = lastPoint(computed.points);
+      if (
+        series.show.pulse &&
+        last &&
+        last[0] >= span.start &&
+        Math.abs(last[0] - Math.min(now, span.end)) < PULSE_RECENT
+      ) {
+        const pulseColor = thresholds
+          ? thresholdColor(context, series, last[1], color)
+          : color;
+        pulses.push({
+          id: `${series.id}-pulse`,
+          name: names[index],
+          type: "effectScatter",
+          yAxisIndex,
+          data: [last],
+          symbolSize: 8,
+          z: 5,
+          silent: true,
+          tooltip: { show: false },
+          legendHoverLink: false,
+          rippleEffect: { brushType: "stroke", scale: 3.6, period: 3.2, number: 2 },
+          itemStyle: { color: pulseColor, shadowBlur: 12, shadowColor: pulseColor },
+        });
+      }
+    }
+
+    if (series.show.extremas && series.type !== "band") {
+      item.markPoint = {
+        symbol: "circle",
+        symbolSize: 7,
+        itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
+        label: {
+          show: true,
+          formatter: (params: { value?: unknown }) =>
+            formatSeriesValue(context, index, valueOf(params.value)),
+          color: theme.text,
+          fontSize: 11,
+          fontWeight: 600,
+          backgroundColor: alpha(theme.background, 0.85),
+          borderColor: alpha(color, 0.6),
+          borderWidth: 1,
+          borderRadius: 8,
+          padding: [3, 7],
+        },
+        data: [
+          { type: "max", name: t("max"), label: { position: "top", distance: 8 } },
+          { type: "min", name: t("min"), label: { position: "bottom", distance: 8 } },
+        ],
+      };
+    }
+
+    if (marker) {
+      item.markLine = {
+        silent: true,
+        symbol: ["none", "none"],
+        animation: false,
+        data: [{ xAxis: now }],
+        lineStyle: { color: alpha(theme.primary, 0.75), type: [4, 4], width: 1 },
+        label: {
+          formatter: t("now"),
+          color: theme.primary,
+          fontSize: 10,
+          position: "insideEndTop",
+        },
+      };
+      marker = false;
+    }
+
+    if (thresholds) {
+      visualMaps.push({
+        type: "piecewise",
+        show: false,
+        seriesIndex: list.length,
+        dimension: 1,
+        pieces: thresholdPieces(context, series),
+      });
+    }
+    list.push(item);
+  }
+
+  const legendNames = [
+    ...new Set(
+      shown
+        .filter((series) => series.show.in_legend)
+        .map((series) => names[series.index] ?? series.entity),
+    ),
+  ];
+  const showLegend = config.show.legend ?? legendNames.length > 1;
+  const slider = config.show.zoom === "slider";
+
+  const tooltip = (params: TooltipParam | TooltipParam[]): string => {
+    const items = Array.isArray(params) ? params : [params];
+    const at = items[0]?.axisValue;
+    const rows = items.flatMap((param) => {
+      const series = param.seriesId ? byId.get(param.seriesId) : undefined;
+      if (!series) return [];
+      const index = series.index;
+      const color = colors[index] ?? theme.primary;
+      const name = names[index] ?? series.entity;
+      if (series.type === "band") {
+        const computed = data[index];
+        const position = param.dataIndex ?? -1;
+        const low = computed?.points[position]?.[1] ?? null;
+        const high = computed?.upper?.[position]?.[1] ?? null;
+        const range =
+          low === null || high === null
+            ? "—"
+            : `${fmt.number(low, context.decimals[index])} – ${formatSeriesValue(context, index, high)}`;
+        return [tooltipRow(color, name, range)];
+      }
+      const value = valueOf(param.value);
+      const dot = series.thresholds.length
+        ? thresholdColor(context, series, value, color)
+        : color;
+      return [tooltipRow(dot, name, formatSeriesValue(context, index, value))];
+    });
+    return (at === undefined ? "" : tooltipTitle(fmt.dateTime(at))) + rows.join("");
+  };
+
+  return {
+    ...baseOption(context),
+    grid: {
+      left: 6,
+      right: 6,
+      top: (showLegend ? 32 : 12) + (axes.named ? 16 : 0),
+      bottom: slider ? 46 : 4,
+    },
+    xAxis: timeAxis(context),
+    yAxis: axes.options,
+    series: [...list, ...pulses],
+    visualMap: visualMaps,
+    legend: {
+      ...legendOption(context, legendNames),
+      show: showLegend,
+      formatter: (name: string) => {
+        const series = shown.find((item) => names[item.index] === name);
+        if (!series?.show.legend_value) return name;
+        const value = data[series.index]?.value ?? null;
+        return `${name}  ${formatSeriesValue(context, series.index, value)}`;
+      },
+    },
+    tooltip: {
+      ...tooltipStyle(theme),
+      trigger: "axis",
+      axisPointer: {
+        type: "line",
+        lineStyle: { color: alpha(theme.secondary, 0.6), type: [4, 4] },
+        label: { show: false },
+      },
+      formatter: tooltip,
+    },
+    dataZoom: config.show.zoom
+      ? [
+          {
+            type: "inside",
+            xAxisIndex: 0,
+            filterMode: "none",
+            zoomOnMouseWheel: "ctrl",
+            moveOnMouseMove: true,
+            preventDefaultMouseMove: false,
+          },
+          ...(slider
+            ? [
+                {
+                  type: "slider",
+                  xAxisIndex: 0,
+                  filterMode: "none",
+                  height: 20,
+                  bottom: 6,
+                  borderColor: "transparent",
+                  backgroundColor: alpha(theme.divider, 0.25),
+                  fillerColor: alpha(theme.primary, 0.18),
+                  handleStyle: { color: theme.primary, borderColor: theme.primary },
+                  moveHandleStyle: { color: alpha(theme.primary, 0.5) },
+                  dataBackground: {
+                    lineStyle: { color: alpha(theme.primary, 0.6) },
+                    areaStyle: { color: alpha(theme.primary, 0.12) },
+                  },
+                  selectedDataBackground: {
+                    lineStyle: { color: theme.primary },
+                    areaStyle: { color: alpha(theme.primary, 0.25) },
+                  },
+                  textStyle: { color: theme.secondary, fontSize: 10 },
+                  labelFormatter: (value: number) => fmt.dateTime(value),
+                },
+              ]
+            : []),
+        ]
+      : [],
+    toolbox: {
+      show: config.show.toolbox,
+      right: 0,
+      top: 0,
+      itemSize: 14,
+      iconStyle: { borderColor: theme.secondary },
+      emphasis: { iconStyle: { borderColor: theme.primary } },
+      feature: {
+        dataZoom: { yAxisIndex: "none" },
+        restore: {},
+        saveAsImage: {
+          backgroundColor: theme.background,
+          pixelRatio: 2,
+          name: config.title ?? "chart",
+        },
+      },
+    },
+  };
+};
+
+/** A time x-axis over the window, with labels in the user's language. */
+export const timeAxis = (context: BuildContext): Json => {
+  const { theme, fmt, span } = context;
+  const long = span.end - span.start > 2 * DAY;
+  return {
+    type: "time",
+    min: span.start,
+    max: span.end,
+    axisLine: { show: true, lineStyle: { color: alpha(theme.divider, 0.9) } },
+    axisTick: { show: false },
+    splitLine: { show: false },
+    axisPointer: { label: { show: false } },
+    axisLabel: {
+      color: theme.secondary,
+      fontSize: 11,
+      hideOverlap: true,
+      formatter: (value: number, _index: number, extra?: TimeLabelExtra) => {
+        if (long) return fmt.date(value);
+        const level = extra?.time?.level ?? extra?.level ?? 0;
+        return level > 0 ? `{strong|${fmt.date(value)}}` : fmt.time(value);
+      },
+      rich: { strong: { fontWeight: 600, color: theme.text, fontSize: 11 } },
+    },
+  };
+};

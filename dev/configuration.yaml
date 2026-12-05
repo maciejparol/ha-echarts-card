@@ -1,0 +1,71 @@
+# Home Assistant for trying the card: demo sensors that change, with history
+# and long-term statistics, and a dashboard of examples (ECharts in the sidebar).
+default_config:
+
+logger:
+  default: warning
+
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /local/echarts-card/echarts-card.js
+      type: module
+  dashboards:
+    echarts-demo:
+      mode: yaml
+      title: ECharts
+      icon: mdi:chart-areaspline
+      show_in_sidebar: true
+      filename: dashboards/echarts.yaml
+
+template:
+  - trigger:
+      - trigger: time_pattern
+        seconds: "/30"
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: Demo power
+        unique_id: demo_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: >-
+          {{ (450 + 300 * sin((now().hour + now().minute / 60 - 13) / 24 * 2 * pi)
+              + range(-120, 120) | random) | round(0) }}
+      - name: Demo temperature
+        unique_id: demo_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: >-
+          {{ (21 + 1.5 * sin((now().hour + now().minute / 60 - 12) / 24 * 2 * pi)
+              + (range(-10, 10) | random) / 20) | round(2) }}
+      - name: Demo humidity
+        unique_id: demo_humidity
+        unit_of_measurement: "%"
+        device_class: humidity
+        state_class: measurement
+        state: >-
+          {{ (48 - 6 * sin((now().hour - 12) / 24 * 2 * pi) + (range(-10, 10) | random) / 5)
+             | round(1) }}
+      - name: Demo CPU
+        unique_id: demo_cpu
+        unit_of_measurement: "%"
+        state_class: measurement
+        state: "{{ range(5, 95) | random }}"
+
+sensor:
+  - platform: integration
+    source: sensor.demo_power
+    name: Demo energy
+    unique_id: demo_energy
+    unit_prefix: k
+    round: 3
+    method: left
+
+binary_sensor:
+  - platform: random
+    name: Demo presence
+  - platform: random
+    name: Demo window

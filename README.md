@@ -1,0 +1,522 @@
+<div align="center">
+
+<img alt="ECharts Card: beautiful, interactive charts for Home Assistant" src="docs/images/hero.svg" width="100%">
+
+# ECharts Card for Home Assistant
+
+**Beautiful, interactive dashboard charts built on [Apache ECharts](https://echarts.apache.org).**
+History and long-term statistics as glowing lines, areas, columns and min–max
+bands; gauges and activity rings; donuts; hour-by-day heatmaps; calendars;
+state timelines; energy flows. Configured like
+[apexcharts-card](https://github.com/RomRider/apexcharts-card), so moving over
+takes minutes.
+
+[![CI](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml/badge.svg)](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/maciejparol/ha-echarts-card?sort=semver)](https://github.com/maciejparol/ha-echarts-card/releases)
+[![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.6%2B-18BCF2.svg)](https://www.home-assistant.io/)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/maciejparol/ha-echarts-card/badge)](https://scorecard.dev/viewer/?uri=github.com/maciejparol/ha-echarts-card)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**[▶ Live demo](https://maciejparol.github.io/ha-echarts-card/)** — every chart type, running in your browser, YAML included
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maciejparol&repository=ha-echarts-card&category=plugin)
+
+</div>
+
+> 🇵🇱 **Po polsku:** instrukcja jest w [README.pl.md](README.pl.md).
+
+## Contents
+
+- [Why another chart card?](#why-another-chart-card)
+- [Gallery](#gallery)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Chart types](#chart-types)
+- [Configuration reference](#configuration-reference)
+- [Where the data comes from](#where-the-data-comes-from)
+- [Moving from apexcharts-card](#moving-from-apexcharts-card)
+- [Recipes](#recipes)
+- [FAQ](#faq)
+- [Contributing](#contributing)
+
+## Why another chart card?
+
+apexcharts-card made rich charts possible on Home Assistant dashboards.
+ECharts Card keeps its configuration and adds what ECharts does best:
+
+|                                                                  | apexcharts-card | ECharts Card |
+| ---------------------------------------------------------------- | :-------------: | :----------: |
+| Lines, areas, columns, scatters                                  |       ✅        |      ✅      |
+| History, statistics, `group_by`, `transform`, `data_generator`   |       ✅        |      ✅      |
+| Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax |       ✅        |      ✅      |
+| Lines that change color at thresholds                            |  experimental   |      ✅      |
+| Min–max **bands** from statistics                                |       ❌        |      ✅      |
+| **Gauges** with gradient arcs and **activity rings**             |   radial bars   |      ✅      |
+| **Donut**, pie and **rose** charts with the total in the middle  |       ✅        |      ✅      |
+| **Hour-by-day heatmaps** and **calendars**                       |       ❌        |      ✅      |
+| **State timelines** (who was home, lights, HVAC modes)           |       ❌        |      ✅      |
+| **Sankey** energy flows and **radar** charts                     |       ❌        |      ✅      |
+| A pulse on the latest value, glow, gradients                     |       ❌        |      ✅      |
+| One axis per unit without configuration                          |       ❌        |      ✅      |
+| Pinch and Ctrl+scroll zoom, slider, save as image                |      brush      |      ✅      |
+| Follows the Home Assistant theme, light and dark, live           |     partly      |      ✅      |
+| Numbers, dates and the time zone as set in your profile          |     partly      |      ✅      |
+| Visual editor for the basics                                     |       ❌        |      ✅      |
+| Canvas or SVG rendering                                          |       SVG       |     both     |
+
+## Gallery
+
+These come from the [live demo](https://maciejparol.github.io/ha-echarts-card/),
+where you can hover, zoom and copy each card's YAML.
+
+|                                                                                                                                                                                                                                                                 |                                                                                                                                                                                                                                                   |
+| :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/power-dark.png"><img alt="An area chart of house power with a glowing line, extremes and a pulsing latest value" src="docs/images/screenshots/power-light.png"></picture> |                <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/climate-dark.png"><img alt="Temperature and humidity on two axes" src="docs/images/screenshots/climate-light.png"></picture>                 |
+|                                                                                                          **Live power** — area, glow, extremes, pulse                                                                                                           |                                                                                                              **Two units, two axes**                                                                                                              |
+|              <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/band-dark.png"><img alt="A week of outdoor temperature as a min–max band with the mean" src="docs/images/screenshots/band-light.png"></picture>              |           <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/co2-dark.png"><img alt="CO2 that turns from green to amber to red at thresholds" src="docs/images/screenshots/co2-light.png"></picture>           |
+|                                                                                                                **Min–max band** from statistics                                                                                                                 |                                                                                                               **Color thresholds**                                                                                                                |
+|                 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/donut-dark.png"><img alt="A donut of power by room with the total in the middle" src="docs/images/screenshots/donut-light.png"></picture>                 |                       <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/gauge-dark.png"><img alt="A gauge with a gradient arc" src="docs/images/screenshots/gauge-light.png"></picture>                       |
+|                                                                                                                            **Donut**                                                                                                                            |                                                                                                                     **Gauge**                                                                                                                     |
+|                          <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/rings-dark.png"><img alt="Battery levels as concentric rings" src="docs/images/screenshots/rings-light.png"></picture>                           | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/sankey-dark.png"><img alt="Today's energy flowing from grid and solar to the house and its loads" src="docs/images/screenshots/sankey-light.png"></picture> |
+|                                                                                                                       **Activity rings**                                                                                                                        |                                                                                                             **Energy flow (sankey)**                                                                                                              |
+|             <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/columns-dark.png"><img alt="Energy per hour as columns, with yesterday as a step line" src="docs/images/screenshots/columns-light.png"></picture>             |                     <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/radar-dark.png"><img alt="Power of every room on a radar" src="docs/images/screenshots/radar-light.png"></picture>                      |
+|                                                                                                                    **Columns vs. yesterday**                                                                                                                    |                                                                                                                     **Radar**                                                                                                                     |
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/heatmap-dark.png"><img alt="A week of energy as an hour-by-day heatmap" src="docs/images/screenshots/heatmap-light.png"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/timeline-dark.png"><img alt="A timeline of who was home, a light and a heat pump's modes" src="docs/images/screenshots/timeline-light.png"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/calendar-dark.png"><img alt="Half a year of daily energy as a calendar" src="docs/images/screenshots/calendar-light.png"></picture>
+
+## Installation
+
+### HACS (recommended)
+
+1. Click the **Open in HACS** button above, or in HACS open **⋮ → Custom
+   repositories**, add `https://github.com/maciejparol/ha-echarts-card` with
+   type **Dashboard**.
+2. Download **ECharts Card**.
+3. Reload the browser. HACS adds the dashboard resource itself.
+
+### Manually
+
+1. Download `echarts-card.js` from the
+   [latest release](https://github.com/maciejparol/ha-echarts-card/releases/latest)
+   into `config/www/`.
+2. In **Settings → Dashboards → ⋮ → Resources**, add `/local/echarts-card.js`
+   as a **JavaScript module**.
+3. Reload the browser.
+
+Every release is built by GitHub Actions from the tagged commit, with a
+[build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations)
+and an SPDX SBOM. To check a download:
+
+```sh
+gh attestation verify echarts-card.js --repo maciejparol/ha-echarts-card
+```
+
+## Quick start
+
+Add a card, pick **ECharts Card**, or paste:
+
+```yaml
+type: custom:echarts-card
+title: House power
+graph_span: 24h
+series:
+  - entity: sensor.power
+    type: area
+    show:
+      extremas: true
+  - entity: sensor.solar_power
+    type: area
+    color: "#F59E0B"
+```
+
+The header shows each series' latest value and how it changed over the
+window; click a value, a slice or a ring to open the entity. Lines grow live
+as states change, and the window slides with the clock.
+
+## Chart types
+
+Set `chart_type`. Every type takes the same `series` list.
+
+| `chart_type`           | Shows                                      | Each series gives           | Notes                                                      |
+| ---------------------- | ------------------------------------------ | --------------------------- | ---------------------------------------------------------- |
+| `line` (default)       | Values over time                           | Its history or statistics   | Series `type`: `line`, `area`, `column`, `scatter`, `band` |
+| `donut`, `pie`, `rose` | Shares of a whole                          | One value                   | The donut shows the total in the middle                    |
+| `gauge`                | One gauge, or rings for several            | One value                   | `min`, `max` and `color_threshold` per series              |
+| `radar`                | Values around a circle                     | One value                   | Shared scale, or `max` per series                          |
+| `heatmap`              | A value per hour of every day              | Hourly statistics           | Chosen automatically; `graph_span` 7d by default           |
+| `calendar`             | A value per day, like a contribution graph | Daily statistics            | `graph_span` 365d by default                               |
+| `timeline`             | States as colored bars                     | Its history, as text        | For binary sensors, lights, climate, persons…              |
+| `sankey`               | Flows between nodes                        | One value: the flow into it | `source` names the node it flows from                      |
+
+"One value" is the current state, or an `aggregate` of the window such as
+`max` or `delta` (see below). Names from apexcharts-card work too:
+`radialBar` is `gauge`, `scatter` is `line` with scatter series.
+
+### Gauge and rings
+
+```yaml
+type: custom:echarts-card
+chart_type: gauge
+series:
+  - entity: sensor.cpu
+    name: Processor
+    max: 100
+    color_threshold:
+      - { value: 0, color: "#10B981" }
+      - { value: 60, color: "#F59E0B" }
+      - { value: 85, color: "#EF4444" }
+```
+
+With several series, the gauge becomes concentric rings with their values
+in a legend.
+
+### Hour-by-day heatmap
+
+```yaml
+type: custom:echarts-card
+title: Energy by hour
+chart_type: heatmap
+graph_span: 7d
+span:
+  end: day
+series:
+  - entity: sensor.energy
+```
+
+Heatmaps and calendars load long-term statistics by themselves: the hourly
+or daily **change** of totals such as energy meters, and the **mean** of
+measurements such as temperatures. Entities without statistics fall back to
+their history.
+
+### State timeline
+
+```yaml
+type: custom:echarts-card
+title: At home
+chart_type: timeline
+graph_span: 24h
+series:
+  - entity: person.anna
+    state_colors: { home: "#3B82F6" }
+  - entity: light.living_room
+  - entity: climate.heat_pump
+    attribute: hvac_action
+    state_colors: { heating: "#EF4444", idle: "var(--disabled-color)" }
+```
+
+"On" states take the series' color, "off" states a faint grey, others a
+color of their own. States are shown in your language.
+
+### Energy flow
+
+```yaml
+type: custom:echarts-card
+title: Energy today
+chart_type: sankey
+series:
+  - entity: sensor.grid_energy_today
+    name: House
+    source: Grid
+  - entity: sensor.solar_energy_today
+    name: House
+    source: Solar
+  - entity: sensor.heat_pump_energy_today
+    source: House
+  - entity: sensor.ev_charger_energy_today
+    source: House
+```
+
+Each series is a flow from `source` into the node with the series' name.
+
+## Configuration reference
+
+Durations are written as `90s`, `30min` (or `30m`), `6h`, `2d`, `1w`,
+`1month`, `1y`, and combined, as in `1h30min`. Colors are any CSS color or a
+theme variable such as `var(--red-color)`.
+
+### Card
+
+| Option                   | Default           | Description                                                                                                                        |
+| ------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                  |                   | The card's title.                                                                                                                  |
+| `chart_type`             | `line`            | See [chart types](#chart-types).                                                                                                   |
+| `graph_span`             | `24h`             | How much time the chart shows.                                                                                                     |
+| `span.start`             |                   | Start at the beginning of the current `minute`, `hour`, `day`, `week` (Monday), `month` or `year`.                                 |
+| `span.end`               |                   | End at the end of the current one of those. Use `start` or `end`, not both.                                                        |
+| `span.offset`            |                   | Move the whole window, e.g. `-1d` for yesterday.                                                                                   |
+| `update_interval`        | `15min`           | How often to load the data again. New states are added live in between, so this matters mostly for statistics and data generators. |
+| `height`                 | depends           | In pixels, or any CSS length. In sections dashboards the card also follows the rows you give it.                                   |
+| `renderer`               | `canvas`          | `canvas`, or `svg` for crisper text on some screens.                                                                               |
+| `colors`                 | built in          | A list of colors for the series, in order.                                                                                         |
+| `series`                 | **required**      | The [series](#series).                                                                                                             |
+| `all_series_config`      |                   | Options applied to every series, unless the series sets its own.                                                                   |
+| `yaxis`                  | one per unit      | The [y-axes](#y-axes).                                                                                                             |
+| `header.show`            | auto              | Shown when there is a title or states to show.                                                                                     |
+| `header.title`           | `title`           |                                                                                                                                    |
+| `header.show_states`     | `true` for `line` | Each series' value in the header.                                                                                                  |
+| `header.colorize_states` | `true`            | Values in the series' color.                                                                                                       |
+| `header.show_trend`      | `true`            | How much the value changed over the window: ▲ 1.2 °C.                                                                              |
+| `show.legend`            | auto              | Shown for more than one series.                                                                                                    |
+| `show.zoom`              | `false`           | `true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below.                                           |
+| `show.now_marker`        | auto              | A line at the current time; shown when the window reaches into the future.                                                         |
+| `show.toolbox`           | `false`           | Buttons to zoom, reset and save the chart as an image.                                                                             |
+| `show.grid_lines`        | `true`            |                                                                                                                                    |
+| `effects.glow`           | `true`            | A soft glow under lines and rings.                                                                                                 |
+| `effects.gradient`       | `true`            | Gradient fills; flat colors otherwise.                                                                                             |
+| `effects.pulse`          | `true`            | A pulse at the latest value of lines.                                                                                              |
+| `effects.animation`      | `true`            |                                                                                                                                    |
+| `hours_12`               | your profile      | Force a 12- or 24-hour clock.                                                                                                      |
+| `echarts_options`        |                   | Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](#echarts_options).            |
+
+### Series
+
+| Option              | Default           | Description                                                                                                                                                                                |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `entity`            | **required**      |                                                                                                                                                                                            |
+| `name`              | friendly name     |                                                                                                                                                                                            |
+| `attribute`         |                   | Show an attribute instead of the state.                                                                                                                                                    |
+| `type`              | `line`            | `line`, `area`, `column`, `scatter` or `band` (minimum to maximum, from statistics).                                                                                                       |
+| `curve`             | `smooth`          | `smooth`, `straight` or `stepline`.                                                                                                                                                        |
+| `color`             | palette           |                                                                                                                                                                                            |
+| `opacity`           |                   | Of areas, columns and bands.                                                                                                                                                               |
+| `stroke_width`      | `2`               |                                                                                                                                                                                            |
+| `stack`             |                   | Series with the same `stack` are stacked.                                                                                                                                                  |
+| `unit`              | the entity's      |                                                                                                                                                                                            |
+| `yaxis_id`          |                   | The `id` of the y-axis to use.                                                                                                                                                             |
+| `offset`            |                   | Shift this series in time, e.g. `-1d` to compare with yesterday.                                                                                                                           |
+| `group_by.func`     | `avg`             | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`.                                                                                                         |
+| `group_by.duration` | `1h`              | The length of each group.                                                                                                                                                                  |
+| `group_by.fill`     | `last`            | Empty groups: `last` value, `zero` or `null` (a gap). Sums and counts fill with zero.                                                                                                      |
+| `statistics`        |                   | Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). |
+| `transform`         |                   | JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === "on" ? 1 : 0;`                                                                            |
+| `data_generator`    |                   | JavaScript returning the points instead of the history. See [recipes](#a-forecast-with-data_generator).                                                                                    |
+| `invert`            | `false`           | Negate the values.                                                                                                                                                                         |
+| `float_precision`   | the entity's      | Decimals shown.                                                                                                                                                                            |
+| `color_threshold`   |                   | A list of `{ value, color }`: the color from each value up.                                                                                                                                |
+| `aggregate`         | latest            | The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window.                                                                                 |
+| `min`, `max`        | `0`, `100`        | The range of gauges and radars.                                                                                                                                                            |
+| `source`            |                   | Sankeys: the node this series flows from.                                                                                                                                                  |
+| `state_colors`      |                   | Timelines: a color per state.                                                                                                                                                              |
+| `extend_to`         | `now`             | Draw the last state until `now`, the `end` of the window, or not (`false`).                                                                                                                |
+| `show.in_header`    | `true` for `line` |                                                                                                                                                                                            |
+| `show.in_chart`     | `true`            | `false` keeps a series in the header only.                                                                                                                                                 |
+| `show.in_legend`    | `true`            |                                                                                                                                                                                            |
+| `show.legend_value` | `false`           | The latest value next to the name in the legend.                                                                                                                                           |
+| `show.extremas`     | `false`           | Mark the minimum and the maximum.                                                                                                                                                          |
+| `show.datalabels`   | `false`           | Write every value on the chart.                                                                                                                                                            |
+| `show.pulse`        | `effects.pulse`   |                                                                                                                                                                                            |
+| `echarts`           |                   | ECharts options for this series only, e.g. `{ markArea: … }`.                                                                                                                              |
+
+### Y-axes
+
+Without `yaxis`, each unit gets its own axis, alternating left and right.
+To set them yourself:
+
+```yaml
+yaxis:
+  - id: power
+    min: 0
+    max: "~3000" # 3000, unless the data go higher
+    decimals: 0
+  - id: price
+    opposite: true
+    min: "|-0.05|" # 0.05 below the lowest value
+    name: PLN/kWh
+series:
+  - entity: sensor.power
+    yaxis_id: power
+  - entity: sensor.energy_price
+    yaxis_id: price
+```
+
+| Option         | Description                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `id`           | What series refer to in `yaxis_id`.                                                                    |
+| `min`, `max`   | A number; `~N`, which the data may go past; `\|+N\|` or `\|-N\|`, that far beyond the data; or `auto`. |
+| `decimals`     | Of the labels.                                                                                         |
+| `opposite`     | On the right.                                                                                          |
+| `log`          | A logarithmic scale.                                                                                   |
+| `name`, `unit` | The axis title.                                                                                        |
+| `show`         | `false` hides the axis.                                                                                |
+
+### echarts_options
+
+Anything the card does not cover, ECharts probably does. `echarts_options`
+is merged over what the card builds: objects key by key, lists item by item
+(so `series: [{…}]` changes the first series). Strings starting with
+`EVAL:` become JavaScript, for formatters:
+
+```yaml
+echarts_options:
+  grid: { left: 40 }
+  yAxis:
+    - axisLabel:
+        formatter: "EVAL:(value) => value / 1000 + ' kW'"
+  series:
+    - markArea:
+        itemStyle: { color: "rgba(239, 68, 68, 0.08)" }
+        data:
+          - - { yAxis: 25 }
+            - { yAxis: 40 }
+```
+
+Per series, the same goes into `echarts:`.
+
+## Where the data comes from
+
+- **History** (`history/history_during_period`): what the recorder keeps,
+  usually the last 10 days. Loaded once, then every `update_interval`; new
+  states are added as they arrive.
+- **Long-term statistics** (`recorder/statistics_during_period`): 5-minute,
+  hourly, daily, weekly and monthly means, minimums, maximums and changes,
+  kept forever for sensors with a `state_class`. Use them for anything longer
+  than a few days.
+- **The current state**, for donuts, gauges, radars and sankeys, which then
+  load no history at all.
+- **Your own JavaScript**, in `data_generator`.
+
+Everything runs in your browser; the card sends nothing anywhere else.
+
+## Moving from apexcharts-card
+
+Change the type, rename `apex_config` to `echarts_options`, and most
+configurations work as they are.
+
+| apexcharts-card                                                                                                                                                                                | ECharts Card                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `type: custom:apexcharts-card`                                                                                                                                                                 | `type: custom:echarts-card`                                                    |
+| `chart_type: line`, `scatter`, `pie`, `donut`                                                                                                                                                  | the same                                                                       |
+| `chart_type: radialBar`                                                                                                                                                                        | `chart_type: gauge` (or keep `radialBar`)                                      |
+| `graph_span`, `span.start`, `span.end`, `span.offset`, `update_interval`                                                                                                                       | the same                                                                       |
+| `header.show`, `title`, `show_states`, `colorize_states`                                                                                                                                       | the same                                                                       |
+| `series`: `entity`, `name`, `attribute`, `type`, `curve`, `color`, `opacity`, `stroke_width`, `unit`, `offset`, `invert`, `float_precision`, `yaxis_id`, `group_by`, `statistics`, `transform` | the same                                                                       |
+| `series.show`: `in_header`, `in_chart`, `legend_value`, `extremas`, `datalabels`                                                                                                               | the same                                                                       |
+| `curve: monotoneCubic`                                                                                                                                                                         | `curve: smooth` (already monotone)                                             |
+| `group_by.func: raw`                                                                                                                                                                           | leave `group_by` out                                                           |
+| `show.in_header: before_now` and similar                                                                                                                                                       | `aggregate`                                                                    |
+| `experimental.color_threshold` + `color_threshold`                                                                                                                                             | `color_threshold`                                                              |
+| `yaxis` with `min: ~0`, `max: \|+5\|`                                                                                                                                                          | the same                                                                       |
+| `now: { show: true }`                                                                                                                                                                          | `show.now_marker: true`                                                        |
+| `experimental.brush`                                                                                                                                                                           | `show.zoom: slider`                                                            |
+| `apex_config`                                                                                                                                                                                  | `echarts_options` ([ECharts names](https://echarts.apache.org/en/option.html)) |
+| `data_generator` with `(entity, start, end, hass, moment)`                                                                                                                                     | `(entity, start, end, hass, series)`; use `Date` instead of `moment`           |
+| `cache`, `locale`                                                                                                                                                                              | not needed: the language and time zone come from your profile                  |
+
+## Recipes
+
+### Today against yesterday
+
+```yaml
+type: custom:echarts-card
+graph_span: 24h
+span: { start: day }
+series:
+  - entity: sensor.power
+    name: Today
+    type: area
+  - entity: sensor.power
+    name: Yesterday
+    offset: -1d
+    color: var(--secondary-text-color)
+    show: { pulse: false, in_header: false }
+```
+
+### Energy per day, as columns
+
+```yaml
+type: custom:echarts-card
+graph_span: 14d
+span: { end: day }
+series:
+  - entity: sensor.energy
+    type: column
+    statistics: { type: change, period: day }
+    show: { datalabels: true }
+```
+
+### A week of temperature, minimum to maximum
+
+```yaml
+type: custom:echarts-card
+graph_span: 7d
+series:
+  - entity: sensor.outdoor_temperature
+    name: Range
+    type: band
+  - entity: sensor.outdoor_temperature
+    name: Mean
+    statistics: { type: mean, period: hour }
+```
+
+### A forecast with data_generator
+
+```yaml
+type: custom:echarts-card
+graph_span: 48h
+span: { start: hour }
+series:
+  - entity: weather.home
+    name: Forecast
+    unit: °C
+    data_generator: |
+      const answer = await hass.callWS({
+        type: "call_service",
+        domain: "weather",
+        service: "get_forecasts",
+        service_data: { type: "hourly" },
+        target: { entity_id: entity.entity_id },
+        return_response: true,
+      });
+      return answer.response[entity.entity_id].forecast.map(
+        (item) => [new Date(item.datetime).getTime(), item.temperature],
+      );
+```
+
+### Binary sensors as a 0/1 step line
+
+```yaml
+series:
+  - entity: binary_sensor.window
+    curve: stepline
+    type: area
+    transform: "return x === 'on' ? 1 : 0;"
+```
+
+### A full-height card in a sections dashboard
+
+Leave `height` out and give the card rows in the layout tab: the chart
+fills them.
+
+## FAQ
+
+**The chart is empty.** The entity needs history in the window: check
+**History** for it. For `statistics`, heatmaps and calendars it needs a
+`state_class`. Mistakes in the configuration are shown on the card.
+
+**Can I see older data than the recorder keeps?** Yes: use `statistics`,
+which are kept forever.
+
+**Is it heavy?** The card bundles only the parts of ECharts it uses. The
+history is loaded once and then kept up to date from the states Home
+Assistant already sends to the browser.
+
+**Can I use any ECharts feature?** Through `echarts_options` and a series'
+`echarts`, yes. If you find yourself writing the same options often, open
+an issue: it may deserve an option of its own.
+
+**Which version do I run?** The browser console shows `ECHARTS-CARD` with it.
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome; see
+[CONTRIBUTING.md](CONTRIBUTING.md). Try changes in the demo with
+`pnpm run demo`, or in a real Home Assistant with `mise run dev`.
+
+ECharts Card is not affiliated with the Apache Software Foundation or with
+apexcharts-card. Apache ECharts is licensed under the Apache License 2.0;
+the card's own code under the [MIT license](LICENSE).

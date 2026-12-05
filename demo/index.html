@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ECharts Card for Home Assistant — live demo</title>
+    <meta
+      name="description"
+      content="Beautiful, interactive Home Assistant charts built on Apache ECharts. Try every chart type live."
+    />
+    <link rel="icon" href="logo.svg" />
+    <style>
+      :root {
+        --primary-color: #3b82f6;
+        --primary-text-color: #0f172a;
+        --secondary-text-color: #64748b;
+        --divider-color: #e2e8f0;
+        --card-background-color: #ffffff;
+        --ha-card-background: #ffffff;
+        --primary-background-color: #f1f5f9;
+        --error-color: #ef4444;
+        --ha-card-border-radius: 18px;
+        --ha-card-box-shadow:
+          0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+        --ha-font-family-body:
+          "Inter", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color-scheme: light;
+      }
+      :root.dark {
+        --primary-color: #60a5fa;
+        --primary-text-color: #e2e8f0;
+        --secondary-text-color: #94a3b8;
+        --divider-color: #273449;
+        --card-background-color: #111a2e;
+        --ha-card-background: #111a2e;
+        --primary-background-color: #0a1020;
+        --ha-card-box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35);
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--ha-font-family-body);
+        color: var(--primary-text-color);
+        background:
+          radial-gradient(
+            1200px 500px at 10% -10%,
+            color-mix(in srgb, #3b82f6 14%, transparent),
+            transparent
+          ),
+          radial-gradient(
+            900px 500px at 100% 0%,
+            color-mix(in srgb, #8b5cf6 12%, transparent),
+            transparent
+          ),
+          var(--primary-background-color);
+        min-height: 100vh;
+        transition: background-color 0.3s;
+      }
+      header {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 40px 24px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        align-items: center;
+      }
+      header img {
+        width: 64px;
+        height: 64px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 32px;
+        letter-spacing: -0.6px;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: var(--secondary-text-color);
+        max-width: 640px;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .controls a,
+      .controls button,
+      .controls select {
+        font: inherit;
+        font-size: 14px;
+        color: var(--primary-text-color);
+        background: var(--card-background-color);
+        border: 1px solid var(--divider-color);
+        border-radius: 999px;
+        padding: 8px 14px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      main {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 8px 24px 64px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 20px;
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .tile.wide {
+        grid-column: span 2;
+      }
+      @media (max-width: 800px) {
+        .tile.wide {
+          grid-column: auto;
+        }
+      }
+      .tile h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .tile p {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--secondary-text-color);
+      }
+      details {
+        font-size: 12px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--secondary-text-color);
+      }
+      pre {
+        margin: 8px 0 0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        overflow: auto;
+        background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
+        border: 1px solid var(--divider-color);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      body.only header,
+      body.only .meta,
+      body.only details {
+        display: none;
+      }
+      body.only main {
+        display: block;
+        padding: 16px;
+        max-width: none;
+      }
+      body.only main {
+        background: var(--primary-background-color);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="logo.svg" alt="" />
+      <div>
+        <h1>ECharts Card</h1>
+        <p>
+          Beautiful, interactive charts for Home Assistant, built on Apache ECharts.
+          Every card below runs live on made-up data; open the YAML to copy it.
+        </p>
+      </div>
+      <div class="spacer"></div>
+      <div class="controls">
+        <select id="language" aria-label="Language">
+          <option value="en">English</option>
+          <option value="pl">Polski</option>
+        </select>
+        <button id="theme" type="button">🌙 Dark</button>
+        <a href="https://github.com/maciejparol/ha-echarts-card">GitHub</a>
+      </div>
+    </header>
+    <main id="gallery"></main>
+    <script type="module" src="demo.js"></script>
+  </body>
+</html>

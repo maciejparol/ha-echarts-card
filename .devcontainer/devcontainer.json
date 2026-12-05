@@ -1,0 +1,43 @@
+{
+  "name": "ECharts Card",
+  "image": "mcr.microsoft.com/devcontainers/base:2-trixie",
+  "features": {
+    "ghcr.io/devcontainers-extra/features/mise:1": {},
+    // Docker CE: the default Moby packages do not exist for Debian trixie.
+    "ghcr.io/devcontainers/features/docker-in-docker:4": { "moby": false }
+  },
+  // Linux builds of the packages live in a volume, apart from the ones a macOS
+  // or Windows host keeps in the same folder.
+  "mounts": [
+    "source=echarts-card-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
+  ],
+  "containerEnv": {
+    "MISE_TRUSTED_CONFIG_PATHS": "${containerWorkspaceFolder}",
+    "MISE_YES": "1",
+    "pnpm_config_store_dir": "/home/vscode/.cache/pnpm-store"
+  },
+  "postCreateCommand": ".devcontainer/post-create.sh",
+  "forwardPorts": [8000, 8123],
+  "portsAttributes": {
+    "8000": { "label": "Demo (mise run demo)", "onAutoForward": "notify" },
+    "8123": { "label": "Home Assistant (mise run dev)", "onAutoForward": "notify" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "runem.lit-plugin",
+        "vitest.explorer",
+        "redhat.vscode-yaml",
+        "keesschollaart.vscode-home-assistant"
+      ],
+      "settings": {
+        "[typescript][javascript][json][jsonc]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode",
+          "editor.formatOnSave": true
+        }
+      }
+    }
+  }
+}

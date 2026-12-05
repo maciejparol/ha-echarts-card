@@ -1,0 +1,64 @@
+# Development tools and tasks. Install mise (https://mise.jdx.dev), then:
+#   mise install          # the tools below
+#   mise run setup        # dependencies
+#   mise tasks            # everything else
+
+[settings]
+# The Node version lives in .nvmrc, which nvm, fnm and the CI actions read too.
+idiomatic_version_file_enable_tools = ["node"]
+
+[tools]
+pnpm = "12.23"
+
+[tasks.setup]
+description = "Install the dependencies and build the card"
+run = ["pnpm install", "pnpm run build"]
+
+[tasks.check]
+description = "Format, lint, types and tests, as CI does"
+run = "pnpm run check"
+
+[tasks.test]
+description = "Run the tests"
+run = "pnpm test"
+
+[tasks.build]
+description = "Bundle the card into dist/echarts-card.js"
+run = "pnpm run build"
+
+[tasks.watch]
+description = "Rebuild the card on every change"
+run = "pnpm run watch"
+
+[tasks.demo]
+description = "The live demo, with a mocked Home Assistant, at http://localhost:8000"
+run = "pnpm run demo"
+
+[tasks.screenshots]
+description = "Take the README's screenshots from the demo into docs/images/screenshots"
+run = [
+  "pnpm run demo:build",
+  "pnpm exec playwright install chromium",
+  "pnpm run screenshots",
+]
+
+[tasks.dev]
+description = "Start Home Assistant with the card and a demo dashboard at http://localhost:8123"
+depends = ["build"]
+run = [
+  "mkdir -p .devhome",
+  "test -f .devhome/configuration.yaml || cp dev/configuration.yaml .devhome/",
+  "docker compose up --detach --force-recreate homeassistant",
+]
+
+[tasks."dev:logs"]
+description = "Follow the Home Assistant log"
+run = "docker compose logs --follow homeassistant"
+
+[tasks."dev:down"]
+description = "Stop Home Assistant (its configuration stays in .devhome)"
+run = "docker compose down"
+
+[tasks."test:docker"]
+description = "Run the tests in a container, with nothing installed locally"
+run = "docker compose --profile test run --rm tests"
