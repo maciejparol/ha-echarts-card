@@ -182,6 +182,8 @@ export interface CardConfig {
   };
   hours_12?: boolean;
   group?: string;
+  energy_date_selection?: boolean;
+  collection_key?: string;
   bin_size?: number;
   echarts_options?: Record<string, unknown>;
 }
@@ -287,6 +289,7 @@ export interface Config {
   effects: { glow: boolean; gradient: boolean; pulse: boolean; animation: boolean };
   hours12?: boolean;
   group?: string;
+  energy?: { key: string };
   binSize?: number;
   echartsOptions?: Record<string, unknown>;
 }

@@ -69,6 +69,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | One axis per unit without configuration                                           |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
 | A **cursor and zoom shared** by the cards of a group                              |       ❌        |      ✅      |
+| Follows the **Energy dashboard's date picker**                                    |       ❌        |      ✅      |
 | Follows the Home Assistant theme, light and dark, live                            |     partly      |      ✅      |
 | Numbers, dates and the time zone as set in your profile                           |     partly      |      ✅      |
 | Visual editor for the basics                                                      |       ❌        |      ✅      |
@@ -364,6 +365,8 @@ theme variable such as `var(--red-color)`.
 | `effects.animation`      | `true`            |                                                                                                                                    |
 | `hours_12`               | your profile      | Force a 12- or 24-hour clock.                                                                                                      |
 | `group`                  |                   | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment.                            |
+| `energy_date_selection`  | `false`           | On an Energy dashboard, show the period picked in its date picker instead of `graph_span`. See [below](#on-the-energy-dashboard).  |
+| `collection_key`         | `energy`          | The date picker to follow, when the dashboard has several, as set on the picker.                                                   |
 | `bin_size`               | auto              | Histograms: the width of each bar, in the series' unit.                                                                            |
 | `echarts_options`        |                   | Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](#echarts_options).            |
 
@@ -626,6 +629,23 @@ and the like, and its value from `value`, `price`, `total` or `pv_estimate`;
 Columns of such periods stand over their whole hour; once the list reaches
 into the future, the hours gone by fade and the current one is outlined.
 The header shows the current hour's value, in its threshold's color.
+
+### On the Energy dashboard
+
+```yaml
+type: custom:echarts-card
+energy_date_selection: true
+series:
+  - entity: sensor.energy
+    type: column
+    statistics: true
+```
+
+Pick today, a week or a year in the dashboard's date picker and the card
+loads that period, as Home Assistant's own energy cards do. Statistics
+follow its length: hours up to two days, days up to five weeks, months
+beyond, unless the series sets its own `statistics.period`. Without a date
+picker on the dashboard the card keeps to its `graph_span`.
 
 ### Charts that move together
 

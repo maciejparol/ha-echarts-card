@@ -434,6 +434,12 @@ export const normalizeConfig = (input: unknown): Config => {
     effects,
     hours12: raw.hours_12,
     group: raw.group === undefined ? undefined : show(raw.group),
+    energy:
+      raw.energy_date_selection === true
+        ? {
+            key: raw.collection_key === undefined ? "energy" : show(raw.collection_key),
+          }
+        : undefined,
     binSize,
     echartsOptions: raw.echarts_options,
   };

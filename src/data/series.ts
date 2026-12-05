@@ -1,7 +1,7 @@
 // Loading a series' data, and turning it into what a chart draws.
 import type { HassEntity, HomeAssistant } from "../ha";
 import type { Span } from "../span";
-import type { ChartType, Point, Series, Statistics } from "../types";
+import type { ChartType, Point, Series, StatPeriod, Statistics } from "../types";
 import { boxesOf, groupBy, reduce, valuesOf, type Box } from "./aggregate";
 import { startOf } from "../span";
 import { valueAt } from "./stats";
@@ -60,6 +60,7 @@ export const statisticsFor = (
   series: Series,
   hass: HomeAssistant,
   chartType: ChartType,
+  suited?: StatPeriod,
 ): Statistics | undefined => {
   const auto =
     chartType === "heatmap" || chartType === "calendar" || chartType === "xy";
@@ -72,7 +73,11 @@ export const statisticsFor = (
     type: wanted.type ?? (total ? "change" : "mean"),
     period:
       wanted.period ??
-      (chartType === "calendar" || series.type === "boxplot" ? "day" : "hour"),
+      (chartType === "calendar" || series.type === "boxplot"
+        ? "day"
+        : chartType === "line" && suited
+          ? suited
+          : "hour"),
     align: wanted.align ?? "start",
   };
 };
@@ -175,6 +180,7 @@ export const loadSeries = async (
   series: Series,
   span: Span,
   chartType: ChartType,
+  suited?: StatPeriod,
 ): Promise<Source> => {
   const from = span.start + series.offsetMs;
   const to = span.end + series.offsetMs;
@@ -193,7 +199,7 @@ export const loadSeries = async (
     return { kind: "points", points: shiftPoints(generatedPoints(output), shift) };
   }
 
-  const statistics = statisticsFor(series, hass, chartType);
+  const statistics = statisticsFor(series, hass, chartType, suited);
   if (statistics) {
     if (series.type === "band") {
       const rows = await fetchStatistics(

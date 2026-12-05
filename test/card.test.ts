@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EChartsCard } from "../src/card";
 import "../src/index";
 import type { Json } from "../src/options/common";
-import { HOUR, NOW, entity, fakeHass } from "./fixtures";
+import type { HomeAssistant } from "../src/ha";
+import { DAY, HOUR, NOW, entity, fakeHass } from "./fixtures";
 
 const chart = vi.hoisted(() => ({
   setOption: vi.fn(),
@@ -32,6 +33,8 @@ const history = {
     { s: "21.5", lu: (NOW - HOUR) / 1000 },
   ],
 };
+
+type CallWS = (message: Record<string, unknown>) => Promise<unknown>;
 
 const settle = async (card: EChartsCard) => {
   await vi.advanceTimersByTimeAsync(500);
@@ -172,6 +175,84 @@ describe("echarts-card", () => {
     expect(today?.name).toBe("Living room");
     expect(yesterday?.name).toBe("Living room (yesterday)");
     expect((yesterday?.itemStyle as Json).color).toBe((today?.itemStyle as Json).color);
+  });
+
+  describe("on an Energy dashboard", () => {
+    const collection = () => {
+      const listeners: ((data: { start: Date; end?: Date }) => void)[] = [];
+      let period = { start: new Date(NOW - 7 * DAY), end: new Date(NOW - 1) };
+      return {
+        subscribe: vi.fn((listener: (data: { start: Date; end?: Date }) => void) => {
+          listeners.push(listener);
+          listener(period);
+          return vi.fn();
+        }),
+        select(start: number, end: number) {
+          period = { start: new Date(start), end: new Date(end - 1) };
+          for (const listener of listeners) listener(period);
+        },
+      };
+    };
+    const withEnergy = (callWS: CallWS, connection: Record<string, unknown>) =>
+      ({
+        ...fakeHass([temperature("21.5", NOW)], callWS),
+        connection,
+      }) as HomeAssistant;
+    const windowOf = (call: unknown[] | undefined) => {
+      const message = call?.[0] as Record<string, unknown> | undefined;
+      return [message?.start_time, message?.end_time, message?.period];
+    };
+
+    it("shows the period picked there, with statistics to suit its length", async () => {
+      const energy = collection();
+      const callWS = vi.fn<CallWS>(() => Promise.resolve({}));
+      const card = await mount(
+        {
+          energy_date_selection: true,
+          series: [{ entity: "sensor.temperature", statistics: true }],
+        },
+        withEnergy(callWS, { _energy: energy }),
+      );
+      expect(callWS).toHaveBeenCalledTimes(1);
+      expect(windowOf(callWS.mock.lastCall)).toEqual([
+        new Date(NOW - 7 * DAY).toISOString(),
+        new Date(NOW).toISOString(),
+        "day",
+      ]);
+      energy.select(NOW - DAY, NOW);
+      await settle(card);
+      expect(callWS).toHaveBeenCalledTimes(2);
+      expect(windowOf(callWS.mock.lastCall)).toEqual([
+        new Date(NOW - DAY).toISOString(),
+        new Date(NOW).toISOString(),
+        "hour",
+      ]);
+    });
+
+    it("finds a collection of its own key, or keeps to its own window", async () => {
+      const energy = collection();
+      const callWS = vi.fn<CallWS>(() => Promise.resolve(history));
+      await mount(
+        {
+          energy_date_selection: true,
+          collection_key: "energy_custom",
+          series: [{ entity: "sensor.temperature" }],
+        },
+        withEnergy(callWS, { _energy_custom: energy }),
+      );
+      expect(energy.subscribe).toHaveBeenCalledTimes(1);
+      document.body.replaceChildren();
+
+      const alone = vi.fn<CallWS>(() => Promise.resolve(history));
+      await mount(
+        { energy_date_selection: true, series: [{ entity: "sensor.temperature" }] },
+        withEnergy(alone, {}),
+      );
+      expect(alone).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(10_000);
+      const [start, end] = windowOf(alone.mock.lastCall);
+      expect(Date.parse(String(end)) - Date.parse(String(start))).toBe(DAY);
+    });
   });
 
   it("opens more info from the header", async () => {

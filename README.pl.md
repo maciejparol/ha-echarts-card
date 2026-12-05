@@ -54,6 +54,9 @@ więc przesiadka zajmuje kilka minut.
   wykres, a pozostałe pokażą tę samą chwilę.
 - **Porównanie** z wczoraj albo z zeszłym tygodniem jedną linijką
   (`compare: 1d`), ze zmianą w dymku: ▲ 120 W · 15%.
+- Na dashboardzie **Energia** wykres pokazuje okres wybrany w kalendarzu
+  (`energy_date_selection: true`), ze statystykami godzinowymi, dziennymi
+  albo miesięcznymi zależnie od jego długości.
 - **Zacieniowane okresy** z innej encji (grzanie, tania energia) i **linie
   odniesienia** z wartości albo stanu encji, np. temperatury zadanej.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa

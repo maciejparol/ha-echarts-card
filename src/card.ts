@@ -15,6 +15,7 @@ import {
   type Source,
 } from "./data/series";
 import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
+import { energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
 import { moreInfo, type HomeAssistant, type LovelaceCardConfig } from "./ha";
 import { localizer, type Key, type Localize } from "./localize";
@@ -27,6 +28,8 @@ import { CHART_TYPES, FUNCS, SERIES_TYPES, type Config, type Series } from "./ty
 
 export const CARD_TYPE = "echarts-card";
 const TICK_MS = 60_000;
+const ENERGY_TRIES = 20;
+const ENERGY_RETRY_MS = 500;
 const RENDER_THROTTLE_MS = 400;
 const GENERATOR_THROTTLE_MS = 10_000;
 const SINGLE_VALUE = new Set([
@@ -66,6 +69,8 @@ const dataKey = (raw: LovelaceCardConfig): string =>
     raw.series,
     raw.all_series_config,
     raw.mark_areas,
+    raw.energy_date_selection,
+    raw.collection_key,
   ]);
 
 export class EChartsCard extends LitElement {
@@ -88,6 +93,11 @@ export class EChartsCard extends LitElement {
   private sources: (Source | undefined)[] = [];
   private loadedKey: string | undefined;
   private fetched: Span | undefined;
+  private energyPeriod: Span | undefined;
+  private energyKey: string | undefined;
+  private energyStop: (() => void) | undefined;
+  private energyWait: number | undefined;
+  private energyTries = 0;
   private fetchedAt = 0;
   private generation = 0;
   private generatorRun = 0;
@@ -201,6 +211,10 @@ export class EChartsCard extends LitElement {
     this.fresh = true;
     if (renderer !== config.renderer) this.destroyChart();
     this.chart?.setGroup(config.group);
+    if (config.energy?.key !== this.energyKey) {
+      this.stopEnergy();
+      this.energyPeriod = undefined;
+    }
     if (key === this.loadedKey) {
       // Only the looks changed, as while editing: keep the data.
       this.scheduleCompute();
@@ -213,6 +227,7 @@ export class EChartsCard extends LitElement {
     this.error = undefined;
     this.seen.clear();
     if (this.isConnected) void this.refresh();
+    this.watchEnergy();
   }
 
   getCardSize(): number {
@@ -232,11 +247,13 @@ export class EChartsCard extends LitElement {
     // Back on a dashboard after a while: load again if the data are old.
     if (this.fetched) this.onTick();
     else void this.refresh();
+    this.watchEnergy();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this.tick);
+    this.stopEnergy();
     window.clearTimeout(this.renderTimer);
     this.renderTimer = undefined;
     this.destroyChart();
@@ -259,6 +276,7 @@ export class EChartsCard extends LitElement {
     if (changed.has("hass") && this.hass) {
       if (!this.fetched && !this.loading) void this.refresh();
       else this.liveUpdate(this.hass);
+      this.watchEnergy();
     }
     const themes = this.hass?.themes;
     if (changed.has("computed") || changed.has("config") || themes !== this.themes) {
@@ -410,11 +428,60 @@ export class EChartsCard extends LitElement {
     ];
   }
 
+  private window(now: number): Span {
+    const config = this.config;
+    if (config?.energy && this.energyPeriod) return this.energyPeriod;
+    return computeSpan(now, config?.graphSpanMs ?? 0, config?.span ?? { offsetMs: 0 });
+  }
+
+  private watchEnergy(): void {
+    const key = this.config?.energy?.key;
+    if (!this.isConnected || !this.hass || !key || key === this.energyKey) return;
+    this.stopEnergy();
+    this.energyKey = key;
+    this.energyTries = 0;
+    this.findEnergy();
+  }
+
+  private findEnergy(): void {
+    this.energyWait = undefined;
+    const key = this.energyKey;
+    const hass = this.hass;
+    if (!key || !hass) return;
+    const collection = energyCollection(hass, key);
+    if (collection) {
+      this.energyStop = collection.subscribe((data) => {
+        const span = energySpan(data, Date.now());
+        const old = this.energyPeriod;
+        if (old?.start === span.start && old.end === span.end) return;
+        this.energyPeriod = span;
+        void this.refresh();
+      });
+      return;
+    }
+    this.energyTries += 1;
+    if (this.energyTries >= ENERGY_TRIES) {
+      void this.refresh();
+      return;
+    }
+    this.energyWait = window.setTimeout(() => {
+      this.findEnergy();
+    }, ENERGY_RETRY_MS);
+  }
+
+  private stopEnergy(): void {
+    this.energyStop?.();
+    this.energyStop = undefined;
+    window.clearTimeout(this.energyWait);
+    this.energyWait = undefined;
+    this.energyKey = undefined;
+  }
+
   private onTick(): void {
     const config = this.config;
     if (!config || !this.hass) return;
     const now = Date.now();
-    const span = computeSpan(now, config.graphSpanMs, config.span);
+    const span = this.window(now);
     const anchored = config.span.start !== undefined || config.span.end !== undefined;
     if (
       now - this.fetchedAt >= config.updateIntervalMs ||
@@ -430,15 +497,22 @@ export class EChartsCard extends LitElement {
   private async refresh(): Promise<void> {
     const { config, hass } = this;
     if (!config || !hass || !this.isConnected) return;
+    if (config.energy && !this.energyPeriod && this.energyTries < ENERGY_TRIES) {
+      this.loading = true;
+      return;
+    }
     const generation = ++this.generation;
     const now = Date.now();
-    const span = computeSpan(now, config.graphSpanMs, config.span);
+    const span = this.window(now);
+    const suited = config.energy && this.energyPeriod ? periodFor(span) : undefined;
     this.loading = this.sources.length === 0;
     this.fetchedAt = now;
     if (config.series.some((series) => series.generator)) this.generatorRun = now;
     try {
       const sources = await Promise.all(
-        config.series.map((series) => loadSeries(hass, series, span, config.chartType)),
+        config.series.map((series) =>
+          loadSeries(hass, series, span, config.chartType, suited),
+        ),
       );
       if (generation !== this.generation) return;
       this.sources = sources;
@@ -464,7 +538,7 @@ export class EChartsCard extends LitElement {
     if (!config) return;
     let changed = false;
     let regenerate = false;
-    const start = computeSpan(Date.now(), config.graphSpanMs, config.span).start;
+    const start = this.window(Date.now()).start;
     for (const series of config.series) {
       const entity = hass.states[series.entity];
       if (!entity) continue;
@@ -516,7 +590,7 @@ export class EChartsCard extends LitElement {
     if (!config || !hass) return;
     const now = Date.now();
     this.lastCompute = now;
-    const span = computeSpan(now, config.graphSpanMs, config.span);
+    const span = this.window(now);
     this.span = span;
     try {
       this.computed = config.series.map((series, index) => {
