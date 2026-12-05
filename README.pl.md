@@ -54,6 +54,9 @@ więc przesiadka zajmuje kilka minut.
   wykres, a pozostałe pokażą tę samą chwilę.
 - **Porównanie** z wczoraj albo z zeszłym tygodniem jedną linijką
   (`compare: 1d`), ze zmianą w dymku: ▲ 120 W · 15%.
+- **Akcje** jak w kartach Home Assistant: `tap_action`, `hold_action`,
+  `double_tap_action` na wartościach w nagłówku i na seriach w wykresie
+  (np. przejście do panelu Energia albo przełączenie encji).
 - Na dashboardzie **Energia** wykres pokazuje okres wybrany w kalendarzu
   (`energy_date_selection: true`), ze statystykami godzinowymi, dziennymi
   albo miesięcznymi zależnie od jego długości.

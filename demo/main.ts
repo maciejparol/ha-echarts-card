@@ -96,6 +96,40 @@ if (languageSelect instanceof HTMLSelectElement) {
   });
 }
 
+const toast = document.getElementById("toast");
+let toastTimer: number | undefined;
+const say = (text: string) => {
+  if (!toast) return;
+  toast.textContent = text;
+  toast.classList.add("shown");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toast.classList.remove("shown");
+  }, 2400);
+};
+const GESTURES: Record<string, string> = {
+  tap: "Tap",
+  hold: "Hold",
+  double_tap: "Double tap",
+};
+document.addEventListener("hass-more-info", (event) => {
+  const { entityId } = (event as CustomEvent<{ entityId: string }>).detail;
+  say(`More info: ${entityId}`);
+});
+document.addEventListener("hass-action", (event) => {
+  const { config, action } = (
+    event as CustomEvent<{ config: Record<string, unknown>; action: string }>
+  ).detail;
+  const chosen = config[`${action}_action`] as Record<string, unknown> | undefined;
+  const target = [chosen?.navigation_path, chosen?.url_path, chosen?.perform_action]
+    .filter((part) => typeof part === "string")
+    .join(" ");
+  const kind = typeof chosen?.action === "string" ? chosen.action : "none";
+  const what =
+    kind === "more-info" ? `more info: ${String(config.entity)}` : `${kind} ${target}`;
+  say(`${GESTURES[action] ?? action} → ${what.trim()}`);
+});
+
 if (live) {
   setInterval(() => {
     update(tick(hass));

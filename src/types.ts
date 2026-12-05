@@ -1,3 +1,5 @@
+import type { Actions, ActionsConfig } from "./actions";
+
 // The card's configuration, as written in YAML, and as normalized by config.ts.
 
 export const CHART_TYPES = [
@@ -80,7 +82,7 @@ export interface SeriesShowConfig {
   pulse?: boolean;
 }
 
-export interface SeriesConfig {
+export interface SeriesConfig extends ActionsConfig {
   entity: string;
   name?: string;
   attribute?: string;
@@ -145,7 +147,7 @@ export interface YAxisConfig {
   log?: boolean;
 }
 
-export interface CardConfig {
+export interface CardConfig extends ActionsConfig {
   type: string;
   title?: string;
   chart_type?: string;
@@ -245,6 +247,7 @@ export interface Series {
   extendTo: ExtendTo;
   trendline: boolean;
   show: Required<SeriesShowConfig>;
+  actions: Actions;
   echarts?: Record<string, unknown>;
   role?: "mark_area" | "compare";
   marks?: { states?: string[]; above?: number; below?: number };
@@ -271,6 +274,7 @@ export interface Config {
   colors?: string[];
   series: Series[];
   yaxis: YAxisConfig[];
+  actions: Actions;
   markLines: MarkLine[];
   header: {
     show: boolean;

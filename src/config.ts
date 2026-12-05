@@ -1,4 +1,5 @@
 // Validates the YAML configuration and fills in the defaults.
+import { parseActions } from "./actions";
 import { optionalDuration, parseDuration } from "./duration";
 import {
   ALIGNS,
@@ -302,6 +303,7 @@ export const normalizeSeries = (
       pulse: show.pulse ?? (pulse && line),
     },
     echarts: raw.echarts,
+    actions: parseActions(raw, entity),
   };
 };
 
@@ -332,10 +334,12 @@ export const normalizeConfig = (input: unknown): Config => {
     pulse: raw.effects?.pulse ?? true,
     animation: raw.effects?.animation ?? true,
   };
+  const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
   const series: Series[] = raw.series.map((item, index) =>
     normalizeSeries(merge(base, item), index, chartType, defaultType, effects.pulse),
   );
+  for (const item of series) item.actions = { ...actions, ...item.actions };
   series.push(...comparisons(series, chartType));
 
   if (raw.mark_areas !== undefined && !Array.isArray(raw.mark_areas)) {
@@ -417,6 +421,7 @@ export const normalizeConfig = (input: unknown): Config => {
     series: [...series, ...areas],
     yaxis: raw.yaxis ?? [],
     markLines,
+    actions,
     header: {
       show: header.show ?? (title !== undefined || showStates),
       title: header.title ?? title,

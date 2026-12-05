@@ -25,6 +25,14 @@ export const cardStyles = css`
     letter-spacing: 0.1px;
     line-height: 1.3;
   }
+  .title.action {
+    cursor: pointer;
+    border-radius: 6px;
+    outline: none;
+  }
+  .title.action:focus-visible {
+    box-shadow: 0 0 0 2px var(--primary-color);
+  }
   .states {
     display: flex;
     flex-wrap: wrap;

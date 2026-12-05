@@ -15,9 +15,10 @@ import {
   type Source,
 } from "./data/series";
 import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
+import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
 import { energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
-import { moreInfo, type HomeAssistant, type LovelaceCardConfig } from "./ha";
+import type { HomeAssistant, LovelaceCardConfig } from "./ha";
 import { localizer, type Key, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
 import { thresholdColor } from "./options/common";
@@ -73,6 +74,12 @@ const dataKey = (raw: LovelaceCardConfig): string =>
     raw.collection_key,
   ]);
 
+interface Target {
+  key: string;
+  actions: Actions;
+  fire: (kind: ActionKind) => void;
+}
+
 export class EChartsCard extends LitElement {
   static override styles = cardStyles;
 
@@ -98,6 +105,7 @@ export class EChartsCard extends LitElement {
   private energyStop: (() => void) | undefined;
   private energyWait: number | undefined;
   private energyTries = 0;
+  private readonly gesture = new Gesture();
   private fetchedAt = 0;
   private generation = 0;
   private generatorRun = 0;
@@ -254,6 +262,7 @@ export class EChartsCard extends LitElement {
     super.disconnectedCallback();
     window.clearInterval(this.tick);
     this.stopEnergy();
+    this.gesture.dispose();
     window.clearTimeout(this.renderTimer);
     this.renderTimer = undefined;
     this.destroyChart();
@@ -336,11 +345,7 @@ export class EChartsCard extends LitElement {
       ? config.series.filter((series) => series.show.in_header)
       : [];
     return html`<div class="header">
-      ${
-        config.header.title
-          ? html`<div class="title">${config.header.title}</div>`
-          : nothing
-      }
+      ${config.header.title ? this.renderTitle(config.header.title) : nothing}
       ${
         shown.length && context
           ? html`<div class="states">
@@ -348,6 +353,30 @@ export class EChartsCard extends LitElement {
             </div>`
           : nothing
       }
+    </div>`;
+  }
+
+  private renderTitle(title: string): TemplateResult {
+    const config = this.config;
+    if (!config || Object.keys(config.actions).length === 0) {
+      return html`<div class="title">${title}</div>`;
+    }
+    const press = this.pressable(
+      this.target("title", config.series[0]?.entity, config.actions),
+    );
+    return html`<div
+      class="title action"
+      role="button"
+      tabindex="0"
+      @pointerdown=${press.down}
+      @pointermove=${press.move}
+      @pointerup=${press.up}
+      @pointercancel=${press.cancel}
+      @pointerleave=${press.cancel}
+      @contextmenu=${press.menu}
+      @keydown=${press.key}
+    >
+      ${title}
     </div>`;
   }
 
@@ -365,9 +394,9 @@ export class EChartsCard extends LitElement {
       config?.header.showTrend && data.value !== null && data.first !== null
         ? data.value - data.first
         : 0;
-    const open = () => {
-      moreInfo(this, series.entity);
-    };
+    const press = this.pressable(
+      this.target(`state-${series.id}`, series.entity, series.actions),
+    );
     return html`<div
       class="state"
       role="button"
@@ -376,10 +405,13 @@ export class EChartsCard extends LitElement {
         "--state-color": config?.header.colorize ? color : "var(--primary-text-color)",
         "--dot": color,
       })}
-      @click=${open}
-      @keydown=${(event: KeyboardEvent) => {
-        if (event.key === "Enter" || event.key === " ") open();
-      }}
+      @pointerdown=${press.down}
+      @pointermove=${press.move}
+      @pointerup=${press.up}
+      @pointercancel=${press.cancel}
+      @pointerleave=${press.cancel}
+      @contextmenu=${press.menu}
+      @keydown=${press.key}
     >
       <div class="value">
         ${data.value === null ? "—" : fmt.number(data.value, decimals)}
@@ -678,8 +710,16 @@ export class EChartsCard extends LitElement {
     this.chart = createChart(host, this.config.renderer);
     this.chart.setGroup(this.config.group);
     this.chartHost = host;
+    this.chart.on("mousedown", (params) => {
+      const target = this.targetOf(params);
+      if (target) this.gesture.down(target.key, target.actions, target.fire, params.at);
+    });
     this.chart.on("click", (params) => {
-      this.onChartClick(params);
+      const target = this.targetOf(params);
+      if (target) this.gesture.up(target.key, target.actions, target.fire);
+    });
+    this.chart.onMove((at) => {
+      this.gesture.move(at);
     });
     if (typeof ResizeObserver !== "undefined") {
       this.resizer = new ResizeObserver(() => {
@@ -700,7 +740,9 @@ export class EChartsCard extends LitElement {
   }
 
   /** Opens the entity behind what was clicked: a slice, a ring, a node or a series. */
-  private onChartClick(params: ChartClick): void {
+  private targetOf(params: ChartClick): Target | undefined {
+    const config = this.config;
+    if (!config) return undefined;
     const data = params.data;
     if (
       data &&
@@ -708,11 +750,50 @@ export class EChartsCard extends LitElement {
       "entity" in data &&
       typeof data.entity === "string"
     ) {
-      moreInfo(this, data.entity);
-      return;
+      const entity = data.entity;
+      const series = config.series.find((item) => item.entity === entity);
+      return this.target(`entity-${entity}`, entity, series?.actions ?? config.actions);
     }
     const id = params.seriesId?.replace(/-(pulse|base)$/, "");
-    const series = this.config?.series.find((item) => item.id === id);
-    if (series) moreInfo(this, series.entity);
+    const series = config.series.find((item) => item.id === id);
+    return series && this.target(series.id, series.entity, series.actions);
+  }
+
+  private target(key: string, entity: string | undefined, actions: Actions): Target {
+    return {
+      key,
+      actions,
+      fire: (kind) => {
+        runAction(this, entity, actions, kind);
+      },
+    };
+  }
+
+  private pressable(target: Target) {
+    return {
+      down: (event: PointerEvent) => {
+        this.gesture.down(target.key, target.actions, target.fire, [
+          event.clientX,
+          event.clientY,
+        ]);
+      },
+      move: (event: PointerEvent) => {
+        this.gesture.move([event.clientX, event.clientY]);
+      },
+      up: () => {
+        this.gesture.up(target.key, target.actions, target.fire);
+      },
+      cancel: () => {
+        this.gesture.cancel();
+      },
+      menu: (event: Event) => {
+        if (target.actions.hold) event.preventDefault();
+      },
+      key: (event: KeyboardEvent) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        target.fire("tap");
+      },
+    };
   }
 }

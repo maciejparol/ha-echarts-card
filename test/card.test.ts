@@ -10,6 +10,7 @@ const chart = vi.hoisted(() => ({
   resize: vi.fn(),
   dispose: vi.fn(),
   on: vi.fn(),
+  onMove: vi.fn(),
   setGroup: vi.fn(),
 }));
 
@@ -54,6 +55,11 @@ const header = (card: EChartsCard) =>
   (card.shadowRoot?.querySelector(".header")?.textContent ?? "")
     .replace(/\s+/g, " ")
     .trim();
+
+const press = (element: Element | null | undefined) => {
+  element?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  element?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+};
 
 const lastOption = () => chart.setOption.mock.lastCall?.[0] as Json | undefined;
 const firstSeriesData = () =>
@@ -264,8 +270,93 @@ describe("echarts-card", () => {
     card.addEventListener("hass-more-info", (event) => {
       opened((event as CustomEvent<{ entityId: string }>).detail.entityId);
     });
-    card.shadowRoot?.querySelector<HTMLElement>(".state")?.click();
+    press(card.shadowRoot?.querySelector(".state"));
     expect(opened).toHaveBeenCalledWith("sensor.temperature");
+  });
+
+  describe("actions", () => {
+    const actionsOf = (card: EChartsCard) => {
+      const fired = vi.fn();
+      card.addEventListener("hass-action", (event) => {
+        const { config, action } = (
+          event as CustomEvent<{ config: Json; action: string }>
+        ).detail;
+        fired(action, config);
+      });
+      return fired;
+    };
+    const mountWith = (config: Record<string, unknown>) =>
+      mount(
+        { series: [{ entity: "sensor.temperature" }], ...config },
+        fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+      );
+
+    it("taps, holds and double taps the values in the header", async () => {
+      const card = await mountWith({
+        title: "Climate",
+        tap_action: { action: "navigate", navigation_path: "/energy" },
+        series: [
+          {
+            entity: "sensor.temperature",
+            hold_action: { action: "more-info" },
+            double_tap_action: { action: "toggle" },
+          },
+        ],
+      });
+      const fired = actionsOf(card);
+      const state = card.shadowRoot?.querySelector(".state");
+
+      press(state);
+      expect(fired).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fired).toHaveBeenLastCalledWith("tap", {
+        entity: "sensor.temperature",
+        tap_action: { action: "navigate", navigation_path: "/energy" },
+        hold_action: { action: "more-info" },
+        double_tap_action: { action: "toggle" },
+      });
+
+      press(state);
+      press(state);
+      expect(fired).toHaveBeenLastCalledWith("double_tap", expect.anything());
+
+      state?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(600);
+      state?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fired).toHaveBeenLastCalledWith("hold", expect.anything());
+      expect(fired).toHaveBeenCalledTimes(3);
+    });
+
+    it("gives the title the card's actions, and the chart its series'", async () => {
+      const card = await mountWith({
+        title: "Climate",
+        tap_action: { action: "navigate", navigation_path: "/history" },
+      });
+      const fired = actionsOf(card);
+      press(card.shadowRoot?.querySelector(".title"));
+      expect(fired).toHaveBeenLastCalledWith(
+        "tap",
+        expect.objectContaining({ entity: "sensor.temperature" }),
+      );
+      const handler = (name: string) =>
+        chart.on.mock.calls.findLast(([event]) => event === name)?.[1] as (
+          params: Json,
+        ) => void;
+      handler("mousedown")({ seriesId: "s0", at: [0, 0] });
+      handler("click")({ seriesId: "s0", at: [0, 0] });
+      expect(fired).toHaveBeenCalledTimes(2);
+    });
+
+    it("needs an action in each", () => {
+      const card = document.createElement("echarts-card");
+      expect(() => {
+        card.setConfig({
+          type: "custom:echarts-card",
+          series: [{ entity: "sensor.a", tap_action: "toggle" }],
+        });
+      }).toThrow(/tap_action/);
+    });
   });
 
   it("shows a gauge from the current state without loading history", async () => {

@@ -77,6 +77,7 @@ export interface ChartClick {
   seriesId?: string;
   dataIndex?: number;
   data?: unknown;
+  at: [number, number];
 }
 
 /** The slice of an ECharts instance the card uses, which tests replace. */
@@ -88,7 +89,8 @@ export interface Chart {
   resize(): void;
   dispose(): void;
   setGroup(group: string | undefined): void;
-  on(event: "click", handler: (params: ChartClick) => void): void;
+  on(event: "click" | "mousedown", handler: (params: ChartClick) => void): void;
+  onMove(handler: (at: [number, number]) => void): void;
 }
 
 type Instance = ReturnType<typeof init>;
@@ -207,7 +209,20 @@ export const createChart = (
     },
     on: (event, handler) => {
       chart.on(event, (params: unknown) => {
-        handler(params as ChartClick);
+        const raw = params as Omit<ChartClick, "at"> & {
+          event?: { offsetX?: number; offsetY?: number };
+        };
+        handler({
+          seriesId: raw.seriesId,
+          dataIndex: raw.dataIndex,
+          data: raw.data,
+          at: [raw.event?.offsetX ?? 0, raw.event?.offsetY ?? 0],
+        });
+      });
+    },
+    onMove: (handler) => {
+      chart.getZr().on("mousemove", (event: { offsetX: number; offsetY: number }) => {
+        handler([event.offsetX, event.offsetY]);
       });
     },
   };

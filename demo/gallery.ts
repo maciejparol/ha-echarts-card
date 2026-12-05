@@ -12,12 +12,15 @@ export const EXAMPLES: Example[] = [
   {
     id: "power",
     title: "Live power",
-    description: "A glowing area with a pulse at the latest value, extremes marked.",
+    description:
+      "A glowing area with a pulse at the latest value, extremes marked. Tap a value to go to the Energy dashboard, hold it for more info.",
     wide: true,
     config: {
       title: "House power",
       graph_span: "24h",
       group: "home",
+      tap_action: { action: "navigate", navigation_path: "/energy" },
+      hold_action: { action: "more-info" },
       series: [
         {
           entity: "sensor.power",
