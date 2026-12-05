@@ -384,6 +384,32 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "prices",
+    title: "Dynamic prices",
+    description:
+      "Today's and tomorrow's hourly prices from the entity's attributes, the current hour marked.",
+    wide: true,
+    config: {
+      title: "Electricity price",
+      graph_span: "48h",
+      span: { start: "day" },
+      series: [
+        {
+          entity: "sensor.electricity_price",
+          name: "Price",
+          type: "column",
+          data_attribute: ["raw_today", "raw_tomorrow"],
+          float_precision: 2,
+          color_threshold: [
+            { value: 0, color: "#10B981" },
+            { value: 0.45, color: "#F59E0B" },
+            { value: 0.75, color: "#EF4444" },
+          ],
+        },
+      ],
+    },
+  },
+  {
     id: "zoom",
     title: "Zoom and toolbox",
     description: "A week of power with a slider to zoom, and save as image.",

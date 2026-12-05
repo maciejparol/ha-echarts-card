@@ -49,6 +49,7 @@ interface Numeric {
   stateClass?: string;
   icon?: string;
   value: (at: number) => number;
+  attributes?: (at: number) => Record<string, unknown>;
 }
 
 const ROOMS: Record<string, number> = {
@@ -78,7 +79,42 @@ const outdoor = (at: number) =>
   // The weather drifts from day to day.
   7 * noise("outdoor-weather", at, 4 * DAY);
 
+const hourPrice = (at: number) => {
+  const hour = Math.floor(at / HOUR) * HOUR;
+  return Number(
+    (
+      0.58 +
+      0.24 * wave(hour, 19) +
+      0.12 * Math.max(0, wave(hour, 8)) -
+      0.3 * daylight(hour) +
+      0.1 * noise("price", hour, 5 * HOUR)
+    ).toFixed(3),
+  );
+};
+
+const prices = (from: number) =>
+  Array.from({ length: 24 }, (_, hour) => {
+    const start = new Date(from).setHours(hour);
+    return {
+      start: new Date(start).toISOString(),
+      end: new Date(start + HOUR).toISOString(),
+      value: hourPrice(start),
+    };
+  });
+
 const NUMERIC: Record<string, Numeric> = {
+  "sensor.electricity_price": {
+    name: "Electricity price",
+    unit: "PLN/kWh",
+    value: hourPrice,
+    attributes: (at) => {
+      const today = new Date(at).setHours(0, 0, 0, 0);
+      return {
+        raw_today: prices(today),
+        raw_tomorrow: prices(new Date(today).setDate(new Date(today).getDate() + 1)),
+      };
+    },
+  },
   "sensor.power": { name: "Power", unit: "W", stateClass: "measurement", value: power },
   "sensor.solar_power": {
     name: "Solar",
@@ -316,6 +352,7 @@ const entity = (id: string, at: number): HassEntity => {
   };
   if (numeric?.unit) attributes.unit_of_measurement = numeric.unit;
   if (numeric?.stateClass) attributes.state_class = numeric.stateClass;
+  Object.assign(attributes, numeric?.attributes?.(at));
   const time = new Date(at).toISOString();
   return {
     entity_id: id,

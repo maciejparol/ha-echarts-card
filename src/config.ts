@@ -232,6 +232,13 @@ export const normalizeSeries = (
     generator: raw.data_generator
       ? compileGenerator(raw.data_generator, entity)
       : undefined,
+    dataAttribute:
+      raw.data_attribute === undefined
+        ? undefined
+        : Array.isArray(raw.data_attribute)
+          ? raw.data_attribute
+          : [raw.data_attribute],
+    dataKeys: raw.data_keys ?? {},
     invert: raw.invert ?? false,
     precision: finite(raw.float_precision, `float_precision of ${entity}`),
     thresholds: thresholds(raw.color_threshold, entity),

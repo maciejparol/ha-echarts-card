@@ -130,6 +130,25 @@ describe("echarts-card", () => {
     expect(firstSeriesData().at(-1)).toEqual([NOW + 6_000, 21]);
   });
 
+  it("colors the value in the header by its threshold", async () => {
+    const card = await mount(
+      {
+        series: [
+          {
+            entity: "sensor.temperature",
+            color_threshold: [
+              { value: 0, color: "#0000ff" },
+              { value: 21, color: "#ff0000" },
+            ],
+          },
+        ],
+      },
+      fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+    );
+    const state = card.shadowRoot?.querySelector<HTMLElement>(".state");
+    expect(state?.style.getPropertyValue("--state-color")).toBe("#ff0000");
+  });
+
   it("opens more info from the header", async () => {
     const card = await mount(
       { series: [{ entity: "sensor.temperature" }] },

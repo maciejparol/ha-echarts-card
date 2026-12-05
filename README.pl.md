@@ -29,6 +29,8 @@ więc przesiadka zajmuje kilka minut.
 ## Co potrafi
 
 - **Boxploty** każdego dnia: kwartyle, mediana i skrajne wartości.
+- **Ceny dynamiczne i prognozy** z listy w atrybucie (`data_attribute`, np.
+  `[raw_today, raw_tomorrow]` z Nord Pool), z wyróżnioną bieżącą godziną.
 - **Linie, obszary, słupki, punkty i pasma min–maks** z historii albo ze
   statystyk długoterminowych, z `group_by`, `transform`, `data_generator`,
   `offset` (np. porównanie z wczoraj) i progami kolorów.

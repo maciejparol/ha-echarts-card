@@ -85,6 +85,39 @@ describe("time series", () => {
     expect(seriesOf(option)[1]?.data).toEqual([[START, 3]]);
   });
 
+  it("centers columns of periods and marks the current one", () => {
+    const context = buildContext(
+      { series: [{ entity: "sensor.price", type: "column" }] },
+      [
+        computed(
+          [
+            [NOW - HOUR, 1],
+            [NOW, 2],
+            [NOW + HOUR, 3],
+          ],
+          { step: HOUR },
+        ),
+      ],
+    );
+    context.now = NOW + HOUR / 2;
+    const option = buildOption(context);
+    const [bars] = seriesOf(option);
+    const items = bars?.data as Json[];
+    expect(items[0]).toMatchObject({
+      value: [NOW - HOUR / 2, 1],
+      itemStyle: { opacity: 0.4 },
+    });
+    expect(items[1]).toMatchObject({
+      value: [NOW + HOUR / 2, 2],
+      itemStyle: { borderWidth: 1.5 },
+    });
+    expect(items[2]).toEqual([NOW + 1.5 * HOUR, 3]);
+    const tooltip = (option.tooltip as Json).formatter as (params: Json[]) => string;
+    expect(
+      tooltip([{ seriesId: "s0", axisValue: NOW + HOUR / 2, value: [0, 2] }]),
+    ).toContain("12:00–13:00");
+  });
+
   it("draws boxes and describes them", () => {
     const box = {
       start: START,

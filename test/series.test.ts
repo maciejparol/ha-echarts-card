@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { normalizeConfig } from "../src/config";
 import {
+  attributePoints,
   clip,
   computeSeries,
   generatedPoints,
@@ -150,6 +151,33 @@ describe("computeSeries", () => {
     expect(result.value).toBe(3);
   });
 
+  it("reads the periods of an attribute, the current one as the value", () => {
+    const prices = Array.from({ length: 48 }, (_, hour) => ({
+      start: new Date(START + hour * HOUR).toISOString(),
+      value: hour / 10,
+    }));
+    const hass = fakeHass([
+      entity("sensor.price", "0", {
+        today: prices.slice(0, 24),
+        tomorrow: prices.slice(24),
+      }),
+    ]);
+    const result = computeSeries(
+      seriesOf({
+        entity: "sensor.price",
+        type: "column",
+        data_attribute: ["today", "tomorrow"],
+        transform: "return x * 2;",
+      }),
+      { kind: "attribute" },
+      { ...context("line", hass), now: START + 5.5 * HOUR, end: NOW + DAY },
+    );
+    expect(result.points).toHaveLength(48);
+    expect(result.step).toBe(HOUR);
+    expect(result.value).toBe(1);
+    expect(result.first).toBe(0);
+  });
+
   it("keeps the states of timelines as text", () => {
     const result = computeSeries(
       seriesOf({ entity: "light.a" }, "timeline"),
@@ -157,6 +185,42 @@ describe("computeSeries", () => {
       context("timeline"),
     );
     expect(result.states).toEqual([{ t: START + 1, s: "on" }]);
+  });
+});
+
+describe("attributePoints", () => {
+  const at = (hour: number) => new Date(START + hour * HOUR).toISOString();
+
+  it("reads the lists of prices and forecasts", () => {
+    expect(
+      attributePoints([
+        { start: at(1), end: at(2), value: 0.5 },
+        { start: at(0), end: at(1), value: "0.4" },
+      ]),
+    ).toEqual([
+      [START, 0.4],
+      [START + HOUR, 0.5],
+    ]);
+    expect(attributePoints([{ time: at(0), price: 1 }])).toEqual([[START, 1]]);
+    expect(attributePoints([{ period_start: at(0), pv_estimate: 2 }])).toEqual([
+      [START, 2],
+    ]);
+    expect(attributePoints([[START / 1000, 3]])).toEqual([[START, 3]]);
+    expect(attributePoints({ [at(0)]: 4 })).toEqual([[START, 4]]);
+  });
+
+  it("uses the keys it is told", () => {
+    expect(
+      attributePoints([{ hour: at(0), cost: 5, value: 9 }], {
+        time: "hour",
+        value: "cost",
+      }),
+    ).toEqual([[START, 5]]);
+  });
+
+  it("reads nothing from other values", () => {
+    expect(attributePoints("on")).toEqual([]);
+    expect(attributePoints([{ label: "x" }])).toEqual([]);
   });
 });
 
@@ -275,6 +339,18 @@ describe("loadSeries", () => {
         },
       ],
     });
+  });
+
+  it("loads nothing for lists in attributes", async () => {
+    const callWS = vi.fn(() => Promise.resolve({}));
+    const source = await loadSeries(
+      fakeHass([], callWS),
+      seriesOf({ entity: "sensor.a", data_attribute: "raw_today" }),
+      span,
+      "line",
+    );
+    expect(source).toEqual({ kind: "attribute" });
+    expect(callWS).not.toHaveBeenCalled();
   });
 
   it("runs data generators", async () => {

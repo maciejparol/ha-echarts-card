@@ -316,10 +316,29 @@ export const buildTimeseries = (context: BuildContext): Json => {
 
     let item: Json;
     if (series.type === "column") {
+      const step = computed.step;
+      const ahead = step !== undefined && computed.points.some(([at]) => at > now);
       item = {
         ...common,
         type: "bar",
-        data: computed.points,
+        data: step
+          ? computed.points.map(([at, value]) => {
+              const centered = [at + step / 2, value];
+              if (!ahead) return centered;
+              if (at + step <= now)
+                return { value: centered, itemStyle: { opacity: 0.4 } };
+              if (at > now) return centered;
+              return {
+                value: centered,
+                itemStyle: {
+                  borderColor: theme.text,
+                  borderWidth: 1.5,
+                  shadowBlur: 14,
+                  shadowColor: alpha(color, 0.8),
+                },
+              };
+            })
+          : computed.points,
         stack: series.stack,
         barMaxWidth: 28,
         barMinWidth: 2,
@@ -504,13 +523,19 @@ export const buildTimeseries = (context: BuildContext): Json => {
     const items = Array.isArray(params) ? params : [params];
     const at = items[0]?.axisValue;
     const period = items
-      .map((param) => {
+      .map((param): { start: number; end: number } | undefined => {
         const series = param.seriesId ? byId.get(param.seriesId) : undefined;
-        return series?.type === "boxplot"
-          ? data[series.index]?.boxes?.[param.dataIndex ?? -1]
-          : undefined;
+        if (!series) return undefined;
+        if (series.type === "boxplot") {
+          return data[series.index]?.boxes?.[param.dataIndex ?? -1];
+        }
+        const step = series.type === "column" ? data[series.index]?.step : undefined;
+        const middle = param.axisValue;
+        return step === undefined || middle === undefined
+          ? undefined
+          : { start: middle - step / 2, end: middle + step / 2 };
       })
-      .find((box) => box !== undefined);
+      .find((found) => found !== undefined);
     const rows = items.flatMap((param) => {
       const series = param.seriesId ? byId.get(param.seriesId) : undefined;
       if (!series) return [];

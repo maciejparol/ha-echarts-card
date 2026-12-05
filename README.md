@@ -45,30 +45,31 @@ takes minutes.
 apexcharts-card made rich charts possible on Home Assistant dashboards.
 ECharts Card keeps its configuration and adds what ECharts does best:
 
-|                                                                  | apexcharts-card | ECharts Card |
-| ---------------------------------------------------------------- | :-------------: | :----------: |
-| Lines, areas, columns, scatters                                  |       ✅        |      ✅      |
-| History, statistics, `group_by`, `transform`, `data_generator`   |       ✅        |      ✅      |
-| Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax |       ✅        |      ✅      |
-| Lines that change color at thresholds                            |  experimental   |      ✅      |
-| Min–max **bands** from statistics                                |       ❌        |      ✅      |
-| **Box plots** of each day: quartiles, median and extremes        |       ❌        |      ✅      |
-| **Gauges** with gradient arcs and **activity rings**             |   radial bars   |      ✅      |
-| **Donut**, pie and **rose** charts with the total in the middle  |       ✅        |      ✅      |
-| **Hour-by-day heatmaps** and **calendars**                       |       ❌        |      ✅      |
-| **State timelines** (who was home, lights, HVAC modes)           |       ❌        |      ✅      |
-| **Sankey** energy flows and **radar** charts                     |       ❌        |      ✅      |
-| **Correlations**: one sensor against another, with a trend line  |       ❌        |      ✅      |
-| **Histograms** and **time in range** (CO₂ good, fair, poor)      |       ❌        |      ✅      |
-| **Wind roses**                                                   |       ❌        |      ✅      |
-| **Treemaps** and **sunbursts**: house → floor → room             |       ❌        |      ✅      |
-| A pulse on the latest value, glow, gradients                     |       ❌        |      ✅      |
-| One axis per unit without configuration                          |       ❌        |      ✅      |
-| Pinch and Ctrl+scroll zoom, slider, save as image                |      brush      |      ✅      |
-| Follows the Home Assistant theme, light and dark, live           |     partly      |      ✅      |
-| Numbers, dates and the time zone as set in your profile          |     partly      |      ✅      |
-| Visual editor for the basics                                     |       ❌        |      ✅      |
-| Canvas or SVG rendering                                          |       SVG       |     both     |
+|                                                                      | apexcharts-card | ECharts Card |
+| -------------------------------------------------------------------- | :-------------: | :----------: |
+| Lines, areas, columns, scatters                                      |       ✅        |      ✅      |
+| History, statistics, `group_by`, `transform`, `data_generator`       |       ✅        |      ✅      |
+| Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax     |       ✅        |      ✅      |
+| Lines that change color at thresholds                                |  experimental   |      ✅      |
+| Min–max **bands** from statistics                                    |       ❌        |      ✅      |
+| **Box plots** of each day: quartiles, median and extremes            |       ❌        |      ✅      |
+| **Gauges** with gradient arcs and **activity rings**                 |   radial bars   |      ✅      |
+| **Donut**, pie and **rose** charts with the total in the middle      |       ✅        |      ✅      |
+| **Hour-by-day heatmaps** and **calendars**                           |       ❌        |      ✅      |
+| **State timelines** (who was home, lights, HVAC modes)               |       ❌        |      ✅      |
+| **Sankey** energy flows and **radar** charts                         |       ❌        |      ✅      |
+| **Correlations**: one sensor against another, with a trend line      |       ❌        |      ✅      |
+| **Histograms** and **time in range** (CO₂ good, fair, poor)          |       ❌        |      ✅      |
+| **Wind roses**                                                       |       ❌        |      ✅      |
+| **Treemaps** and **sunbursts**: house → floor → room                 |       ❌        |      ✅      |
+| Hourly **prices and forecasts** from attributes (Nord Pool, Solcast) | data_generator  |      ✅      |
+| A pulse on the latest value, glow, gradients                         |       ❌        |      ✅      |
+| One axis per unit without configuration                              |       ❌        |      ✅      |
+| Pinch and Ctrl+scroll zoom, slider, save as image                    |      brush      |      ✅      |
+| Follows the Home Assistant theme, light and dark, live               |     partly      |      ✅      |
+| Numbers, dates and the time zone as set in your profile              |     partly      |      ✅      |
+| Visual editor for the basics                                         |       ❌        |      ✅      |
+| Canvas or SVG rendering                                              |       SVG       |     both     |
 
 ## Gallery
 
@@ -382,6 +383,8 @@ theme variable such as `var(--red-color)`.
 | `statistics`        |                   | Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). |
 | `transform`         |                   | JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === "on" ? 1 : 0;`                                                                            |
 | `data_generator`    |                   | JavaScript returning the points instead of the history. See [recipes](#a-forecast-with-data_generator).                                                                                    |
+| `data_attribute`    |                   | Read the points from a list in this attribute, or in several, such as `[raw_today, raw_tomorrow]`. See [recipes](#dynamic-electricity-prices).                                             |
+| `data_keys`         | found             | The keys of the time and the value in each item of that list: `{ time: start, value: price }`.                                                                                             |
 | `invert`            | `false`           | Negate the values.                                                                                                                                                                         |
 | `float_precision`   | the entity's      | Decimals shown.                                                                                                                                                                            |
 | `color_threshold`   |                   | A list of `{ value, color }`: the color from each value up. A `name` names the range for time in range.                                                                                    |
@@ -466,6 +469,8 @@ Per series, the same goes into `echarts:`.
   than a few days.
 - **The current state**, for donuts, gauges, radars and sankeys, which then
   load no history at all.
+- **A list in an attribute**, in `data_attribute`: prices, solar forecasts
+  and the like, read again whenever the entity changes.
 - **Your own JavaScript**, in `data_generator`.
 
 Everything runs in your browser; the card sends nothing anywhere else.
@@ -541,6 +546,33 @@ series:
     name: Mean
     statistics: { type: mean, period: day }
 ```
+
+### Dynamic electricity prices
+
+```yaml
+type: custom:echarts-card
+title: Electricity price
+graph_span: 48h
+span: { start: day }
+series:
+  - entity: sensor.nordpool
+    type: column
+    data_attribute: [raw_today, raw_tomorrow]
+    color_threshold:
+      - { value: 0, color: "#10B981" }
+      - { value: 0.45, color: "#F59E0B" }
+      - { value: 0.75, color: "#EF4444" }
+```
+
+Integrations such as Nord Pool, ENTSO-e, Tibber and Solcast keep their
+hourly prices or forecasts as a list in an attribute. `data_attribute` reads
+it, with each item's time from `start`, `startsAt`, `period_start`, `time`
+and the like, and its value from `value`, `price`, `total` or `pv_estimate`;
+`data_keys` names others. Lists of `[time, value]` pairs work too.
+
+Columns of such periods stand over their whole hour; once the list reaches
+into the future, the hours gone by fade and the current one is outlined.
+The header shows the current hour's value, in its threshold's color.
 
 ### Each day as a box
 

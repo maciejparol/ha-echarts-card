@@ -97,6 +97,8 @@ export interface SeriesConfig {
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
   transform?: string;
   data_generator?: string;
+  data_attribute?: string | string[];
+  data_keys?: { time?: string; value?: string };
   invert?: boolean;
   float_precision?: number;
   color_threshold?: Threshold[];
@@ -202,6 +204,8 @@ export interface Series {
   statistics?: Partial<Statistics>;
   transform?: Transform;
   generator?: Generator;
+  dataAttribute?: string[];
+  dataKeys: { time?: string; value?: string };
   invert: boolean;
   precision?: number;
   thresholds: Threshold[];

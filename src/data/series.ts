@@ -4,6 +4,7 @@ import type { Span } from "../span";
 import type { ChartType, Point, Series, Statistics } from "../types";
 import { boxesOf, groupBy, reduce, valuesOf, type Box } from "./aggregate";
 import { startOf } from "../span";
+import { valueAt } from "./stats";
 import {
   fetchHistory,
   fetchStatistics,
@@ -22,6 +23,7 @@ export type Source =
   | { kind: "points"; points: Point[] }
   | { kind: "band"; lower: Point[]; upper: Point[] }
   | { kind: "boxes"; boxes: Box[] }
+  | { kind: "attribute" }
   /** Only the current state is shown, which needs no history. */
   | { kind: "state" };
 
@@ -31,6 +33,7 @@ export interface Computed {
   /** The upper edge of a band; `points` is the lower one. */
   upper?: Point[];
   boxes?: Box[];
+  step?: number;
   /** The states as text, for state timelines. */
   states?: RawState[];
   /** The single value: the aggregate when configured, otherwise the latest. */
@@ -107,6 +110,65 @@ export const generatedPoints = (output: unknown): Point[] => {
 const shiftPoints = (points: Point[], by: number): Point[] =>
   by ? points.map(([at, value]): Point => [at + by, value]) : points;
 
+const TIME_KEYS = [
+  "start",
+  "startsAt",
+  "start_time",
+  "period_start",
+  "datetime",
+  "time",
+  "from",
+  "date",
+  "x",
+];
+const VALUE_KEYS = ["value", "price", "total", "pv_estimate", "energy", "power", "y"];
+
+const pointTime = (value: unknown): number => {
+  if (typeof value === "number") return value < 1e12 ? value * 1000 : value;
+  return time(value);
+};
+
+const keyOf = (
+  item: Record<string, unknown>,
+  own: string | undefined,
+  known: readonly string[],
+): string | undefined => own ?? known.find((key) => key in item);
+
+export const attributePoints = (
+  raw: unknown,
+  keys: { time?: string; value?: string } = {},
+): Point[] => {
+  const points: Point[] = [];
+  const add = (at: unknown, value: unknown) => {
+    const when = pointTime(at);
+    if (!Number.isNaN(when)) points.push([when, toNumber(value)]);
+  };
+  if (Array.isArray(raw)) {
+    for (const item of raw as unknown[]) {
+      if (Array.isArray(item)) {
+        add((item as unknown[])[0], (item as unknown[])[1]);
+      } else if (item && typeof item === "object") {
+        const entry = item as Record<string, unknown>;
+        const timeKey = keyOf(entry, keys.time, TIME_KEYS);
+        const valueKey = keyOf(entry, keys.value, VALUE_KEYS);
+        if (timeKey && valueKey) add(entry[timeKey], entry[valueKey]);
+      }
+    }
+  } else if (raw && typeof raw === "object") {
+    for (const [at, value] of Object.entries(raw)) add(at, value);
+  }
+  return points.sort((a, b) => a[0] - b[0]);
+};
+
+const stepOf = (points: readonly Point[]): number | undefined => {
+  let step = Infinity;
+  for (let index = 1; index < points.length; index++) {
+    const gap = (points[index]?.[0] ?? 0) - (points[index - 1]?.[0] ?? 0);
+    if (gap > 0 && gap < step) step = gap;
+  }
+  return Number.isFinite(step) ? step : undefined;
+};
+
 /** Loads a series for a window, moved back by the series' offset and shifted forward. */
 export const loadSeries = async (
   hass: HomeAssistant,
@@ -117,6 +179,8 @@ export const loadSeries = async (
   const from = span.start + series.offsetMs;
   const to = span.end + series.offsetMs;
   const shift = -series.offsetMs;
+
+  if (series.dataAttribute) return { kind: "attribute" };
 
   if (series.generator) {
     const output = await series.generator(
@@ -277,6 +341,26 @@ export const computeSeries = (
     const upper = clip(source.upper, start, end);
     const mid = lastValue(upper);
     return { points: lower, upper, value: mid, first: firstValue(upper) };
+  }
+
+  if (source.kind === "attribute") {
+    const attributes = entity?.attributes ?? {};
+    const seen = new Set<number>();
+    const points = (series.dataAttribute ?? [])
+      .flatMap((name) => attributePoints(attributes[name], series.dataKeys))
+      .sort((a, b) => a[0] - b[0])
+      .filter(([at]) => !seen.has(at) && seen.add(at))
+      .map(([at, raw]): Point => [
+        at - series.offsetMs,
+        raw === null ? null : finalValue(series, raw, hass, entity),
+      ]);
+    const step = stepOf(points);
+    const shown = points.filter(([at]) => at + (step ?? 0) > start && at <= end);
+    const current = valueAt(shown, now);
+    const value = series.aggregate
+      ? reduce(valuesOf(shown), series.aggregate)
+      : (current ?? lastValue(shown));
+    return { points: shown, step, value, first: firstValue(shown) };
   }
 
   if (source.kind === "boxes") {

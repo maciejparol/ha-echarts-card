@@ -19,6 +19,7 @@ import { formatter, type Formatter } from "./format";
 import { moreInfo, type HomeAssistant, type LovelaceCardConfig } from "./ha";
 import { localizer, type Key, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
+import { thresholdColor } from "./options/common";
 import { computeSpan, type Span } from "./span";
 import { cardStyles } from "./styles";
 import { readTheme, resolveColor, seriesColor } from "./theme";
@@ -336,7 +337,10 @@ export class EChartsCard extends LitElement {
     const index = series.index;
     const data = this.computed[index] ?? EMPTY;
     const fmt = context.fmt;
-    const color = context.colors[index] ?? "var(--primary-color)";
+    const own = context.colors[index] ?? "var(--primary-color)";
+    const color = series.thresholds.length
+      ? thresholdColor(context, series, data.value, own)
+      : own;
     const decimals = context.decimals[index];
     const delta =
       config?.header.showTrend && data.value !== null && data.first !== null
