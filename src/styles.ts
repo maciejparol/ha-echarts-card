@@ -82,6 +82,8 @@ export const cardStyles = css`
     color: var(--secondary-text-color);
     font-size: 12px;
     white-space: nowrap;
+  }
+  .label {
     overflow: hidden;
     text-overflow: ellipsis;
   }
