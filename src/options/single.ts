@@ -35,7 +35,7 @@ const slices = (context: BuildContext): Slice[] =>
   });
 
 /** The unit and decimals all series share, if they do. */
-const shared = (context: BuildContext, items: { index: number }[]) => {
+export const shared = (context: BuildContext, items: { index: number }[]) => {
   const units = new Set(items.map((item) => context.units[item.index]));
   const first = items[0]?.index ?? 0;
   return units.size === 1 ? first : undefined;

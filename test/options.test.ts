@@ -4,6 +4,7 @@ import { buildOption } from "../src/options";
 import { CHART_TYPES } from "../src/types";
 import { bandsOf, binsFor } from "../src/options/distribution";
 import { dateKey, segments } from "../src/options/grid";
+import { hierarchy } from "../src/options/hierarchy";
 import { niceCeil } from "../src/options/single";
 import { axisBound } from "../src/options/timeseries";
 import { DAY, HOUR, NOW, buildContext, computed } from "./fixtures";
@@ -472,6 +473,120 @@ describe("distributions", () => {
         ),
       ),
     ).toThrow(/color_threshold/);
+  });
+});
+
+describe("hierarchies", () => {
+  const rooms = [
+    { entity: "sensor.house", name: "House", unit: "W" },
+    { entity: "sensor.kitchen", name: "Kitchen", unit: "W", source: "Ground floor" },
+    { entity: "sensor.living", name: "Living", unit: "W", source: "Ground floor" },
+    {
+      entity: "sensor.office",
+      name: "Office",
+      unit: "W",
+      source: "House",
+      color: "red",
+    },
+  ];
+  const values = [3000, 800, 400, 600].map((value) => computed([[NOW, value]]));
+
+  it("nests series under their source, with what is left as other", () => {
+    const tree = hierarchy(
+      buildContext(
+        {
+          chart_type: "treemap",
+          series: [
+            ...rooms,
+            {
+              entity: "sensor.floor",
+              name: "Ground floor",
+              unit: "W",
+              source: "House",
+            },
+          ],
+        },
+        [...values, computed([])],
+      ),
+    );
+    const shape = (node: {
+      name: string;
+      value: number;
+      children: unknown[];
+    }): unknown =>
+      node.children.length
+        ? [node.name, node.value, node.children.map((child) => shape(child as never))]
+        : [node.name, node.value];
+    expect(tree.map(shape)).toEqual([
+      [
+        "House",
+        3000,
+        [
+          ["Office", 600],
+          [
+            "Ground floor",
+            1200,
+            [
+              ["Kitchen", 800],
+              ["Living", 400],
+            ],
+          ],
+          ["Other", 1200],
+        ],
+      ],
+    ]);
+    expect(tree[0]?.children[0]?.color).toBe("#EF4444");
+  });
+
+  it("nests groups without entities by a list of sources", () => {
+    const tree = hierarchy(
+      buildContext(
+        {
+          chart_type: "treemap",
+          series: [
+            { entity: "sensor.house", name: "House" },
+            {
+              entity: "sensor.kitchen",
+              name: "Kitchen",
+              source: ["House", "Ground floor"],
+            },
+          ],
+        },
+        [computed([[NOW, 1000]]), computed([[NOW, 400]])],
+      ),
+    );
+    expect(tree[0]?.children.map((node) => [node.name, node.value])).toEqual([
+      ["Ground floor", 400],
+      ["Other", 600],
+    ]);
+    expect(tree[0]?.children[0]?.children.map((node) => node.name)).toEqual([
+      "Kitchen",
+    ]);
+  });
+
+  it("breaks cycles of sources", () => {
+    const tree = hierarchy(
+      buildContext(
+        {
+          chart_type: "sunburst",
+          series: [
+            { entity: "sensor.a", name: "A", source: "B" },
+            { entity: "sensor.b", name: "B", source: "A" },
+          ],
+        },
+        [computed([[NOW, 1]]), computed([[NOW, 2]])],
+      ),
+    );
+    expect(tree.map((node) => [node.name, node.value])).toEqual([["A", 2]]);
+    expect(tree[0]?.children.map((node) => node.name)).toEqual(["B"]);
+  });
+
+  it("puts the total in the middle of a sunburst", () => {
+    const option = buildOption(
+      buildContext({ chart_type: "sunburst", series: rooms }, values),
+    );
+    expect(option.title).toMatchObject({ text: "4,200 W" });
+    expect(seriesOf(option)[0]).toMatchObject({ type: "sunburst", nodeClick: false });
   });
 });
 

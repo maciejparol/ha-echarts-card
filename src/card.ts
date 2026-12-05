@@ -28,7 +28,16 @@ export const CARD_TYPE = "echarts-card";
 const TICK_MS = 60_000;
 const RENDER_THROTTLE_MS = 400;
 const GENERATOR_THROTTLE_MS = 10_000;
-const SINGLE_VALUE = new Set(["pie", "donut", "rose", "gauge", "radar", "sankey"]);
+const SINGLE_VALUE = new Set([
+  "pie",
+  "donut",
+  "rose",
+  "gauge",
+  "radar",
+  "sankey",
+  "treemap",
+  "sunburst",
+]);
 
 const EMPTY: Computed = { points: [], value: null, first: null };
 

@@ -10,6 +10,8 @@ import {
   RadarChart,
   SankeyChart,
   ScatterChart,
+  SunburstChart,
+  TreemapChart,
 } from "echarts/charts";
 import {
   AriaComponent,
@@ -44,6 +46,8 @@ use([
   RadarChart,
   SankeyChart,
   ScatterChart,
+  SunburstChart,
+  TreemapChart,
   AriaComponent,
   CalendarComponent,
   DataZoomInsideComponent,

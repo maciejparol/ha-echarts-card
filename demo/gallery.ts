@@ -349,6 +349,41 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "treemap",
+    title: "Treemap",
+    description:
+      "The house's power by floor and room; what no meter covers is left as other.",
+    config: {
+      title: "Where the power goes",
+      chart_type: "treemap",
+      series: [
+        { entity: "sensor.house_power", color: "#3B82F6" },
+        { entity: "sensor.kitchen_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.living_room_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.laundry_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.office_power", source: ["House", "First floor"] },
+        { entity: "sensor.bedroom_power", source: ["House", "First floor"] },
+      ],
+    },
+  },
+  {
+    id: "sunburst",
+    title: "Sunburst",
+    description: "The same rooms as rings, from the house outwards.",
+    config: {
+      title: "Power by floor",
+      chart_type: "sunburst",
+      series: [
+        { entity: "sensor.house_power", color: "#8B5CF6" },
+        { entity: "sensor.kitchen_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.living_room_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.laundry_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.office_power", source: ["House", "First floor"] },
+        { entity: "sensor.bedroom_power", source: ["House", "First floor"] },
+      ],
+    },
+  },
+  {
     id: "zoom",
     title: "Zoom and toolbox",
     description: "A week of power with a slider to zoom, and save as image.",

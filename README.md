@@ -61,6 +61,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **Correlations**: one sensor against another, with a trend line  |       ❌        |      ✅      |
 | **Histograms** and **time in range** (CO₂ good, fair, poor)      |       ❌        |      ✅      |
 | **Wind roses**                                                   |       ❌        |      ✅      |
+| **Treemaps** and **sunbursts**: house → floor → room             |       ❌        |      ✅      |
 | A pulse on the latest value, glow, gradients                     |       ❌        |      ✅      |
 | One axis per unit without configuration                          |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                |      brush      |      ✅      |
@@ -160,6 +161,7 @@ Set `chart_type`. Every type takes the same `series` list.
 | `histogram`            | How often each value occurred              | Its history                 | As a share of the time; `bin_size` sets the bars' width               |
 | `time_in_range`        | The time between thresholds                | Its history                 | A bar per series, split by its `color_threshold`                      |
 | `wind_rose`            | Where the wind blew from, and how hard     | Its history                 | The first series is the direction, the second the speed               |
+| `treemap`, `sunburst`  | Parts of parts of a whole                  | One value                   | `source` names the group a series belongs to                          |
 
 "One value" is the current state, or an `aggregate` of the window such as
 `max` or `delta` (see below). Names from apexcharts-card work too:
@@ -280,6 +282,26 @@ into about 14 bars of a round width, or `bin_size` wide, colored by
 `color_threshold` when there is one. `time_in_range` needs a
 `color_threshold`; each range is named by its `name`, or by its edges.
 
+### Treemap and sunburst
+
+```yaml
+type: custom:echarts-card
+title: Where the power goes
+chart_type: treemap # or sunburst
+series:
+  - entity: sensor.house_power
+    name: House
+  - entity: sensor.kitchen_power
+    source: [House, Ground floor]
+  - entity: sensor.office_power
+    source: [House, First floor]
+```
+
+`source` names the group a series belongs to: a series' name, or a group of
+its own, such as a floor without a meter. A list names the groups from the
+top down. When a series measures more than the series inside it, the rest
+is shown as **Other**. The sunburst shows the total in the middle.
+
 ### Wind rose
 
 ```yaml
@@ -365,7 +387,7 @@ theme variable such as `var(--red-color)`.
 | `color_threshold`   |                   | A list of `{ value, color }`: the color from each value up. A `name` names the range for time in range.                                                                                    |
 | `aggregate`         | latest            | The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window.                                                                                 |
 | `min`, `max`        | `0`, `100`        | The range of gauges and radars.                                                                                                                                                            |
-| `source`            |                   | Sankeys: the node this series flows from.                                                                                                                                                  |
+| `source`            |                   | Sankeys: the node this series flows from. Treemaps and sunbursts: the group it belongs to, or a list of groups from the top down.                                                          |
 | `state_colors`      |                   | Timelines: a color per state.                                                                                                                                                              |
 | `extend_to`         | `now`             | Draw the last state until `now`, the `end` of the window, or not (`false`).                                                                                                                |
 | `trendline`         | `true` for `xy`   | Correlations: a straight line fitted through the points.                                                                                                                                   |

@@ -174,6 +174,17 @@ const NUMERIC: Record<string, Numeric> = {
     unit: "%",
     value: (at) => 63 + 3 * noise("car", at, HOUR),
   },
+  "sensor.house_power": {
+    name: "House",
+    unit: "W",
+    stateClass: "measurement",
+    value: (at) =>
+      380 +
+      Object.entries(ROOMS).reduce(
+        (sum, [room, watts]) => sum + watts * (1 + 0.25 * noise(room, at, 20 * MINUTE)),
+        0,
+      ),
+  },
   "sensor.grid_energy_today": { name: "Grid", unit: "kWh", value: () => 6.4 },
   "sensor.solar_energy_today": { name: "Solar", unit: "kWh", value: () => 9.8 },
   "sensor.heat_pump_energy_today": { name: "Heat pump", unit: "kWh", value: () => 7.1 },

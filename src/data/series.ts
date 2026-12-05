@@ -46,6 +46,8 @@ const SINGLE_VALUE: ReadonlySet<ChartType> = new Set([
   "gauge",
   "radar",
   "sankey",
+  "treemap",
+  "sunburst",
 ]);
 
 const TEXT: ReadonlySet<ChartType> = new Set(["timeline", "wind_rose"]);

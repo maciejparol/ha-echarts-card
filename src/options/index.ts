@@ -3,6 +3,7 @@ import { deepMerge, evaluate } from "../merge";
 import type { ChartType } from "../types";
 import type { BuildContext, Json } from "./common";
 import { buildHistogram, buildTimeInRange } from "./distribution";
+import { buildSunburst, buildTreemap } from "./hierarchy";
 import { buildCalendar, buildHeatmap, buildTimeline } from "./grid";
 import { buildGauge, buildPie, buildRadar, buildSankey } from "./single";
 import { buildTimeseries } from "./timeseries";
@@ -26,6 +27,8 @@ const BUILDERS: Readonly<Record<ChartType, (context: BuildContext) => Json>> = {
   histogram: buildHistogram,
   time_in_range: buildTimeInRange,
   wind_rose: buildWindRose,
+  treemap: buildTreemap,
+  sunburst: buildSunburst,
 };
 
 /** Merges each series' `echarts` options into the ECharts series with its id. */

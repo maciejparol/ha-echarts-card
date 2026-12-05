@@ -15,6 +15,8 @@ export const CHART_TYPES = [
   "histogram",
   "time_in_range",
   "wind_rose",
+  "treemap",
+  "sunburst",
 ] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
@@ -101,7 +103,7 @@ export interface SeriesConfig {
   aggregate?: Func;
   min?: number;
   max?: number;
-  source?: string;
+  source?: string | string[];
   state_colors?: Record<string, string>;
   extend_to?: ExtendTo;
   trendline?: boolean;
@@ -207,6 +209,7 @@ export interface Series {
   min?: number;
   max?: number;
   source?: string;
+  ancestors: string[];
   stateColors: Record<string, string>;
   extendTo: ExtendTo;
   trendline: boolean;

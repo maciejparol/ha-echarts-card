@@ -48,6 +48,8 @@ const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
   histogram: "7d",
   time_in_range: "24h",
   wind_rose: "7d",
+  treemap: "24h",
+  sunburst: "24h",
 };
 
 const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
@@ -65,6 +67,8 @@ const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
   histogram: 240,
   time_in_range: 0,
   wind_rose: 300,
+  treemap: 280,
+  sunburst: 300,
 };
 
 const MIN_UPDATE_INTERVAL = 10_000;
@@ -234,7 +238,8 @@ export const normalizeSeries = (
     aggregate: oneOf(FUNCS, raw.aggregate, `aggregate of ${entity}`),
     min: finite(raw.min, `min of ${entity}`),
     max: finite(raw.max, `max of ${entity}`),
-    source: raw.source,
+    source: Array.isArray(raw.source) ? raw.source.at(-1) : raw.source,
+    ancestors: Array.isArray(raw.source) ? raw.source.slice(0, -1) : [],
     stateColors: raw.state_colors ?? {},
     extendTo: raw.extend_to ?? "now",
     trendline: raw.trendline ?? chartType === "xy",
