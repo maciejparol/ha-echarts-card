@@ -361,7 +361,9 @@ export class EChartsCard extends LitElement {
             : nothing
         }
       </div>
-      <div class="name"><span class="dot"></span>${context.names[index]}</div>
+      <div class="name">
+        <span class="dot"></span><span class="label">${context.names[index]}</span>
+      </div>
     </div>`;
   }
 
