@@ -65,6 +65,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | Hourly **prices and forecasts** from attributes (Nord Pool, Solcast)              | data_generator  |      ✅      |
 | **Shaded periods** from another entity (heating, cheap hours) and reference lines |  static lines   |      ✅      |
 | **Compare** with yesterday or last week in one line, the change in the tooltip    | a second series |      ✅      |
+| **Moving averages**, **trend lines** and **percentiles** over any series          |       ❌        |      ✅      |
 | A pulse on the latest value, glow, gradients                                      |       ❌        |      ✅      |
 | One axis per unit without configuration                                           |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
@@ -406,7 +407,9 @@ theme variable such as `var(--red-color)`.
 | `source`                                         |                   | Sankeys: the node this series flows from. Treemaps and sunbursts: the group it belongs to, or a list of groups from the top down.                                                          |
 | `state_colors`                                   |                   | Timelines: a color per state.                                                                                                                                                              |
 | `extend_to`                                      | `now`             | Draw the last state until `now`, the `end` of the window, or not (`false`).                                                                                                                |
-| `trendline`                                      | `true` for `xy`   | Correlations: a straight line fitted through the points.                                                                                                                                   |
+| `trendline`                                      | `true` for `xy`   | A straight line fitted through the points; over time, labelled with how fast the value changes: ▲ 0.2 °C/d.                                                                                |
+| `moving_average`                                 |                   | A smooth line of the average over the time before each point, e.g. `24h`; the series fades behind it.                                                                                      |
+| `percentiles`                                    |                   | Lines at these percentiles of the window, e.g. `[10, 50, 90]`, with the range between the outer ones shaded.                                                                               |
 | `show.in_header`                                 | `true` for `line` |                                                                                                                                                                                            |
 | `show.in_chart`                                  | `true`            | `false` keeps a series in the header only.                                                                                                                                                 |
 | `show.in_legend`                                 | `true`            |                                                                                                                                                                                            |
@@ -692,6 +695,25 @@ picker on the dashboard the card keeps to its `graph_span`.
 Hover one and every chart with a time axis in the same `group` shows the
 same moment, with its own tooltip; zoom one with `show.zoom` and the others
 follow. Cards of a group work best with the same `graph_span`.
+
+### Averages, trends and percentiles
+
+```yaml
+type: custom:echarts-card
+graph_span: 7d
+series:
+  - entity: sensor.outdoor_temperature
+    moving_average: 24h
+    trendline: true
+    percentiles: [10, 90]
+```
+
+The daily average smooths out day and night, the dashed trend says how fast
+the week warmed or cooled, and the shaded range is where the temperature
+was 80% of the time. Each value counts for as long as it held, so a sensor
+that reports more often when it changes does not tip the scales; columns
+count alike. All three hide with the series when you click it in the
+legend, and the tooltip adds the average at the cursor.
 
 ### Each day as a box
 

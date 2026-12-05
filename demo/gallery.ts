@@ -427,6 +427,26 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "overlays",
+    title: "Averages and trends",
+    description:
+      "A week outdoors with its daily moving average, the trend and the range of the middle 80%.",
+    wide: true,
+    config: {
+      title: "Outdoor, this week",
+      graph_span: "7d",
+      series: [
+        {
+          entity: "sensor.outdoor_temperature",
+          name: "Outdoor",
+          moving_average: "24h",
+          trendline: true,
+          percentiles: [10, 90],
+        },
+      ],
+    },
+  },
+  {
     id: "zoom",
     title: "Zoom and toolbox",
     description: "A week of power with a slider to zoom, and save as image.",

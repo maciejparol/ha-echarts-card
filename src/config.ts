@@ -159,6 +159,28 @@ const merge = (base: Partial<SeriesConfig>, own: SeriesConfig): SeriesConfig => 
       : (own.statistics ?? base.statistics),
 });
 
+const positiveDuration = (
+  value: string | undefined,
+  what: string,
+): number | undefined => {
+  if (value === undefined) return undefined;
+  const ms = parseDuration(value);
+  if (ms <= 0) throw new Error(`${what} must be positive`);
+  return ms;
+};
+
+const percentilesOf = (raw: unknown, entity: string): number[] => {
+  if (raw === undefined) return [];
+  const list: unknown[] = Array.isArray(raw) ? raw : [raw];
+  return list.map((item) => {
+    const value = finite(item, `percentiles of ${entity}`);
+    if (value === undefined || value < 0 || value > 100) {
+      throw new Error(`percentiles of ${entity} must be between 0 and 100`);
+    }
+    return value;
+  });
+};
+
 const compareOf = (raw: SeriesConfig["compare"], entity: string): Series["compare"] => {
   if (raw === undefined) return undefined;
   const { offset, name, color } = typeof raw === "object" ? raw : { offset: raw };
@@ -293,6 +315,11 @@ export const normalizeSeries = (
     stateColors: raw.state_colors ?? {},
     extendTo: raw.extend_to ?? "now",
     trendline: raw.trendline ?? chartType === "xy",
+    movingAverageMs: positiveDuration(
+      raw.moving_average,
+      `moving_average of ${entity}`,
+    ),
+    percentiles: percentilesOf(raw.percentiles, entity),
     show: {
       in_header: show.in_header ?? chartType === "line",
       in_chart: show.in_chart ?? true,

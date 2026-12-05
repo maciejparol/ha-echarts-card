@@ -112,6 +112,8 @@ export interface SeriesConfig extends ActionsConfig {
   state_colors?: Record<string, string>;
   extend_to?: ExtendTo;
   trendline?: boolean;
+  moving_average?: string;
+  percentiles?: number[];
   show?: SeriesShowConfig;
   echarts?: Record<string, unknown>;
 }
@@ -246,6 +248,8 @@ export interface Series {
   stateColors: Record<string, string>;
   extendTo: ExtendTo;
   trendline: boolean;
+  movingAverageMs?: number;
+  percentiles: number[];
   show: Required<SeriesShowConfig>;
   actions: Actions;
   echarts?: Record<string, unknown>;

@@ -4,6 +4,7 @@ import type { Computed } from "../data/series";
 import { alpha, fade, type Theme } from "../theme";
 import type { MarkLine, Point, Series, YAxisConfig } from "../types";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
+import { averageId, overlayItems } from "./overlays";
 import {
   baseOption,
   formatSeriesValue,
@@ -360,6 +361,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
   const pulses: Json[] = [];
   const visualMaps: Json[] = [];
   const byId = new Map<string, Series>();
+  const averages = new Map<string, Series>();
   let marker = config.show.nowMarker ?? span.end > now + 60_000;
 
   for (const series of shown) {
@@ -501,11 +503,12 @@ export const buildTimeseries = (context: BuildContext): Json => {
         lineStyle: {
           width: series.strokeWidth,
           color: thresholds ? undefined : color,
+          opacity: series.movingAverageMs === undefined ? 1 : 0.4,
           cap: "round",
           join: "round",
-          shadowBlur: glow ? 14 : 0,
+          shadowBlur: glow && series.movingAverageMs === undefined ? 14 : 0,
           shadowColor: alpha(color, 0.5),
-          shadowOffsetY: glow ? 6 : 0,
+          shadowOffsetY: glow && series.movingAverageMs === undefined ? 6 : 0,
         },
         itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
         areaStyle: area
@@ -594,6 +597,8 @@ export const buildTimeseries = (context: BuildContext): Json => {
       });
     }
     list.push(item);
+    if (series.movingAverageMs !== undefined) averages.set(averageId(series), series);
+    list.push(...overlayItems(context, series, computed, color, yAxisIndex));
   }
 
   const placeLine = (line: MarkLine, unit: string | undefined): LinePlace => {
@@ -647,6 +652,16 @@ export const buildTimeseries = (context: BuildContext): Json => {
       })
       .find((found) => found !== undefined);
     const rows = items.flatMap((param) => {
+      const averaged = param.seriesId ? averages.get(param.seriesId) : undefined;
+      if (averaged) {
+        return [
+          tooltipRow(
+            alpha(colors[averaged.index] ?? theme.primary, 0.6),
+            t("moving_average"),
+            formatSeriesValue(context, averaged.index, valueOf(param.value)),
+          ),
+        ];
+      }
       const series = param.seriesId ? byId.get(param.seriesId) : undefined;
       if (!series) return [];
       const index = series.index;

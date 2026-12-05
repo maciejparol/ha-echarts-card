@@ -81,3 +81,57 @@ export const durations = (
   });
   return result;
 };
+
+export const weightedQuantile = (
+  pairs: readonly (readonly [value: number, weight: number])[],
+  share: number,
+): number | null => {
+  const sorted = pairs.filter(([, weight]) => weight > 0).sort((a, b) => a[0] - b[0]);
+  const total = sorted.reduce((sum, [, weight]) => sum + weight, 0);
+  if (total === 0) return null;
+  const target = share * total;
+  let cumulative = 0;
+  for (const [value, weight] of sorted) {
+    cumulative += weight;
+    if (cumulative >= target) return value;
+  }
+  return sorted[sorted.length - 1]?.[0] ?? null;
+};
+
+export const movingAverage = (
+  points: readonly Point[],
+  windowMs: number,
+  weighted: boolean,
+): Point[] => {
+  const known = points.filter((point): point is [number, number] => point[1] !== null);
+  if (!weighted) {
+    const result: Point[] = [];
+    let from = 0;
+    let sum = 0;
+    known.forEach(([at, value], index) => {
+      sum += value;
+      while ((known[from]?.[0] ?? at) <= at - windowMs) {
+        sum -= known[from]?.[1] ?? 0;
+        from += 1;
+      }
+      result.push([at, sum / (index - from + 1)]);
+    });
+    return result;
+  }
+  const area: number[] = [0];
+  for (let index = 1; index < known.length; index += 1) {
+    const [at, value] = known[index - 1] ?? [0, 0];
+    area.push((area[index - 1] ?? 0) + value * ((known[index]?.[0] ?? at) - at));
+  }
+  const areaAt = (time: number): number => {
+    const index = Math.max(0, indexAt(known, time));
+    const [at, value] = known[index] ?? [time, 0];
+    return (area[index] ?? 0) + value * (time - at);
+  };
+  const first = known[0]?.[0] ?? 0;
+  return known.map(([at, value], index): Point => {
+    const from = Math.max(first, at - windowMs);
+    if (at <= from) return [at, value];
+    return [at, ((area[index] ?? 0) - areaAt(from)) / (at - from)];
+  });
+};

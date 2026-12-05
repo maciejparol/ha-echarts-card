@@ -54,6 +54,8 @@ więc przesiadka zajmuje kilka minut.
   wykres, a pozostałe pokażą tę samą chwilę.
 - **Porównanie** z wczoraj albo z zeszłym tygodniem jedną linijką
   (`compare: 1d`), ze zmianą w dymku: ▲ 120 W · 15%.
+- **Średnia krocząca**, **linia trendu** i **percentyle** na każdej serii:
+  `moving_average: 24h`, `trendline: true`, `percentiles: [10, 90]`.
 - **Akcje** jak w kartach Home Assistant: `tap_action`, `hold_action`,
   `double_tap_action` na wartościach w nagłówku i na seriach w wykresie
   (np. przejście do panelu Energia albo przełączenie encji).
