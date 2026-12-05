@@ -1,9 +1,8 @@
 name: Pull request labels
 
 on:
-  # Needed to label pull requests from forks. Safe here: the job only reads
-  # the base branch's configuration and never checks out the pull request.
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
+  # Not pull_request_target, which GitHub restricts on public repositories.
+  pull_request:
     types: [opened, reopened, synchronize, edited]
 
 permissions: {}
@@ -11,6 +10,11 @@ permissions: {}
 jobs:
   label:
     name: Label by changed files and branch
+    # Pull requests from forks and Dependabot get a read-only token, so they are
+    # labeled by hand (Dependabot labels its own).
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
