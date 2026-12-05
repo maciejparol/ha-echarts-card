@@ -273,7 +273,7 @@ export const buildCalendar = (context: BuildContext): Json => {
   };
 };
 
-const ACTIVE = new Set([
+export const ACTIVE = new Set([
   "on",
   "open",
   "opening",

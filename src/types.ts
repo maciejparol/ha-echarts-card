@@ -113,6 +113,25 @@ export interface SeriesConfig {
   echarts?: Record<string, unknown>;
 }
 
+export interface MarkAreaConfig {
+  entity: string;
+  attribute?: string;
+  name?: string;
+  color?: string;
+  state?: string | string[];
+  above?: number;
+  below?: number;
+}
+
+export interface MarkLineConfig {
+  entity?: string;
+  attribute?: string;
+  value?: number;
+  name?: string;
+  color?: string;
+  yaxis_id?: string;
+}
+
 export interface YAxisConfig {
   id?: string;
   name?: string;
@@ -138,6 +157,8 @@ export interface CardConfig {
   series?: SeriesConfig[];
   all_series_config?: Partial<SeriesConfig>;
   yaxis?: YAxisConfig[];
+  mark_areas?: MarkAreaConfig[];
+  mark_lines?: MarkLineConfig[];
   header?: {
     show?: boolean;
     title?: string;
@@ -220,6 +241,17 @@ export interface Series {
   trendline: boolean;
   show: Required<SeriesShowConfig>;
   echarts?: Record<string, unknown>;
+  role?: "mark_area";
+  marks?: { states?: string[]; above?: number; below?: number };
+}
+
+export interface MarkLine {
+  entity?: string;
+  attribute?: string;
+  value?: number;
+  name?: string;
+  color?: string;
+  yaxisId?: string;
 }
 
 export interface Config {
@@ -234,6 +266,7 @@ export interface Config {
   colors?: string[];
   series: Series[];
   yaxis: YAxisConfig[];
+  markLines: MarkLine[];
   header: {
     show: boolean;
     title?: string;

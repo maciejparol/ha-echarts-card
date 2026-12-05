@@ -1,7 +1,8 @@
 // Time series: lines, areas, columns, scatters and min–max bands over time.
 import type { Box } from "../data/aggregate";
 import { alpha, fade, type Theme } from "../theme";
-import type { Point, Series, YAxisConfig } from "../types";
+import type { MarkLine, Point, Series, YAxisConfig } from "../types";
+import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
 import {
   baseOption,
   formatSeriesValue,
@@ -509,11 +510,30 @@ export const buildTimeseries = (context: BuildContext): Json => {
     list.push(item);
   }
 
+  const placeLine = (line: MarkLine, unit: string | undefined): LinePlace => {
+    const named = line.yaxisId
+      ? config.yaxis.findIndex((axis) => axis.id === line.yaxisId)
+      : -1;
+    const same =
+      unit === undefined
+        ? undefined
+        : shown.find((series) => context.units[series.index] === unit);
+    const axis = named >= 0 ? named : same ? (axes.axisOf.get(same.index) ?? 0) : 0;
+    const onAxis = shown.find(
+      (series) => (axes.axisOf.get(series.index) ?? 0) === axis,
+    );
+    return {
+      axis,
+      unit: unit ?? (onAxis ? context.units[onAxis.index] : undefined),
+    };
+  };
+  list.push(...areaItems(context), ...lineItems(context, placeLine));
+
   const legendNames = [
     ...new Set(
-      shown
-        .filter((series) => series.show.in_legend)
-        .map((series) => names[series.index] ?? series.entity),
+      [...shown.filter((series) => series.show.in_legend), ...markAreas(context)].map(
+        (series) => names[series.index] ?? series.entity,
+      ),
     ),
   ];
   const showLegend = config.show.legend ?? legendNames.length > 1;
@@ -586,7 +606,8 @@ export const buildTimeseries = (context: BuildContext): Json => {
       : at === undefined
         ? ""
         : fmt.dateTime(at);
-    return (title ? tooltipTitle(title) : "") + rows.join("");
+    const areas = at === undefined ? [] : areaRows(context, at);
+    return (title ? tooltipTitle(title) : "") + rows.join("") + areas.join("");
   };
 
   return {

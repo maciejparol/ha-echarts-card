@@ -45,32 +45,33 @@ takes minutes.
 apexcharts-card made rich charts possible on Home Assistant dashboards.
 ECharts Card keeps its configuration and adds what ECharts does best:
 
-|                                                                      | apexcharts-card | ECharts Card |
-| -------------------------------------------------------------------- | :-------------: | :----------: |
-| Lines, areas, columns, scatters                                      |       ✅        |      ✅      |
-| History, statistics, `group_by`, `transform`, `data_generator`       |       ✅        |      ✅      |
-| Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax     |       ✅        |      ✅      |
-| Lines that change color at thresholds                                |  experimental   |      ✅      |
-| Min–max **bands** from statistics                                    |       ❌        |      ✅      |
-| **Box plots** of each day: quartiles, median and extremes            |       ❌        |      ✅      |
-| **Gauges** with gradient arcs and **activity rings**                 |   radial bars   |      ✅      |
-| **Donut**, pie and **rose** charts with the total in the middle      |       ✅        |      ✅      |
-| **Hour-by-day heatmaps** and **calendars**                           |       ❌        |      ✅      |
-| **State timelines** (who was home, lights, HVAC modes)               |       ❌        |      ✅      |
-| **Sankey** energy flows and **radar** charts                         |       ❌        |      ✅      |
-| **Correlations**: one sensor against another, with a trend line      |       ❌        |      ✅      |
-| **Histograms** and **time in range** (CO₂ good, fair, poor)          |       ❌        |      ✅      |
-| **Wind roses**                                                       |       ❌        |      ✅      |
-| **Treemaps** and **sunbursts**: house → floor → room                 |       ❌        |      ✅      |
-| Hourly **prices and forecasts** from attributes (Nord Pool, Solcast) | data_generator  |      ✅      |
-| A pulse on the latest value, glow, gradients                         |       ❌        |      ✅      |
-| One axis per unit without configuration                              |       ❌        |      ✅      |
-| Pinch and Ctrl+scroll zoom, slider, save as image                    |      brush      |      ✅      |
-| A **cursor and zoom shared** by the cards of a group                 |       ❌        |      ✅      |
-| Follows the Home Assistant theme, light and dark, live               |     partly      |      ✅      |
-| Numbers, dates and the time zone as set in your profile              |     partly      |      ✅      |
-| Visual editor for the basics                                         |       ❌        |      ✅      |
-| Canvas or SVG rendering                                              |       SVG       |     both     |
+|                                                                                   | apexcharts-card | ECharts Card |
+| --------------------------------------------------------------------------------- | :-------------: | :----------: |
+| Lines, areas, columns, scatters                                                   |       ✅        |      ✅      |
+| History, statistics, `group_by`, `transform`, `data_generator`                    |       ✅        |      ✅      |
+| Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax                  |       ✅        |      ✅      |
+| Lines that change color at thresholds                                             |  experimental   |      ✅      |
+| Min–max **bands** from statistics                                                 |       ❌        |      ✅      |
+| **Box plots** of each day: quartiles, median and extremes                         |       ❌        |      ✅      |
+| **Gauges** with gradient arcs and **activity rings**                              |   radial bars   |      ✅      |
+| **Donut**, pie and **rose** charts with the total in the middle                   |       ✅        |      ✅      |
+| **Hour-by-day heatmaps** and **calendars**                                        |       ❌        |      ✅      |
+| **State timelines** (who was home, lights, HVAC modes)                            |       ❌        |      ✅      |
+| **Sankey** energy flows and **radar** charts                                      |       ❌        |      ✅      |
+| **Correlations**: one sensor against another, with a trend line                   |       ❌        |      ✅      |
+| **Histograms** and **time in range** (CO₂ good, fair, poor)                       |       ❌        |      ✅      |
+| **Wind roses**                                                                    |       ❌        |      ✅      |
+| **Treemaps** and **sunbursts**: house → floor → room                              |       ❌        |      ✅      |
+| Hourly **prices and forecasts** from attributes (Nord Pool, Solcast)              | data_generator  |      ✅      |
+| **Shaded periods** from another entity (heating, cheap hours) and reference lines |  static lines   |      ✅      |
+| A pulse on the latest value, glow, gradients                                      |       ❌        |      ✅      |
+| One axis per unit without configuration                                           |       ❌        |      ✅      |
+| Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
+| A **cursor and zoom shared** by the cards of a group                              |       ❌        |      ✅      |
+| Follows the Home Assistant theme, light and dark, live                            |     partly      |      ✅      |
+| Numbers, dates and the time zone as set in your profile                           |     partly      |      ✅      |
+| Visual editor for the basics                                                      |       ❌        |      ✅      |
+| Canvas or SVG rendering                                                           |       SVG       |     both     |
 
 ## Gallery
 
@@ -344,6 +345,8 @@ theme variable such as `var(--red-color)`.
 | `series`                 | **required**      | The [series](#series).                                                                                                             |
 | `all_series_config`      |                   | Options applied to every series, unless the series sets its own.                                                                   |
 | `yaxis`                  | one per unit      | The [y-axes](#y-axes).                                                                                                             |
+| `mark_areas`             |                   | Periods to shade in, from another entity. See [marks](#marked-periods-and-reference-lines).                                        |
+| `mark_lines`             |                   | Horizontal lines at a value or at an entity's state. See [marks](#marked-periods-and-reference-lines).                             |
 | `header.show`            | auto              | Shown when there is a title or states to show.                                                                                     |
 | `header.title`           | `title`           |                                                                                                                                    |
 | `header.show_states`     | `true` for `line` | Each series' value in the header.                                                                                                  |
@@ -436,6 +439,50 @@ series:
 | `log`          | A logarithmic scale.                                                                                   |
 | `name`, `unit` | The axis title.                                                                                        |
 | `show`         | `false` hides the axis.                                                                                |
+
+### Marked periods and reference lines
+
+On charts over time, shade in when something else was going on, and draw
+the levels that matter:
+
+```yaml
+mark_areas:
+  - entity: climate.heat_pump
+    attribute: hvac_action
+    state: heating
+    name: Heating
+    color: "#EF4444"
+  - entity: sensor.electricity_price
+    below: 0.4
+    name: Cheap
+    color: "#10B981"
+mark_lines:
+  - entity: climate.living_room
+    attribute: temperature
+    name: Target
+  - value: 25
+    name: Too warm
+    color: "#EF4444"
+series:
+  - entity: sensor.living_room_temperature
+```
+
+Each area is in the legend, where a click hides it, and the tooltip says
+which areas the cursor is in. Lines follow their entity live and sit on the
+axis of their unit.
+
+| Option                         | Description                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| `mark_areas[].entity`          | The entity whose history marks the periods.                                       |
+| `mark_areas[].attribute`       | Its attribute instead of its state.                                               |
+| `mark_areas[].state`           | One state or a list. Without it, active states count: `on`, `home`, `heating`, …. |
+| `mark_areas[].above`, `.below` | Numeric states past these instead.                                                |
+| `mark_areas[].name`, `.color`  |                                                                                   |
+| `mark_lines[].value`           | A fixed value.                                                                    |
+| `mark_lines[].entity`          | Or an entity's state, as it is now.                                               |
+| `mark_lines[].attribute`       | Its attribute instead, e.g. a thermostat's `temperature`.                         |
+| `mark_lines[].name`, `.color`  | The label, which ends with the value.                                             |
+| `mark_lines[].yaxis_id`        | The axis; by default the one of the entity's unit, or the first.                  |
 
 ### echarts_options
 

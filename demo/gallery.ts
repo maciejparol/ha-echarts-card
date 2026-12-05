@@ -53,6 +53,27 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "marks",
+    title: "Marked periods",
+    description:
+      "The room's temperature with the hours the heat pump was heating shaded in, and the target as a line.",
+    wide: true,
+    config: {
+      title: "Living room heating",
+      graph_span: "24h",
+      mark_areas: [
+        {
+          entity: "climate.heat_pump",
+          state: "heating",
+          name: "Heating",
+          color: "#EF4444",
+        },
+      ],
+      mark_lines: [{ value: 21.5, name: "Target", color: "#F59E0B" }],
+      series: [{ entity: "sensor.living_room_temperature", name: "Temperature" }],
+    },
+  },
+  {
     id: "band",
     title: "Min–max band",
     description:

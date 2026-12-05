@@ -65,7 +65,7 @@ export const statisticsFor = (
     chartType === "heatmap" || chartType === "calendar" || chartType === "xy";
   const wanted: Partial<Statistics> | undefined =
     series.statistics ?? (auto && !series.attribute ? {} : undefined);
-  if (!wanted || series.generator) return undefined;
+  if (!wanted || series.generator || series.role) return undefined;
   const stateClass = hass.states[series.entity]?.attributes.state_class;
   const total = stateClass === "total" || stateClass === "total_increasing";
   return {
@@ -375,7 +375,7 @@ export const computeSeries = (
       state.t,
       finalValue(series, rawValue(series, state.s, state.a), hass, entity),
     ]);
-    if (TEXT.has(chartType)) {
+    if (TEXT.has(chartType) || series.role === "mark_area") {
       states = source.states.map((state) => {
         const raw = rawValue(series, state.s, state.a);
         const shown = series.transform ? series.transform(raw, hass, entity) : raw;

@@ -295,6 +295,50 @@ export const normalizeConfig = (input: unknown): Config => {
     normalizeSeries(merge(base, item), index, chartType, defaultType, effects.pulse),
   );
 
+  if (raw.mark_areas !== undefined && !Array.isArray(raw.mark_areas)) {
+    throw new Error("mark_areas must be a list");
+  }
+  const areas = (raw.mark_areas ?? []).map((area, position): Series => {
+    const state = area.state === undefined ? undefined : [area.state].flat().map(show);
+    return {
+      ...normalizeSeries(
+        {
+          entity: area.entity,
+          name: area.name,
+          attribute: area.attribute,
+          color: area.color,
+          show: { in_chart: false, in_header: false, in_legend: false, pulse: false },
+        },
+        series.length + position,
+        chartType,
+        "line",
+        false,
+      ),
+      role: "mark_area",
+      marks: {
+        states: state,
+        above: finite(area.above, `above of ${area.entity}`),
+        below: finite(area.below, `below of ${area.entity}`),
+      },
+    };
+  });
+  if (raw.mark_lines !== undefined && !Array.isArray(raw.mark_lines)) {
+    throw new Error("mark_lines must be a list");
+  }
+  const markLines = (raw.mark_lines ?? []).map((line) => {
+    if (line.entity === undefined && line.value === undefined) {
+      throw new Error("Each of mark_lines needs an entity or a value");
+    }
+    return {
+      entity: line.entity,
+      attribute: line.attribute,
+      value: finite(line.value, "value of mark_lines"),
+      name: line.name,
+      color: line.color,
+      yaxisId: line.yaxis_id,
+    };
+  });
+
   const graphSpanMs = parseDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
   if (graphSpanMs <= 0) throw new Error("graph_span must be positive");
   const span = raw.span ?? {};
@@ -327,8 +371,9 @@ export const normalizeConfig = (input: unknown): Config => {
     height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
     colors: raw.colors,
-    series,
+    series: [...series, ...areas],
     yaxis: raw.yaxis ?? [],
+    markLines,
     header: {
       show: header.show ?? (title !== undefined || showStates),
       title: header.title ?? title,

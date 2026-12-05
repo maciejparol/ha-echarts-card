@@ -52,6 +52,8 @@ więc przesiadka zajmuje kilka minut.
 - Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
 - **Wspólny kursor i zoom** kart z tym samym `group`: najedź na jeden
   wykres, a pozostałe pokażą tę samą chwilę.
+- **Zacieniowane okresy** z innej encji (grzanie, tania energia) i **linie
+  odniesienia** z wartości albo stanu encji, np. temperatury zadanej.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
   czasowa jak w Twoim profilu; interfejs po polsku.
 - Edytor wizualny dla podstawowych opcji.
@@ -157,6 +159,23 @@ series:
   - entity: climate.pompa_ciepla
     attribute: hvac_action
     state_colors: { heating: "#EF4444" }
+```
+
+```yaml
+# Kiedy grzała pompa ciepła i jaka była temperatura zadana
+type: custom:echarts-card
+mark_areas:
+  - entity: climate.pompa_ciepla
+    attribute: hvac_action
+    state: heating
+    name: Grzanie
+    color: "#EF4444"
+mark_lines:
+  - entity: climate.salon
+    attribute: temperature
+    name: Zadana
+series:
+  - entity: sensor.temperatura_salon
 ```
 
 ```yaml

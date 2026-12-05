@@ -65,6 +65,7 @@ const dataKey = (raw: LovelaceCardConfig): string =>
     raw.span,
     raw.series,
     raw.all_series_config,
+    raw.mark_areas,
   ]);
 
 export class EChartsCard extends LitElement {
@@ -91,6 +92,7 @@ export class EChartsCard extends LitElement {
   private generation = 0;
   private generatorRun = 0;
   private seen = new Map<number, string>();
+  private linesSeen = "";
   private span: Span | undefined;
   private context: BuildContext | undefined;
   private option: Option | undefined;
@@ -249,9 +251,7 @@ export class EChartsCard extends LitElement {
     return (
       old.themes !== hass.themes ||
       old.locale !== hass.locale ||
-      this.config.series.some(
-        (series) => old.states[series.entity] !== hass.states[series.entity],
-      )
+      this.watched().some((entity) => old.states[entity] !== hass.states[entity])
     );
   }
 
@@ -387,16 +387,27 @@ export class EChartsCard extends LitElement {
 
   private isEmpty(): boolean {
     const chartType = this.config?.chartType ?? "line";
+    const computed = this.computed.filter(
+      (_, index) => !this.config?.series[index]?.role,
+    );
     if (SINGLE_VALUE.has(chartType))
-      return this.computed.every((data) => data.value === null);
-    if (chartType === "timeline")
-      return this.computed.every((data) => !data.states?.length);
+      return computed.every((data) => data.value === null);
+    if (chartType === "timeline") return computed.every((data) => !data.states?.length);
     if (chartType === "xy")
       return (
-        !this.computed[0]?.points.length ||
-        this.computed.slice(1).every((data) => data.points.length === 0)
+        !computed[0]?.points.length ||
+        computed.slice(1).every((data) => data.points.length === 0)
       );
-    return this.computed.every((data) => data.points.length === 0);
+    return computed.every((data) => data.points.length === 0);
+  }
+
+  private watched(): string[] {
+    const config = this.config;
+    if (!config) return [];
+    return [
+      ...config.series.map((series) => series.entity),
+      ...config.markLines.flatMap((line) => (line.entity ? [line.entity] : [])),
+    ];
   }
 
   private onTick(): void {
@@ -475,6 +486,13 @@ export class EChartsCard extends LitElement {
         });
         dropBefore(source.states, start);
       }
+    }
+    const lines = config.markLines
+      .map((line) => (line.entity ? hass.states[line.entity]?.last_updated : ""))
+      .join("|");
+    if (lines !== this.linesSeen) {
+      this.linesSeen = lines;
+      changed = true;
     }
     if (regenerate && Date.now() - this.generatorRun > GENERATOR_THROTTLE_MS) {
       void this.refresh();
