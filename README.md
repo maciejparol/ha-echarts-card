@@ -52,6 +52,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax |       ✅        |      ✅      |
 | Lines that change color at thresholds                            |  experimental   |      ✅      |
 | Min–max **bands** from statistics                                |       ❌        |      ✅      |
+| **Box plots** of each day: quartiles, median and extremes        |       ❌        |      ✅      |
 | **Gauges** with gradient arcs and **activity rings**             |   radial bars   |      ✅      |
 | **Donut**, pie and **rose** charts with the total in the middle  |       ✅        |      ✅      |
 | **Hour-by-day heatmaps** and **calendars**                       |       ❌        |      ✅      |
@@ -145,20 +146,20 @@ as states change, and the window slides with the clock.
 
 Set `chart_type`. Every type takes the same `series` list.
 
-| `chart_type`           | Shows                                      | Each series gives           | Notes                                                      |
-| ---------------------- | ------------------------------------------ | --------------------------- | ---------------------------------------------------------- |
-| `line` (default)       | Values over time                           | Its history or statistics   | Series `type`: `line`, `area`, `column`, `scatter`, `band` |
-| `donut`, `pie`, `rose` | Shares of a whole                          | One value                   | The donut shows the total in the middle                    |
-| `gauge`                | One gauge, or rings for several            | One value                   | `min`, `max` and `color_threshold` per series              |
-| `radar`                | Values around a circle                     | One value                   | Shared scale, or `max` per series                          |
-| `heatmap`              | A value per hour of every day              | Hourly statistics           | Chosen automatically; `graph_span` 7d by default           |
-| `calendar`             | A value per day, like a contribution graph | Daily statistics            | `graph_span` 365d by default                               |
-| `timeline`             | States as colored bars                     | Its history, as text        | For binary sensors, lights, climate, persons…              |
-| `sankey`               | Flows between nodes                        | One value: the flow into it | `source` names the node it flows from                      |
-| `xy`                   | One value against another                  | Hourly statistics           | The first series is the x-axis; a trend line for the rest  |
-| `histogram`            | How often each value occurred              | Its history                 | As a share of the time; `bin_size` sets the bars' width    |
-| `time_in_range`        | The time between thresholds                | Its history                 | A bar per series, split by its `color_threshold`           |
-| `wind_rose`            | Where the wind blew from, and how hard     | Its history                 | The first series is the direction, the second the speed    |
+| `chart_type`           | Shows                                      | Each series gives           | Notes                                                                 |
+| ---------------------- | ------------------------------------------ | --------------------------- | --------------------------------------------------------------------- |
+| `line` (default)       | Values over time                           | Its history or statistics   | Series `type`: `line`, `area`, `column`, `scatter`, `band`, `boxplot` |
+| `donut`, `pie`, `rose` | Shares of a whole                          | One value                   | The donut shows the total in the middle                               |
+| `gauge`                | One gauge, or rings for several            | One value                   | `min`, `max` and `color_threshold` per series                         |
+| `radar`                | Values around a circle                     | One value                   | Shared scale, or `max` per series                                     |
+| `heatmap`              | A value per hour of every day              | Hourly statistics           | Chosen automatically; `graph_span` 7d by default                      |
+| `calendar`             | A value per day, like a contribution graph | Daily statistics            | `graph_span` 365d by default                                          |
+| `timeline`             | States as colored bars                     | Its history, as text        | For binary sensors, lights, climate, persons…                         |
+| `sankey`               | Flows between nodes                        | One value: the flow into it | `source` names the node it flows from                                 |
+| `xy`                   | One value against another                  | Hourly statistics           | The first series is the x-axis; a trend line for the rest             |
+| `histogram`            | How often each value occurred              | Its history                 | As a share of the time; `bin_size` sets the bars' width               |
+| `time_in_range`        | The time between thresholds                | Its history                 | A bar per series, split by its `color_threshold`                      |
+| `wind_rose`            | Where the wind blew from, and how hard     | Its history                 | The first series is the direction, the second the speed               |
 
 "One value" is the current state, or an `aggregate` of the window such as
 `max` or `delta` (see below). Names from apexcharts-card work too:
@@ -344,7 +345,7 @@ theme variable such as `var(--red-color)`.
 | `entity`            | **required**      |                                                                                                                                                                                            |
 | `name`              | friendly name     |                                                                                                                                                                                            |
 | `attribute`         |                   | Show an attribute instead of the state.                                                                                                                                                    |
-| `type`              | `line`            | `line`, `area`, `column`, `scatter` or `band` (minimum to maximum, from statistics).                                                                                                       |
+| `type`              | `line`            | `line`, `area`, `column`, `scatter`, `band` (minimum to maximum, from statistics) or `boxplot` (a box per day, or per `group_by.duration`).                                                |
 | `curve`             | `smooth`          | `smooth`, `straight` or `stepline`.                                                                                                                                                        |
 | `color`             | palette           |                                                                                                                                                                                            |
 | `opacity`           |                   | Of areas, columns and bands.                                                                                                                                                               |
@@ -518,6 +519,23 @@ series:
     name: Mean
     statistics: { type: mean, period: day }
 ```
+
+### Each day as a box
+
+```yaml
+type: custom:echarts-card
+graph_span: 14d
+span: { end: day }
+series:
+  - entity: sensor.outdoor_temperature
+    type: boxplot
+```
+
+From the history, each box spans the middle half of the day's values, with
+the median across it and the extremes at the whiskers; `group_by.duration`
+sets another period, such as `6h`. With `statistics: true` the boxes come
+from long-term statistics instead, for as far back as they go: a bar from
+the minimum to the maximum, with the mean as a dot.
 
 ### A forecast with data_generator
 

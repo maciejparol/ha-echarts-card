@@ -18,7 +18,14 @@ export const CHART_TYPES = [
 ] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
-export const SERIES_TYPES = ["line", "area", "column", "scatter", "band"] as const;
+export const SERIES_TYPES = [
+  "line",
+  "area",
+  "column",
+  "scatter",
+  "band",
+  "boxplot",
+] as const;
 export type SeriesType = (typeof SERIES_TYPES)[number];
 
 export const CURVES = ["smooth", "straight", "stepline"] as const;

@@ -1,5 +1,6 @@
 // Time series: lines, areas, columns, scatters and min–max bands over time.
-import { alpha, fade } from "../theme";
+import type { Box } from "../data/aggregate";
+import { alpha, fade, type Theme } from "../theme";
 import type { Point, Series, YAxisConfig } from "../types";
 import {
   baseOption,
@@ -156,6 +157,104 @@ const bandHeights = (lower: readonly Point[], upper: readonly Point[]): Point[] 
     return [at, low === null || high === null ? null : high - low];
   });
 
+interface BoxRenderApi {
+  coord(value: number[]): number[];
+  size(value: number[]): number[];
+}
+
+const boxItem = (
+  common: Json,
+  boxes: Box[],
+  color: string,
+  theme: Theme,
+  glow: boolean,
+): Json => ({
+  ...common,
+  type: "custom",
+  clip: true,
+  data: boxes.map((box) => [(box.start + box.end) / 2, box.min, box.max]),
+  encode: { x: 0, y: [1, 2] },
+  renderItem: (params: { dataIndex: number }, api: BoxRenderApi) => {
+    const box = boxes[params.dataIndex];
+    if (!box) return null;
+    const center = (box.start + box.end) / 2;
+    const y = (value: number) => api.coord([center, value])[1] ?? 0;
+    const x = api.coord([center, box.min])[0] ?? 0;
+    const low = y(box.min);
+    const high = y(box.max);
+    const middle = y(box.median);
+    const width = Math.max(
+      4,
+      Math.min(28, (api.size([box.end - box.start, 0])[0] ?? 0) * 0.62),
+    );
+    const shadow = { shadowBlur: glow ? 10 : 0, shadowColor: alpha(color, 0.45) };
+    if (box.q1 === null || box.q3 === null) {
+      return {
+        type: "group",
+        children: [
+          {
+            type: "rect",
+            shape: {
+              x: x - width / 2,
+              y: high,
+              width,
+              height: Math.max(low - high, 2),
+              r: width / 2,
+            },
+            style: {
+              fill: alpha(color, 0.3),
+              stroke: alpha(color, 0.75),
+              lineWidth: 1,
+            },
+          },
+          {
+            type: "circle",
+            shape: { cx: x, cy: middle, r: Math.min(4, width / 2) },
+            style: { fill: color, stroke: theme.background, lineWidth: 1.5, ...shadow },
+          },
+        ],
+      };
+    }
+    const upper = y(box.q3);
+    const lower = y(box.q1);
+    const cap = width * 0.35;
+    const whisker = { stroke: color, lineWidth: 1.5 };
+    return {
+      type: "group",
+      children: [
+        { type: "line", shape: { x1: x, y1: high, x2: x, y2: upper }, style: whisker },
+        { type: "line", shape: { x1: x, y1: lower, x2: x, y2: low }, style: whisker },
+        {
+          type: "line",
+          shape: { x1: x - cap, y1: high, x2: x + cap, y2: high },
+          style: whisker,
+        },
+        {
+          type: "line",
+          shape: { x1: x - cap, y1: low, x2: x + cap, y2: low },
+          style: whisker,
+        },
+        {
+          type: "rect",
+          shape: {
+            x: x - width / 2,
+            y: upper,
+            width,
+            height: Math.max(lower - upper, 1),
+            r: 4,
+          },
+          style: { fill: alpha(color, 0.22), stroke: color, lineWidth: 1.5, ...shadow },
+        },
+        {
+          type: "line",
+          shape: { x1: x - width / 2, y1: middle, x2: x + width / 2, y2: middle },
+          style: { stroke: color, lineWidth: 2.5, lineCap: "round" },
+        },
+      ],
+    };
+  },
+});
+
 interface TooltipParam {
   seriesId?: string;
   value?: unknown;
@@ -243,6 +342,8 @@ export const buildTimeseries = (context: BuildContext): Json => {
           shadowColor: alpha(color, 0.5),
         },
       };
+    } else if (series.type === "boxplot") {
+      item = boxItem(common, computed.boxes ?? [], color, theme, glow);
     } else if (series.type === "band") {
       const stack = `band-${series.id}`;
       list.push({
@@ -335,7 +436,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
       }
     }
 
-    if (series.show.extremas && series.type !== "band") {
+    if (series.show.extremas && series.type !== "band" && series.type !== "boxplot") {
       item.markPoint = {
         symbol: "circle",
         symbolSize: 7,
@@ -402,12 +503,40 @@ export const buildTimeseries = (context: BuildContext): Json => {
   const tooltip = (params: TooltipParam | TooltipParam[]): string => {
     const items = Array.isArray(params) ? params : [params];
     const at = items[0]?.axisValue;
+    const period = items
+      .map((param) => {
+        const series = param.seriesId ? byId.get(param.seriesId) : undefined;
+        return series?.type === "boxplot"
+          ? data[series.index]?.boxes?.[param.dataIndex ?? -1]
+          : undefined;
+      })
+      .find((box) => box !== undefined);
     const rows = items.flatMap((param) => {
       const series = param.seriesId ? byId.get(param.seriesId) : undefined;
       if (!series) return [];
       const index = series.index;
       const color = colors[index] ?? theme.primary;
       const name = names[index] ?? series.entity;
+      if (series.type === "boxplot") {
+        const box = data[index]?.boxes?.[param.dataIndex ?? -1];
+        if (!box) return [];
+        const decimals = context.decimals[index];
+        const value = (number: number) => formatSeriesValue(context, index, number);
+        const range = (from: number, to: number) =>
+          `${fmt.number(from, decimals)} – ${value(to)}`;
+        const rows = [
+          tooltipRow(color, name, range(box.min, box.max)),
+          tooltipRow(
+            "transparent",
+            box.q1 === null ? t("mean") : t("median"),
+            value(box.median),
+          ),
+        ];
+        if (box.q1 !== null && box.q3 !== null) {
+          rows.push(tooltipRow("transparent", "Q1 – Q3", range(box.q1, box.q3)));
+        }
+        return rows;
+      }
       if (series.type === "band") {
         const computed = data[index];
         const position = param.dataIndex ?? -1;
@@ -425,7 +554,14 @@ export const buildTimeseries = (context: BuildContext): Json => {
         : color;
       return [tooltipRow(dot, name, formatSeriesValue(context, index, value))];
     });
-    return (at === undefined ? "" : tooltipTitle(fmt.dateTime(at))) + rows.join("");
+    const title = period
+      ? period.end - period.start >= DAY
+        ? `${fmt.weekday(period.start)} ${fmt.date(period.start)}`
+        : `${fmt.dateTime(period.start)}–${fmt.time(period.end)}`
+      : at === undefined
+        ? ""
+        : fmt.dateTime(at);
+    return (title ? tooltipTitle(title) : "") + rows.join("");
   };
 
   return {

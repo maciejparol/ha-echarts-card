@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { groupBy, reduce, valuesOf } from "../src/data/aggregate";
+import {
+  boxesOf,
+  groupBy,
+  periodOf,
+  quantile,
+  reduce,
+  valuesOf,
+} from "../src/data/aggregate";
 
 describe("reduce", () => {
   it.each([
@@ -103,5 +110,47 @@ describe("valuesOf", () => {
         [2, 3],
       ]),
     ).toEqual([1, 3]);
+  });
+});
+
+describe("boxes", () => {
+  it("interpolates quantiles", () => {
+    expect(quantile([1, 2, 3, 4], 0.5)).toBe(2.5);
+    expect(quantile([1, 2, 3, 4], 0.25)).toBe(1.75);
+    expect(quantile([7], 0.75)).toBe(7);
+  });
+
+  it("puts days and weeks on the calendar, and other periods from the anchor", () => {
+    const at = new Date(2026, 11, 3, 15).getTime();
+    const day = new Date(2026, 11, 3).getTime();
+    expect(periodOf(at, 86_400_000, 0)).toEqual({
+      start: day,
+      end: new Date(2026, 11, 4).getTime(),
+    });
+    expect(periodOf(at, 7 * 86_400_000, 0).start).toBe(
+      new Date(2026, 10, 30).getTime(),
+    );
+    expect(periodOf(at, 6 * 3_600_000, day)).toEqual({
+      start: day + 12 * 3_600_000,
+      end: day + 18 * 3_600_000,
+    });
+  });
+
+  it("summarizes the values of each period", () => {
+    expect(
+      boxesOf(
+        [
+          [0, 3],
+          [1, 1],
+          [2, null],
+          [10, 5],
+        ],
+        10,
+        0,
+      ),
+    ).toEqual([
+      { start: 0, end: 10, min: 1, q1: 1.5, median: 2, q3: 2.5, max: 3 },
+      { start: 10, end: 20, min: 5, q1: 5, median: 5, q3: 5, max: 5 },
+    ]);
   });
 });

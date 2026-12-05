@@ -130,6 +130,26 @@ describe("computeSeries", () => {
     expect(result.value).toBe(5);
   });
 
+  it("puts the values of each day into a box", () => {
+    const day = new Date(2026, 11, 4).getTime();
+    const result = computeSeries(
+      seriesOf({ entity: "sensor.a", type: "boxplot" }),
+      {
+        kind: "history",
+        states: [1, 2, 3, 4, 5].map((value) => ({
+          t: day + value * HOUR,
+          s: `${value}`,
+        })),
+      },
+      { ...context(), start: day, end: day + DAY },
+    );
+    expect(result.boxes).toEqual([
+      { start: day, end: day + DAY, min: 1, q1: 2, median: 3, q3: 4, max: 5 },
+    ]);
+    expect(result.points).toEqual([[day, 3]]);
+    expect(result.value).toBe(3);
+  });
+
   it("keeps the states of timelines as text", () => {
     const result = computeSeries(
       seriesOf({ entity: "light.a" }, "timeline"),
@@ -224,6 +244,37 @@ describe("loadSeries", () => {
       expect.objectContaining({ period: "day", types: ["max"] }),
     );
     expect(source).toEqual({ kind: "points", points: [[START, 9]] });
+  });
+
+  it("loads the minimum, mean and maximum for boxes", async () => {
+    const callWS = vi.fn(() =>
+      Promise.resolve({
+        "sensor.a": [{ start: START, end: START + DAY, min: 1, mean: 4, max: 9 }],
+      }),
+    );
+    const source = await loadSeries(
+      fakeHass([], callWS),
+      seriesOf({ entity: "sensor.a", type: "boxplot", statistics: true }),
+      span,
+      "line",
+    );
+    expect(callWS).toHaveBeenCalledWith(
+      expect.objectContaining({ period: "day", types: ["min", "mean", "max"] }),
+    );
+    expect(source).toEqual({
+      kind: "boxes",
+      boxes: [
+        {
+          start: START,
+          end: START + DAY,
+          min: 1,
+          q1: null,
+          median: 4,
+          q3: null,
+          max: 9,
+        },
+      ],
+    });
   });
 
   it("runs data generators", async () => {

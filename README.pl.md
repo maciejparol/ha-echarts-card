@@ -28,6 +28,7 @@ więc przesiadka zajmuje kilka minut.
 
 ## Co potrafi
 
+- **Boxploty** każdego dnia: kwartyle, mediana i skrajne wartości.
 - **Linie, obszary, słupki, punkty i pasma min–maks** z historii albo ze
   statystyk długoterminowych, z `group_by`, `transform`, `data_generator`,
   `offset` (np. porównanie z wczoraj) i progami kolorów.
@@ -98,20 +99,20 @@ rosną na żywo, a okno przesuwa się z zegarem.
 
 ## Rodzaje wykresów
 
-| `chart_type`           | Pokazuje                                | Każda seria daje                                                             |
-| ---------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
-| `line` (domyślny)      | Wartości w czasie                       | Historię lub statystyki; `type`: `line`, `area`, `column`, `scatter`, `band` |
-| `donut`, `pie`, `rose` | Udziały w całości                       | Jedną wartość                                                                |
-| `gauge`                | Wskaźnik albo pierścienie               | Jedną wartość; `min`, `max`, `color_threshold`                               |
-| `radar`                | Wartości dookoła koła                   | Jedną wartość                                                                |
-| `heatmap`              | Wartość dla każdej godziny każdego dnia | Statystyki godzinowe                                                         |
-| `calendar`             | Wartość dla każdego dnia                | Statystyki dzienne                                                           |
-| `timeline`             | Stany jako kolorowe paski               | Historię stanów                                                              |
-| `sankey`               | Przepływy między węzłami                | Jedną wartość; `source` to węzeł, z którego płynie                           |
-| `xy`                   | Jedną wartość względem drugiej          | Statystyki godzinowe; pierwsza seria to oś X, reszta dostaje linię trendu    |
-| `histogram`            | Jak często występowała każda wartość    | Historię; `bin_size` to szerokość słupka                                     |
-| `time_in_range`        | Czas między progami                     | Historię; pasek dzielony przez `color_threshold` (z `name`)                  |
-| `wind_rose`            | Skąd i jak mocno wiało                  | Historię; pierwsza seria to kierunek, druga prędkość                         |
+| `chart_type`           | Pokazuje                                | Każda seria daje                                                                        |
+| ---------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| `line` (domyślny)      | Wartości w czasie                       | Historię lub statystyki; `type`: `line`, `area`, `column`, `scatter`, `band`, `boxplot` |
+| `donut`, `pie`, `rose` | Udziały w całości                       | Jedną wartość                                                                           |
+| `gauge`                | Wskaźnik albo pierścienie               | Jedną wartość; `min`, `max`, `color_threshold`                                          |
+| `radar`                | Wartości dookoła koła                   | Jedną wartość                                                                           |
+| `heatmap`              | Wartość dla każdej godziny każdego dnia | Statystyki godzinowe                                                                    |
+| `calendar`             | Wartość dla każdego dnia                | Statystyki dzienne                                                                      |
+| `timeline`             | Stany jako kolorowe paski               | Historię stanów                                                                         |
+| `sankey`               | Przepływy między węzłami                | Jedną wartość; `source` to węzeł, z którego płynie                                      |
+| `xy`                   | Jedną wartość względem drugiej          | Statystyki godzinowe; pierwsza seria to oś X, reszta dostaje linię trendu               |
+| `histogram`            | Jak często występowała każda wartość    | Historię; `bin_size` to szerokość słupka                                                |
+| `time_in_range`        | Czas między progami                     | Historię; pasek dzielony przez `color_threshold` (z `name`)                             |
+| `wind_rose`            | Skąd i jak mocno wiało                  | Historię; pierwsza seria to kierunek, druga prędkość                                    |
 
 „Jedna wartość” to bieżący stan albo `aggregate` z okna, np. `max` lub
 `delta`.

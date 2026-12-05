@@ -2,20 +2,26 @@
 import type { HassEntity, HomeAssistant } from "../ha";
 import type { Span } from "../span";
 import type { ChartType, Point, Series, Statistics } from "../types";
-import { groupBy, reduce, valuesOf } from "./aggregate";
+import { boxesOf, groupBy, reduce, valuesOf, type Box } from "./aggregate";
+import { startOf } from "../span";
 import {
   fetchHistory,
   fetchStatistics,
   statisticPoints,
+  statisticTime,
   toNumber,
   type RawState,
+  type StatisticRow,
 } from "./history";
+
+const DAY = 86_400_000;
 
 /** What was loaded for a series. */
 export type Source =
   | { kind: "history"; states: RawState[] }
   | { kind: "points"; points: Point[] }
   | { kind: "band"; lower: Point[]; upper: Point[] }
+  | { kind: "boxes"; boxes: Box[] }
   /** Only the current state is shown, which needs no history. */
   | { kind: "state" };
 
@@ -24,6 +30,7 @@ export interface Computed {
   points: Point[];
   /** The upper edge of a band; `points` is the lower one. */
   upper?: Point[];
+  boxes?: Box[];
   /** The states as text, for state timelines. */
   states?: RawState[];
   /** The single value: the aggregate when configured, otherwise the latest. */
@@ -58,7 +65,9 @@ export const statisticsFor = (
   const total = stateClass === "total" || stateClass === "total_increasing";
   return {
     type: wanted.type ?? (total ? "change" : "mean"),
-    period: wanted.period ?? (chartType === "calendar" ? "day" : "hour"),
+    period:
+      wanted.period ??
+      (chartType === "calendar" || series.type === "boxplot" ? "day" : "hour"),
     align: wanted.align ?? "start",
   };
 };
@@ -134,6 +143,17 @@ export const loadSeries = async (
         lower: shiftPoints(statisticPoints(rows, "min", statistics.align), shift),
         upper: shiftPoints(statisticPoints(rows, "max", statistics.align), shift),
       };
+    }
+    if (series.type === "boxplot") {
+      const rows = await fetchStatistics(
+        hass,
+        series.entity,
+        from,
+        to,
+        statistics.period,
+        ["min", "mean", "max"],
+      );
+      return { kind: "boxes", boxes: statisticBoxes(rows, shift) };
     }
     const rows = await fetchStatistics(
       hass,
@@ -257,6 +277,11 @@ export const computeSeries = (
     return { points: lower, upper, value: mid, first: firstValue(upper) };
   }
 
+  if (source.kind === "boxes") {
+    const boxes = source.boxes.filter((box) => box.end > start && box.start < end);
+    return boxSeries(series, boxes);
+  }
+
   let points: Point[];
   let states: RawState[] | undefined;
   if (source.kind === "history") {
@@ -276,6 +301,14 @@ export const computeSeries = (
       if (value === null || (!series.transform && !series.invert)) return [at, value];
       return [at, finalValue(series, value, hass, entity)];
     });
+  }
+
+  if (series.type === "boxplot") {
+    const anchor = startOf(start, "day");
+    return boxSeries(
+      series,
+      boxesOf(clip(points, start, end), series.groupBy?.durationMs ?? DAY, anchor),
+    );
   }
 
   if (series.groupBy) {
@@ -302,6 +335,31 @@ export const computeSeries = (
     : lastValue(points);
   return { points, states, value, first: firstValue(points) };
 };
+
+const boxSeries = (series: Series, boxes: Box[]): Computed => {
+  const points = boxes.map((box): Point => [box.start, box.median]);
+  const value = series.aggregate
+    ? reduce(valuesOf(points), series.aggregate)
+    : lastValue(points);
+  return { points, boxes, value, first: firstValue(points) };
+};
+
+const statisticBoxes = (rows: readonly StatisticRow[], shift: number): Box[] =>
+  rows.flatMap((row): Box[] => {
+    const { min, mean, max } = row;
+    if (typeof min !== "number" || typeof max !== "number") return [];
+    return [
+      {
+        start: statisticTime(row, "start") + shift,
+        end: statisticTime(row, "end") + shift,
+        min,
+        q1: null,
+        median: typeof mean === "number" ? mean : (min + max) / 2,
+        q3: null,
+        max,
+      },
+    ];
+  });
 
 /** When a series' data were recorded, to tell which state is newer. */
 export const stateTime = (entity: HassEntity): number =>

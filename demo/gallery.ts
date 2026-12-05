@@ -323,6 +323,21 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "boxplot",
+    title: "Daily boxes",
+    description:
+      "Each day's outdoor temperature: the middle half in the box, the median across it, the extremes at the whiskers.",
+    wide: true,
+    config: {
+      title: "Outdoor temperature by day",
+      graph_span: "14d",
+      span: { end: "day" },
+      series: [
+        { entity: "sensor.outdoor_temperature", name: "Outdoor", type: "boxplot" },
+      ],
+    },
+  },
+  {
     id: "wind",
     title: "Wind rose",
     description: "Where the wind blew from over a week, and how hard.",

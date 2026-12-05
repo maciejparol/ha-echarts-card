@@ -84,6 +84,32 @@ describe("time series", () => {
     expect(seriesOf(option)[1]?.data).toEqual([[START, 3]]);
   });
 
+  it("draws boxes and describes them", () => {
+    const box = {
+      start: START,
+      end: START + DAY,
+      min: 1,
+      q1: 2,
+      median: 3,
+      q3: 4,
+      max: 5,
+    };
+    const option = buildOption(
+      buildContext({ series: [{ entity: "sensor.a", type: "boxplot", unit: "°C" }] }, [
+        computed([[START, 3]], { boxes: [box] }),
+      ]),
+    );
+    const [item] = seriesOf(option);
+    expect(item).toMatchObject({ type: "custom", data: [[START + DAY / 2, 1, 5]] });
+    const tooltip = (option.tooltip as Json).formatter as (params: Json[]) => string;
+    const text = tooltip([
+      { seriesId: "s0", dataIndex: 0, axisValue: START + DAY / 2 },
+    ]);
+    expect(text).toContain("1 – 5 °C");
+    expect(text).toContain("Median");
+    expect(text).toContain("2 – 4 °C");
+  });
+
   it("colors by thresholds", () => {
     const option = buildOption(
       buildContext(

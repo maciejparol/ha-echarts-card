@@ -1,4 +1,5 @@
 // Reducing values: group_by buckets and the single values of gauges and donuts.
+import { addUnits, startOf } from "../span";
 import type { Fill, Func, Point } from "../types";
 
 const MAX_BUCKETS = 50_000;
@@ -90,3 +91,66 @@ export const groupBy = (points: readonly Point[], options: GroupOptions): Point[
 /** The values of points, without gaps. */
 export const valuesOf = (points: readonly Point[]): number[] =>
   points.flatMap(([, value]) => (value === null ? [] : [value]));
+
+const DAY = 86_400_000;
+const WEEK = 7 * DAY;
+
+export interface Box {
+  start: number;
+  end: number;
+  min: number;
+  q1: number | null;
+  median: number;
+  q3: number | null;
+  max: number;
+}
+
+export const quantile = (sorted: readonly number[], share: number): number => {
+  const position = (sorted.length - 1) * share;
+  const below = sorted[Math.floor(position)] ?? 0;
+  const above = sorted[Math.ceil(position)] ?? below;
+  return below + (above - below) * (position - Math.floor(position));
+};
+
+export const periodOf = (
+  at: number,
+  durationMs: number,
+  anchor: number,
+): { start: number; end: number } => {
+  if (durationMs === DAY || durationMs === WEEK) {
+    const unit = durationMs === DAY ? "day" : "week";
+    const start = startOf(at, unit);
+    return { start, end: addUnits(start, unit, 1) };
+  }
+  const start = anchor + Math.floor((at - anchor) / durationMs) * durationMs;
+  return { start, end: start + durationMs };
+};
+
+export const boxesOf = (
+  points: readonly Point[],
+  durationMs: number,
+  anchor: number,
+): Box[] => {
+  const groups = new Map<number, { end: number; values: number[] }>();
+  for (const [at, value] of points) {
+    if (value === null) continue;
+    const period = periodOf(at, durationMs, anchor);
+    const group = groups.get(period.start);
+    if (group) group.values.push(value);
+    else groups.set(period.start, { end: period.end, values: [value] });
+  }
+  return [...groups]
+    .sort(([a], [b]) => a - b)
+    .map(([start, { end, values }]): Box => {
+      const sorted = values.sort((a, b) => a - b);
+      return {
+        start,
+        end,
+        min: sorted[0] ?? 0,
+        q1: quantile(sorted, 0.25),
+        median: quantile(sorted, 0.5),
+        q3: quantile(sorted, 0.75),
+        max: sorted[sorted.length - 1] ?? 0,
+      };
+    });
+};
