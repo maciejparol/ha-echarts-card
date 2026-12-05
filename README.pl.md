@@ -50,6 +50,8 @@ więc przesiadka zajmuje kilka minut.
 - Pulsujący ostatni punkt, poświata, gradienty, płynne animacje.
 - Osobna oś dla każdej jednostki, bez konfiguracji.
 - Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
+- **Wspólny kursor i zoom** kart z tym samym `group`: najedź na jeden
+  wykres, a pozostałe pokażą tę samą chwilę.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
   czasowa jak w Twoim profilu; interfejs po polsku.
 - Edytor wizualny dla podstawowych opcji.

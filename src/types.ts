@@ -159,6 +159,7 @@ export interface CardConfig {
     animation?: boolean;
   };
   hours_12?: boolean;
+  group?: string;
   bin_size?: number;
   echarts_options?: Record<string, unknown>;
 }
@@ -249,6 +250,7 @@ export interface Config {
   };
   effects: { glow: boolean; gradient: boolean; pulse: boolean; animation: boolean };
   hours12?: boolean;
+  group?: string;
   binSize?: number;
   echartsOptions?: Record<string, unknown>;
 }

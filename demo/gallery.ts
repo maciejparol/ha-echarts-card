@@ -17,6 +17,7 @@ export const EXAMPLES: Example[] = [
     config: {
       title: "House power",
       graph_span: "24h",
+      group: "home",
       series: [
         {
           entity: "sensor.power",
@@ -208,6 +209,7 @@ export const EXAMPLES: Example[] = [
       title: "Today at home",
       chart_type: "timeline",
       graph_span: "24h",
+      group: "home",
       series: [
         { entity: "binary_sensor.anna_home", state_colors: { on: "#3B82F6" } },
         { entity: "binary_sensor.tom_home", state_colors: { on: "#EC4899" } },

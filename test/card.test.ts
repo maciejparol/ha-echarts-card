@@ -9,6 +9,7 @@ const chart = vi.hoisted(() => ({
   resize: vi.fn(),
   dispose: vi.fn(),
   on: vi.fn(),
+  setGroup: vi.fn(),
 }));
 
 vi.mock("../src/echarts", () => ({ createChart: () => chart }));
@@ -147,6 +148,19 @@ describe("echarts-card", () => {
     );
     const state = card.shadowRoot?.querySelector<HTMLElement>(".state");
     expect(state?.style.getPropertyValue("--state-color")).toBe("#ff0000");
+  });
+
+  it("joins the group of charts that share a cursor and zoom", async () => {
+    const card = await mount(
+      { group: "climate", series: [{ entity: "sensor.temperature" }] },
+      fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+    );
+    expect(chart.setGroup).toHaveBeenLastCalledWith("climate");
+    card.setConfig({
+      type: "custom:echarts-card",
+      series: [{ entity: "sensor.temperature" }],
+    });
+    expect(chart.setGroup).toHaveBeenLastCalledWith(undefined);
   });
 
   it("opens more info from the header", async () => {

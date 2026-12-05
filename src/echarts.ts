@@ -87,23 +87,123 @@ export interface Chart {
   ): void;
   resize(): void;
   dispose(): void;
+  setGroup(group: string | undefined): void;
   on(event: "click", handler: (params: ChartClick) => void): void;
 }
+
+type Instance = ReturnType<typeof init>;
+
+interface Member {
+  chart: Instance;
+  time: boolean;
+  zoom: boolean;
+}
+
+interface PointerEvent {
+  axesInfo?: { axisDim?: string; value?: number }[];
+}
+
+interface ZoomWindow {
+  startValue?: number;
+  endValue?: number;
+}
+
+const groups = new Map<string, Set<Member>>();
+let sharing = false;
+
+const share = (
+  group: string | undefined,
+  from: Member,
+  action: (other: Member) => void,
+): void => {
+  if (!group || sharing) return;
+  sharing = true;
+  try {
+    for (const other of groups.get(group) ?? []) {
+      if (other !== from) action(other);
+    }
+  } finally {
+    sharing = false;
+  }
+};
+
+const firstOf = (value: unknown): Record<string, unknown> | undefined => {
+  const first: unknown = Array.isArray(value) ? (value as unknown[])[0] : value;
+  return first && typeof first === "object"
+    ? (first as Record<string, unknown>)
+    : undefined;
+};
 
 export const createChart = (
   element: HTMLElement,
   renderer: "canvas" | "svg",
 ): Chart => {
   const chart = init(element, undefined, { renderer });
+  const member: Member = { chart, time: false, zoom: false };
+  let group: string | undefined;
+
+  chart.on("updateAxisPointer", (event: unknown) => {
+    if (!member.time) return;
+    const at = (event as PointerEvent).axesInfo?.find(
+      (info) => info.axisDim === "x",
+    )?.value;
+    share(group, member, (other) => {
+      if (!other.time) return;
+      if (at === undefined) {
+        other.chart.dispatchAction({ type: "updateAxisPointer", currTrigger: "leave" });
+        other.chart.dispatchAction({ type: "hideTip" });
+        return;
+      }
+      const x = other.chart.convertToPixel({ xAxisIndex: 0 }, at) as unknown;
+      if (typeof x !== "number" || !Number.isFinite(x)) return;
+      other.chart.dispatchAction({
+        type: "updateAxisPointer",
+        currTrigger: "mousemove",
+        x,
+        y: other.chart.getHeight() / 2,
+      });
+    });
+  });
+
+  chart.on("dataZoom", () => {
+    if (!member.zoom) return;
+    const zoom = firstOf(chart.getOption().dataZoom) as ZoomWindow | undefined;
+    if (zoom?.startValue === undefined || zoom.endValue === undefined) return;
+    share(group, member, (other) => {
+      if (!other.zoom) return;
+      other.chart.dispatchAction({
+        type: "dataZoom",
+        startValue: zoom.startValue,
+        endValue: zoom.endValue,
+      });
+    });
+  });
+
+  const leave = () => {
+    if (group) groups.get(group)?.delete(member);
+  };
+
   return {
     setOption: (option, settings) => {
+      member.time = firstOf(option.xAxis)?.type === "time";
+      member.zoom = Array.isArray(option.dataZoom) && option.dataZoom.length > 0;
       chart.setOption(option, settings);
     },
     resize: () => {
       chart.resize();
     },
     dispose: () => {
+      leave();
       chart.dispose();
+    },
+    setGroup: (next) => {
+      if (next === group) return;
+      leave();
+      group = next;
+      if (!next) return;
+      const members = groups.get(next) ?? new Set<Member>();
+      members.add(member);
+      groups.set(next, members);
     },
     on: (event, handler) => {
       chart.on(event, (params: unknown) => {

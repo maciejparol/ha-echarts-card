@@ -345,6 +345,7 @@ export const normalizeConfig = (input: unknown): Config => {
     },
     effects,
     hours12: raw.hours_12,
+    group: raw.group === undefined ? undefined : show(raw.group),
     binSize,
     echartsOptions: raw.echarts_options,
   };

@@ -385,7 +385,16 @@ export const buildTimeline = (context: BuildContext): Json => {
   return {
     ...baseOption(context),
     grid: { left: 6, right: 6, top: 4, bottom: 4 },
-    xAxis: timeAxis(context),
+    xAxis: {
+      ...timeAxis(context),
+      axisPointer: {
+        show: true,
+        type: "line",
+        triggerTooltip: false,
+        label: { show: false },
+        lineStyle: { color: alpha(theme.secondary, 0.6), type: [4, 4] },
+      },
+    },
     yAxis: {
       type: "category",
       data: shown.map((series) => names[series.index] ?? series.entity),

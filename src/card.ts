@@ -198,6 +198,7 @@ export class EChartsCard extends LitElement {
     this.config = config;
     this.fresh = true;
     if (renderer !== config.renderer) this.destroyChart();
+    this.chart?.setGroup(config.group);
     if (key === this.loadedKey) {
       // Only the looks changed, as while editing: keep the data.
       this.scheduleCompute();
@@ -567,6 +568,7 @@ export class EChartsCard extends LitElement {
     if (this.chart && this.chartHost === host) return;
     this.destroyChart();
     this.chart = createChart(host, this.config.renderer);
+    this.chart.setGroup(this.config.group);
     this.chartHost = host;
     this.chart.on("click", (params) => {
       this.onChartClick(params);

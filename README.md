@@ -66,6 +66,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | A pulse on the latest value, glow, gradients                         |       ❌        |      ✅      |
 | One axis per unit without configuration                              |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                    |      brush      |      ✅      |
+| A **cursor and zoom shared** by the cards of a group                 |       ❌        |      ✅      |
 | Follows the Home Assistant theme, light and dark, live               |     partly      |      ✅      |
 | Numbers, dates and the time zone as set in your profile              |     partly      |      ✅      |
 | Visual editor for the basics                                         |       ❌        |      ✅      |
@@ -358,6 +359,7 @@ theme variable such as `var(--red-color)`.
 | `effects.pulse`          | `true`            | A pulse at the latest value of lines.                                                                                              |
 | `effects.animation`      | `true`            |                                                                                                                                    |
 | `hours_12`               | your profile      | Force a 12- or 24-hour clock.                                                                                                      |
+| `group`                  |                   | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment.                            |
 | `bin_size`               | auto              | Histograms: the width of each bar, in the series' unit.                                                                            |
 | `echarts_options`        |                   | Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](#echarts_options).            |
 
@@ -573,6 +575,26 @@ and the like, and its value from `value`, `price`, `total` or `pv_estimate`;
 Columns of such periods stand over their whole hour; once the list reaches
 into the future, the hours gone by fade and the current one is outlined.
 The header shows the current hour's value, in its threshold's color.
+
+### Charts that move together
+
+```yaml
+- type: custom:echarts-card
+  title: Power
+  group: home
+  series:
+    - entity: sensor.power
+- type: custom:echarts-card
+  title: At home
+  chart_type: timeline
+  group: home
+  series:
+    - entity: person.anna
+```
+
+Hover one and every chart with a time axis in the same `group` shows the
+same moment, with its own tooltip; zoom one with `show.zoom` and the others
+follow. Cards of a group work best with the same `graph_span`.
 
 ### Each day as a box
 
