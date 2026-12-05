@@ -342,9 +342,21 @@ const cssSize = (value: number | string | undefined, fallback: number): string =
   typeof value === "number" ? `${value}px` : (value ?? `${fallback}px`);
 
 /** Validates a configuration; the errors are shown by Home Assistant. */
+const RAW_KEYS = new Set(["echarts_options", "echarts"]);
+
+const withoutBlanks = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(withoutBlanks);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, item]) => item !== "")
+      .map(([key, item]) => [key, RAW_KEYS.has(key) ? item : withoutBlanks(item)]),
+  );
+};
+
 export const normalizeConfig = (input: unknown): Config => {
   if (!input || typeof input !== "object") throw new Error("Invalid configuration");
-  const raw = input as CardConfig;
+  const raw = withoutBlanks(input) as CardConfig;
   const named = raw.chart_type ?? "line";
   const alias = typeof named === "string" ? ALIASES[named.toLowerCase()] : undefined;
   const chartType = alias ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
@@ -458,7 +470,9 @@ export const normalizeConfig = (input: unknown): Config => {
     },
     show: {
       legend: raw.show?.legend,
-      zoom: raw.show?.zoom ?? false,
+      zoom:
+        raw.show?.zoom === "on" ||
+        (raw.show?.zoom !== "off" && (raw.show?.zoom ?? false)),
       nowMarker: raw.show?.now_marker,
       toolbox: raw.show?.toolbox ?? false,
       gridLines: raw.show?.grid_lines ?? true,

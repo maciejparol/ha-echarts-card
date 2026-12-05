@@ -34,6 +34,7 @@ takes minutes.
 - [Quick start](#quick-start)
 - [Chart types](#chart-types)
 - [Configuration reference](#configuration-reference)
+- [Visual editor](#visual-editor)
 - [Where the data comes from](#where-the-data-comes-from)
 - [Moving from apexcharts-card](#moving-from-apexcharts-card)
 - [Recipes](#recipes)
@@ -74,7 +75,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **Tap, hold and double tap** actions, on values and on the chart                  |       ❌        |      ✅      |
 | Follows the Home Assistant theme, light and dark, live                            |     partly      |      ✅      |
 | Numbers, dates and the time zone as set in your profile                           |     partly      |      ✅      |
-| Visual editor for the basics                                                      |       ❌        |      ✅      |
+| A **visual editor** for nearly every option, in sections                          |       ❌        |      ✅      |
 | Canvas or SVG rendering                                                           |       SVG       |     both     |
 
 ## Gallery
@@ -382,7 +383,7 @@ theme variable such as `var(--red-color)`.
 | `attribute`                                      |                   | Show an attribute instead of the state.                                                                                                                                                    |
 | `type`                                           | `line`            | `line`, `area`, `column`, `scatter`, `band` (minimum to maximum, from statistics) or `boxplot` (a box per day, or per `group_by.duration`).                                                |
 | `curve`                                          | `smooth`          | `smooth`, `straight` or `stepline`.                                                                                                                                                        |
-| `color`                                          | palette           |                                                                                                                                                                                            |
+| `color`                                          | palette           | Any CSS color, `var(--…)`, or a Home Assistant color name such as `red` or `primary`, as the color picker gives.                                                                           |
 | `opacity`                                        |                   | Of areas, columns and bands.                                                                                                                                                               |
 | `stroke_width`                                   | `2`               |                                                                                                                                                                                            |
 | `stack`                                          |                   | Series with the same `stack` are stacked.                                                                                                                                                  |
@@ -517,6 +518,15 @@ echarts_options:
 ```
 
 Per series, the same goes into `echarts:`.
+
+## Visual editor
+
+Most options can be set in the card editor: the series with their colors,
+axes, comparisons, averages and actions, then sections for the window, the
+header, display, effects, y-axes, marks, interactions and advanced options.
+Data generators, transforms, color thresholds, state colors, grouping,
+statistics, percentiles and data from attributes stay in YAML, and the
+editor keeps them as you wrote them.
 
 ## Where the data comes from
 

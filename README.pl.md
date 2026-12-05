@@ -66,7 +66,10 @@ więc przesiadka zajmuje kilka minut.
   odniesienia** z wartości albo stanu encji, np. temperatury zadanej.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
   czasowa jak w Twoim profilu; interfejs po polsku.
-- Edytor wizualny dla podstawowych opcji.
+- **Edytor wizualny** dla prawie wszystkich opcji, w zwijanych sekcjach:
+  serie z kolorami i akcjami, okno czasu, nagłówek, wygląd, efekty, osie Y,
+  znaczniki, interakcje. Generatory danych, progi kolorów i ustawienia
+  statystyk zostają w YAML.
 
 ## Instalacja
 

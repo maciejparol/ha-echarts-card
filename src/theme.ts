@@ -44,7 +44,38 @@ const FALLBACK = {
 const CSS_VAR = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/;
 
 /** Resolves CSS variables, such as var(--red-color), to the color they hold. */
+const THEME_COLORS: Readonly<Record<string, string>> = {
+  primary: "#03a9f4",
+  accent: "#ff9800",
+  disabled: "#bdbdbd",
+  red: "#f44336",
+  pink: "#e91e63",
+  purple: "#926bc7",
+  "deep-purple": "#6e41ab",
+  indigo: "#3f51b5",
+  blue: "#2196f3",
+  "light-blue": "#03a9f4",
+  cyan: "#00bcd4",
+  teal: "#009688",
+  green: "#4caf50",
+  "light-green": "#8bc34a",
+  lime: "#cddc39",
+  yellow: "#ffeb3b",
+  amber: "#ffc107",
+  orange: "#ff9800",
+  "deep-orange": "#ff6f22",
+  brown: "#795548",
+  "light-grey": "#bdbdbd",
+  grey: "#9e9e9e",
+  "dark-grey": "#606060",
+  "blue-grey": "#607d8b",
+  black: "#000000",
+  white: "#ffffff",
+};
+
 export const resolveColor = (element: Element, value: string): string => {
+  const named = Object.hasOwn(THEME_COLORS, value) ? THEME_COLORS[value] : undefined;
+  if (named) return resolveColor(element, `var(--${value}-color, ${named})`);
   const match = CSS_VAR.exec(value.trim());
   if (!match) return value;
   const [, name = "", fallback] = match;

@@ -173,7 +173,7 @@ export interface CardConfig extends ActionsConfig {
   };
   show?: {
     legend?: boolean;
-    zoom?: boolean | "slider";
+    zoom?: boolean | "slider" | "on" | "off";
     now_marker?: boolean;
     toolbox?: boolean;
     grid_lines?: boolean;

@@ -16,16 +16,17 @@ import {
 } from "./data/series";
 import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
 import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
+import { configForm } from "./editor";
 import { energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
 import type { HomeAssistant, LovelaceCardConfig } from "./ha";
-import { localizer, type Key, type Localize } from "./localize";
+import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
 import { thresholdColor } from "./options/common";
 import { computeSpan, type Span } from "./span";
 import { cardStyles } from "./styles";
 import { readTheme, resolveColor, seriesColor } from "./theme";
-import { CHART_TYPES, FUNCS, SERIES_TYPES, type Config, type Series } from "./types";
+import type { Config, Series } from "./types";
 
 export const CARD_TYPE = "echarts-card";
 const TICK_MS = 60_000;
@@ -132,70 +133,7 @@ export class EChartsCard extends LitElement {
   }
 
   static getConfigForm() {
-    const t = localizer(document.documentElement.lang || navigator.language);
-    const options = (values: readonly string[]) =>
-      values.map((value) => ({ value, label: value }));
-    return {
-      schema: [
-        { name: "title", selector: { text: {} } },
-        {
-          type: "grid",
-          name: "",
-          schema: [
-            {
-              name: "chart_type",
-              selector: { select: { mode: "dropdown", options: options(CHART_TYPES) } },
-            },
-            { name: "graph_span", selector: { text: {} } },
-            {
-              name: "height",
-              selector: {
-                number: {
-                  min: 80,
-                  max: 1200,
-                  step: 10,
-                  mode: "box",
-                  unit_of_measurement: "px",
-                },
-              },
-            },
-            { name: "update_interval", selector: { text: {} } },
-          ],
-        },
-        {
-          name: "series",
-          selector: {
-            object: {
-              multiple: true,
-              label_field: "entity",
-              fields: {
-                entity: {
-                  label: t("editor.entity"),
-                  required: true,
-                  selector: { entity: {} },
-                },
-                name: { label: t("editor.name"), selector: { text: {} } },
-                type: {
-                  label: t("editor.type"),
-                  selector: {
-                    select: { mode: "dropdown", options: options(SERIES_TYPES) },
-                  },
-                },
-                color: { label: t("editor.color"), selector: { text: {} } },
-                unit: { label: t("editor.unit"), selector: { text: {} } },
-                aggregate: {
-                  label: t("editor.aggregate"),
-                  selector: { select: { mode: "dropdown", options: options(FUNCS) } },
-                },
-              },
-            },
-          },
-        },
-        { name: "echarts_options", selector: { object: {} } },
-      ],
-      computeLabel: (schema: { name: string }) =>
-        schema.name ? t(`editor.${schema.name}` as Key) : "",
-    };
+    return configForm(localizer(document.documentElement.lang || navigator.language));
   }
 
   static getStubConfig(hass: HomeAssistant): Record<string, unknown> {
