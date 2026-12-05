@@ -40,6 +40,8 @@ więc przesiadka zajmuje kilka minut.
 - **Sankey** (przepływ energii) i **radar**.
 - **Korelacja**: jeden czujnik względem drugiego (np. moc pompy ciepła
   względem temperatury na zewnątrz), z linią trendu.
+- **Histogram** i **czas w zakresie**: jak rozkładały się wartości i jaką
+  część dnia CO₂ było dobre, średnie albo złe.
 - Pulsujący ostatni punkt, poświata, gradienty, płynne animacje.
 - Osobna oś dla każdej jednostki, bez konfiguracji.
 - Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
@@ -106,6 +108,8 @@ rosną na żywo, a okno przesuwa się z zegarem.
 | `timeline`             | Stany jako kolorowe paski               | Historię stanów                                                              |
 | `sankey`               | Przepływy między węzłami                | Jedną wartość; `source` to węzeł, z którego płynie                           |
 | `xy`                   | Jedną wartość względem drugiej          | Statystyki godzinowe; pierwsza seria to oś X, reszta dostaje linię trendu    |
+| `histogram`            | Jak często występowała każda wartość    | Historię; `bin_size` to szerokość słupka                                     |
+| `time_in_range`        | Czas między progami                     | Historię; pasek dzielony przez `color_threshold` (z `name`)                  |
 
 „Jedna wartość” to bieżący stan albo `aggregate` z okna, np. `max` lub
 `delta`.

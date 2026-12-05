@@ -58,6 +58,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **State timelines** (who was home, lights, HVAC modes)           |       ❌        |      ✅      |
 | **Sankey** energy flows and **radar** charts                     |       ❌        |      ✅      |
 | **Correlations**: one sensor against another, with a trend line  |       ❌        |      ✅      |
+| **Histograms** and **time in range** (CO₂ good, fair, poor)      |       ❌        |      ✅      |
 | A pulse on the latest value, glow, gradients                     |       ❌        |      ✅      |
 | One axis per unit without configuration                          |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                |      brush      |      ✅      |
@@ -154,6 +155,8 @@ Set `chart_type`. Every type takes the same `series` list.
 | `timeline`             | States as colored bars                     | Its history, as text        | For binary sensors, lights, climate, persons…              |
 | `sankey`               | Flows between nodes                        | One value: the flow into it | `source` names the node it flows from                      |
 | `xy`                   | One value against another                  | Hourly statistics           | The first series is the x-axis; a trend line for the rest  |
+| `histogram`            | How often each value occurred              | Its history                 | As a share of the time; `bin_size` sets the bars' width    |
+| `time_in_range`        | The time between thresholds                | Its history                 | A bar per series, split by its `color_threshold`           |
 
 "One value" is the current state, or an `aggregate` of the window such as
 `max` or `delta` (see below). Names from apexcharts-card work too:
@@ -254,6 +257,26 @@ tooltip gives the slope, such as −105 W/°C, and R², how well the line fits
 each value with the first series' value at that moment. `trendline: false`
 leaves the line out.
 
+### Distribution and time in range
+
+```yaml
+type: custom:echarts-card
+title: Air today
+chart_type: time_in_range
+series:
+  - entity: sensor.co2
+    color_threshold:
+      - { value: 0, color: "#10B981", name: Good }
+      - { value: 800, color: "#F59E0B", name: Fair }
+      - { value: 1100, color: "#EF4444", name: Poor }
+```
+
+Both count time, not readings: a value that held for an hour weighs as much
+as an hour of values reported every minute. A `histogram` splits the values
+into about 14 bars of a round width, or `bin_size` wide, colored by
+`color_threshold` when there is one. `time_in_range` needs a
+`color_threshold`; each range is named by its `name`, or by its edges.
+
 ## Configuration reference
 
 Durations are written as `90s`, `30min` (or `30m`), `6h`, `2d`, `1w`,
@@ -292,6 +315,7 @@ theme variable such as `var(--red-color)`.
 | `effects.pulse`          | `true`            | A pulse at the latest value of lines.                                                                                              |
 | `effects.animation`      | `true`            |                                                                                                                                    |
 | `hours_12`               | your profile      | Force a 12- or 24-hour clock.                                                                                                      |
+| `bin_size`               | auto              | Histograms: the width of each bar, in the series' unit.                                                                            |
 | `echarts_options`        |                   | Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](#echarts_options).            |
 
 ### Series
@@ -318,7 +342,7 @@ theme variable such as `var(--red-color)`.
 | `data_generator`    |                   | JavaScript returning the points instead of the history. See [recipes](#a-forecast-with-data_generator).                                                                                    |
 | `invert`            | `false`           | Negate the values.                                                                                                                                                                         |
 | `float_precision`   | the entity's      | Decimals shown.                                                                                                                                                                            |
-| `color_threshold`   |                   | A list of `{ value, color }`: the color from each value up.                                                                                                                                |
+| `color_threshold`   |                   | A list of `{ value, color }`: the color from each value up. A `name` names the range for time in range.                                                                                    |
 | `aggregate`         | latest            | The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window.                                                                                 |
 | `min`, `max`        | `0`, `100`        | The range of gauges and radars.                                                                                                                                                            |
 | `source`            |                   | Sankeys: the node this series flows from.                                                                                                                                                  |

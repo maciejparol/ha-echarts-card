@@ -272,6 +272,57 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "histogram",
+    title: "Distribution",
+    description: "How warm the living room was over a week, as a share of the time.",
+    config: {
+      title: "Living room temperature",
+      chart_type: "histogram",
+      graph_span: "7d",
+      bin_size: 0.25,
+      series: [
+        {
+          entity: "sensor.living_room_temperature",
+          name: "Living room",
+          color_threshold: [
+            { value: 0, color: "#06B6D4" },
+            { value: 20.5, color: "#10B981" },
+            { value: 22, color: "#F97316" },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: "time-in-range",
+    title: "Time in range",
+    description: "How much of the day the air was good, fair or poor, by threshold.",
+    config: {
+      title: "Air today",
+      chart_type: "time_in_range",
+      graph_span: "24h",
+      series: [
+        {
+          entity: "sensor.co2",
+          name: "CO₂",
+          color_threshold: [
+            { value: 0, color: "#10B981", name: "Good" },
+            { value: 800, color: "#F59E0B", name: "Fair" },
+            { value: 1100, color: "#EF4444", name: "Poor" },
+          ],
+        },
+        {
+          entity: "sensor.humidity",
+          color_threshold: [
+            { value: 0, color: "#F59E0B", name: "Dry" },
+            { value: 40, color: "#10B981", name: "Good" },
+            { value: 55, color: "#3B82F6", name: "Humid" },
+          ],
+        },
+      ],
+    },
+  },
+  {
     id: "zoom",
     title: "Zoom and toolbox",
     description: "A week of power with a slider to zoom, and save as image.",

@@ -68,3 +68,16 @@ export const linearFit = (
     r2: yy === 0 ? 1 : (xy * xy) / (xx * yy),
   };
 };
+
+export const durations = (
+  points: readonly Point[],
+  end: number,
+): [value: number, ms: number][] => {
+  const result: [number, number][] = [];
+  points.forEach(([at, value], index) => {
+    if (value === null) return;
+    const until = Math.min(points[index + 1]?.[0] ?? end, end);
+    if (until > at) result.push([value, until - at]);
+  });
+  return result;
+};

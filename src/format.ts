@@ -86,7 +86,6 @@ export const formatter = (
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
     maximumFractionDigits: 1,
-    signDisplay: "exceptZero",
   });
 
   const number = (value: number, decimals?: number): string =>

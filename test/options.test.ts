@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Json } from "../src/options/common";
 import { buildOption } from "../src/options";
 import { CHART_TYPES } from "../src/types";
+import { bandsOf, binsFor } from "../src/options/distribution";
 import { dateKey, segments } from "../src/options/grid";
 import { niceCeil } from "../src/options/single";
 import { axisBound } from "../src/options/timeseries";
@@ -355,6 +356,96 @@ describe("correlations", () => {
       ),
     );
     expect(ids(option)).toEqual(["s1"]);
+  });
+});
+
+describe("distributions", () => {
+  const temperature = computed([
+    [START, 20],
+    [START + 12 * HOUR, 22],
+  ]);
+
+  it("chooses round bins that cover the values", () => {
+    expect(binsFor([20, 22])).toEqual({ start: 20, size: 0.2, count: 11 });
+    expect(binsFor([20.3, 21.9], 1)).toEqual({ start: 20, size: 1, count: 2 });
+    expect(binsFor([5, 5])).toEqual({ start: 5, size: 1, count: 1 });
+    expect(binsFor([])).toBeUndefined();
+  });
+
+  it("shows the share of time in each bin", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          chart_type: "histogram",
+          bin_size: 1,
+          series: [{ entity: "sensor.t", unit: "°C" }],
+        },
+        [temperature],
+      ),
+    );
+    expect((option.xAxis as Json).data).toEqual(["20", "21", "22"]);
+    const [bars] = seriesOf(option);
+    expect(bars?.data).toEqual([
+      { value: 0.5, ms: 12 * HOUR },
+      { value: 0, ms: 0 },
+      { value: 0.5, ms: 12 * HOUR },
+    ]);
+    const tooltip = (option.tooltip as Json).formatter as (params: Json[]) => string;
+    const first = (bars?.data as Json[])[0];
+    const text = tooltip([{ dataIndex: 0, seriesIndex: 0, data: first }]);
+    expect(text).toContain("20 – 21 °C");
+    expect(text).toContain("50% · 12 h");
+  });
+
+  const co2 = {
+    entity: "sensor.co2",
+    unit: "ppm",
+    color_threshold: [
+      { value: 0, color: "green", name: "Good" },
+      { value: 800, color: "orange" },
+      { value: 1100, color: "red", name: "Bad" },
+    ],
+  };
+
+  it("names the ranges between thresholds", () => {
+    const context = buildContext({ chart_type: "time_in_range", series: [co2] }, []);
+    const series = context.config.series[0];
+    expect(series && bandsOf(context, series).map((band) => band.label)).toEqual([
+      "Good",
+      "800–1,100 ppm",
+      "Bad",
+    ]);
+  });
+
+  it("stacks the time in each range", () => {
+    const option = buildOption(
+      buildContext({ chart_type: "time_in_range", series: [co2] }, [
+        computed([
+          [START, 500],
+          [START + 12 * HOUR, 900],
+          [START + 18 * HOUR, 1200],
+        ]),
+      ]),
+    );
+    expect(
+      seriesOf(option).map((item) => [item.name, (item.data as Json[])[0]?.value]),
+    ).toEqual([
+      ["Good", 0.5],
+      ["800–1,100 ppm", 0.25],
+      ["Bad", 0.25],
+    ]);
+    expect((option.yAxis as Json).data).toEqual(["sensor.co2"]);
+  });
+
+  it("asks for thresholds to show time in range", () => {
+    expect(() =>
+      buildOption(
+        buildContext(
+          { chart_type: "time_in_range", series: [{ entity: "sensor.a" }] },
+          [temperature],
+        ),
+      ),
+    ).toThrow(/color_threshold/);
   });
 });
 

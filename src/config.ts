@@ -45,6 +45,8 @@ const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
   timeline: "24h",
   sankey: "24h",
   xy: "7d",
+  histogram: "7d",
+  time_in_range: "24h",
 };
 
 const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
@@ -59,6 +61,8 @@ const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
   timeline: 0,
   sankey: 300,
   xy: 260,
+  histogram: 240,
+  time_in_range: 0,
 };
 
 const MIN_UPDATE_INTERVAL = 10_000;
@@ -129,7 +133,9 @@ const thresholds = (value: unknown, entity: string): Threshold[] => {
       if (at === undefined || typeof item.color !== "string") {
         throw new Error(`Each color_threshold of ${entity} needs a value and a color`);
       }
-      return { value: at, color: item.color };
+      return item.name === undefined
+        ? { value: at, color: item.color }
+        : { value: at, color: item.color, name: show(item.name) };
     })
     .sort((a, b) => a.value - b.value);
 };
@@ -286,7 +292,11 @@ export const normalizeConfig = (input: unknown): Config => {
   const header = raw.header ?? {};
   const showStates = header.show_states ?? chartType === "line";
   const title = raw.title;
-  const timelineHeight = 44 + series.length * 34;
+  const rowsHeight =
+    chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
+  const binSize = finite(raw.bin_size, "bin_size");
+  if (binSize !== undefined && binSize <= 0)
+    throw new Error("bin_size must be positive");
 
   return {
     raw,
@@ -299,10 +309,7 @@ export const normalizeConfig = (input: unknown): Config => {
       offsetMs: optionalDuration(span.offset) ?? 0,
     },
     updateIntervalMs,
-    height: cssSize(
-      raw.height,
-      chartType === "timeline" ? timelineHeight : DEFAULT_HEIGHT[chartType],
-    ),
+    height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
     colors: raw.colors,
     series,
@@ -323,6 +330,7 @@ export const normalizeConfig = (input: unknown): Config => {
     },
     effects,
     hours12: raw.hours_12,
+    binSize,
     echartsOptions: raw.echarts_options,
   };
 };

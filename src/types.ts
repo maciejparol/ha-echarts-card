@@ -12,6 +12,8 @@ export const CHART_TYPES = [
   "timeline",
   "sankey",
   "xy",
+  "histogram",
+  "time_in_range",
 ] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
@@ -55,6 +57,7 @@ export type ExtendTo = "now" | "end" | false;
 export interface Threshold {
   value: number;
   color: string;
+  name?: string;
 }
 
 export interface SeriesShowConfig {
@@ -144,6 +147,7 @@ export interface CardConfig {
     animation?: boolean;
   };
   hours_12?: boolean;
+  bin_size?: number;
   echarts_options?: Record<string, unknown>;
 }
 
@@ -230,6 +234,7 @@ export interface Config {
   };
   effects: { glow: boolean; gradient: boolean; pulse: boolean; animation: boolean };
   hours12?: boolean;
+  binSize?: number;
   echartsOptions?: Record<string, unknown>;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexAt, linearFit, pairUp, valueAt } from "../src/data/stats";
+import { durations, indexAt, linearFit, pairUp, valueAt } from "../src/data/stats";
 import type { Point } from "../src/types";
 
 const points: Point[] = [
@@ -76,5 +76,15 @@ describe("linearFit", () => {
         [1, 2],
       ]),
     ).toBeUndefined();
+  });
+});
+
+describe("durations", () => {
+  it("lasts each value until the next, and the last until the end", () => {
+    expect(durations(points, 40)).toEqual([
+      [1, 10],
+      [3, 10],
+    ]);
+    expect(durations(points, 25)).toEqual([[1, 10]]);
   });
 });
