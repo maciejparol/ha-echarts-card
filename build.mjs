@@ -4,12 +4,14 @@
 //   node build.mjs --demo     the live demo, with a mocked Home Assistant, into site/
 //   node build.mjs --demo --serve   the demo at http://localhost:8000, rebuilt on change
 import { copyFile, mkdir, readFile, readdir } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import * as esbuild from "esbuild";
 
 const pkg = JSON.parse(
   await readFile(new URL("package.json", import.meta.url), "utf8"),
 );
 const args = new Set(process.argv.slice(2));
+const GZIP_BUDGET_KIB = 345;
 
 /** @type {import("esbuild").BuildOptions} */
 const common = {
@@ -109,9 +111,20 @@ if (args.has("--demo")) {
     const context = await esbuild.context({ ...options, sourcemap: "inline" });
     await context.watch();
   } else {
-    await esbuild.build({ ...options, minify: true, metafile: true }).then((result) => {
-      const bytes = Object.values(result.metafile.outputs)[0]?.bytes ?? 0;
-      console.info(`echarts-card ${pkg.version}: ${(bytes / 1024).toFixed(0)} KiB`);
-    });
+    const result = await esbuild.build({ ...options, minify: true, metafile: true });
+    const bytes = Object.values(result.metafile.outputs)[0]?.bytes ?? 0;
+    const gzipped = gzipSync(await readFile("dist/echarts-card.js"), {
+      level: 9,
+    }).length;
+    const kib = (/** @type {number} */ size) => (size / 1024).toFixed(0);
+    console.info(
+      `echarts-card ${pkg.version}: ${kib(bytes)} KiB, ${kib(gzipped)} KiB gzipped`,
+    );
+    if (gzipped > GZIP_BUDGET_KIB * 1024) {
+      console.error(
+        `The bundle is over its budget of ${GZIP_BUDGET_KIB} KiB gzipped. Leave out what it does not need, or raise GZIP_BUDGET_KIB in build.mjs if it is worth it.`,
+      );
+      process.exitCode = 1;
+    }
   }
 }

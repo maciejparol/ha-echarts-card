@@ -63,7 +63,9 @@ statistics.
 | `demo/`                         | The live demo, on a mocked Home Assistant.                                         |
 
 New ECharts chart types or components have to be registered in
-`src/echarts.ts`, or they are left out of the bundle.
+`src/echarts.ts`, or they are left out of the bundle. Register only what an
+option builder uses: `pnpm run build` prints the size and fails past the
+gzipped budget in `build.mjs`.
 
 ## Pull requests
 

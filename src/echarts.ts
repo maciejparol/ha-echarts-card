@@ -18,7 +18,6 @@ import {
   CalendarComponent,
   DataZoomInsideComponent,
   DataZoomSliderComponent,
-  GraphicComponent,
   GridComponent,
   LegendScrollComponent,
   MarkAreaComponent,
@@ -32,7 +31,6 @@ import {
   VisualMapPiecewiseComponent,
 } from "echarts/components";
 import { init, use, type EChartsCoreOption } from "echarts/core";
-import { LabelLayout, UniversalTransition } from "echarts/features";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
 
 use([
@@ -52,7 +50,6 @@ use([
   CalendarComponent,
   DataZoomInsideComponent,
   DataZoomSliderComponent,
-  GraphicComponent,
   GridComponent,
   LegendScrollComponent,
   MarkAreaComponent,
@@ -64,8 +61,6 @@ use([
   TooltipComponent,
   VisualMapContinuousComponent,
   VisualMapPiecewiseComponent,
-  LabelLayout,
-  UniversalTransition,
   CanvasRenderer,
   SVGRenderer,
 ]);

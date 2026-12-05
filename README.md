@@ -791,9 +791,10 @@ fills them.
 **Can I see older data than the recorder keeps?** Yes: use `statistics`,
 which are kept forever.
 
-**Is it heavy?** The card bundles only the parts of ECharts it uses. The
-history is loaded once and then kept up to date from the states Home
-Assistant already sends to the browser.
+**Is it heavy?** About 330 KiB gzipped, all chart types included: the card
+bundles only the parts of ECharts it uses, and the build fails if it grows
+past its budget. The history is loaded once and then kept up to date from
+the states Home Assistant already sends to the browser.
 
 **Can I use any ECharts feature?** Through `echarts_options` and a series'
 `echarts`, yes. If you find yourself writing the same options often, open
