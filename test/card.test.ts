@@ -108,6 +108,28 @@ describe("echarts-card", () => {
     expect(header(card)).toContain("23 °C");
   });
 
+  it("keeps the whole window of a sensor that reports every few seconds", async () => {
+    const count = 30_000;
+    const step = (23 * HOUR) / count;
+    const states = Array.from({ length: count }, (_, index) => ({
+      s: index === 0 ? "10" : "20",
+      lu: (NOW - 23 * HOUR + index * step) / 1000,
+    }));
+    const callWS = vi.fn(() => Promise.resolve({ "sensor.temperature": states }));
+    const card = await mount(
+      { series: [{ entity: "sensor.temperature" }] },
+      fakeHass([temperature("20", NOW - step)], callWS),
+    );
+    for (let minute = 1; minute <= 3; minute += 1) {
+      vi.setSystemTime(NOW + minute * 2_000);
+      card.hass = fakeHass([temperature("21", NOW + minute * 2_000)], callWS);
+      await settle(card);
+    }
+    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(firstSeriesData()[0]).toEqual([NOW - 23 * HOUR, 10]);
+    expect(firstSeriesData().at(-1)).toEqual([NOW + 6_000, 21]);
+  });
+
   it("opens more info from the header", async () => {
     const card = await mount(
       { series: [{ entity: "sensor.temperature" }] },

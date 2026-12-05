@@ -28,11 +28,15 @@ export const CARD_TYPE = "echarts-card";
 const TICK_MS = 60_000;
 const RENDER_THROTTLE_MS = 400;
 const GENERATOR_THROTTLE_MS = 10_000;
-/** History kept from live updates beyond what the window needs. */
-const MAX_LIVE_STATES = 20_000;
 const SINGLE_VALUE = new Set(["pie", "donut", "rose", "gauge", "radar", "sankey"]);
 
 const EMPTY: Computed = { points: [], value: null, first: null };
+
+const dropBefore = (states: { t: number }[], start: number): void => {
+  let first = 0;
+  while ((states[first + 1]?.t ?? Infinity) <= start) first += 1;
+  if (first > 0) states.splice(0, first);
+};
 
 /** The message of an error, including Home Assistant's websocket errors. */
 export const errorText = (error: unknown): string => {
@@ -428,6 +432,7 @@ export class EChartsCard extends LitElement {
     if (!config) return;
     let changed = false;
     let regenerate = false;
+    const start = computeSpan(Date.now(), config.graphSpanMs, config.span).start;
     for (const series of config.series) {
       const entity = hass.states[series.entity];
       if (!entity) continue;
@@ -447,7 +452,7 @@ export class EChartsCard extends LitElement {
           s: entity.state,
           a: entity.attributes,
         });
-        if (source.states.length > MAX_LIVE_STATES) source.states.splice(0, 1000);
+        dropBefore(source.states, start);
       }
     }
     if (regenerate && Date.now() - this.generatorRun > GENERATOR_THROTTLE_MS) {
