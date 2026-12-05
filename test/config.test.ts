@@ -33,6 +33,8 @@ describe("normalizeConfig", () => {
 
   it("knows other names of chart types", () => {
     expect(config({ chart_type: "radialBar" }).chartType).toBe("gauge");
+    expect(config({ chart_type: "radialbar" }).chartType).toBe("gauge");
+    expect(config({ chart_type: "Doughnut" }).chartType).toBe("donut");
     expect(config({ chart_type: "doughnut" }).chartType).toBe("donut");
     const scatter = config({ chart_type: "scatter" });
     expect(scatter.chartType).toBe("line");

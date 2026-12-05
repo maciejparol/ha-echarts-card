@@ -26,7 +26,6 @@ const ALIASES: Readonly<Record<string, ChartType>> = {
   timeseries: "line",
   scatter: "line",
   doughnut: "donut",
-  radialBar: "gauge",
   radialbar: "gauge",
   punchcard: "heatmap",
   history: "timeline",
@@ -264,7 +263,8 @@ export const normalizeConfig = (input: unknown): Config => {
   if (!input || typeof input !== "object") throw new Error("Invalid configuration");
   const raw = input as CardConfig;
   const named = raw.chart_type ?? "line";
-  const chartType = ALIASES[named] ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
+  const alias = typeof named === "string" ? ALIASES[named.toLowerCase()] : undefined;
+  const chartType = alias ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
   const defaultType: SeriesType =
     raw.chart_type === "scatter" || chartType === "xy" ? "scatter" : "line";
   if (!Array.isArray(raw.series)) {
