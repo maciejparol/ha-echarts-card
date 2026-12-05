@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Json } from "../src/options/common";
 import { buildOption } from "../src/options";
+import { CHART_TYPES } from "../src/types";
 import { dateKey, segments } from "../src/options/grid";
 import { niceCeil } from "../src/options/single";
 import { axisBound } from "../src/options/timeseries";
@@ -294,5 +295,13 @@ describe("grids", () => {
       ["on", 0, START, START + 2 * HOUR],
       ["off", 0, START + 2 * HOUR, NOW],
     ]);
+  });
+});
+
+describe("buildOption", () => {
+  it.each(CHART_TYPES)("builds %s with no series yet", (chart_type) => {
+    expect(() =>
+      buildOption(buildContext({ chart_type, series: [] }, [])),
+    ).not.toThrow();
   });
 });

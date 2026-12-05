@@ -27,6 +27,10 @@ describe("normalizeConfig", () => {
     });
   });
 
+  it("takes an empty list of series, to be filled in later", () => {
+    expect(config({ series: [] }).series).toEqual([]);
+  });
+
   it("knows other names of chart types", () => {
     expect(config({ chart_type: "radialBar" }).chartType).toBe("gauge");
     expect(config({ chart_type: "doughnut" }).chartType).toBe("donut");
@@ -134,7 +138,7 @@ describe("normalizeConfig", () => {
   });
 
   it.each([
-    [{ series: [] }, /series/],
+    [{ series: undefined }, /series/],
     [{ series: [{ name: "x" }] }, /entity/],
     [{ chart_type: "pyramid" }, /chart_type/],
     [{ span: { start: "day", end: "day" } }, /span/],

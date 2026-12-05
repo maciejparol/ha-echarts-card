@@ -142,6 +142,23 @@ describe("echarts-card", () => {
     );
   });
 
+  it("waits for series that another card fills in, as auto-entities does", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    const hass = fakeHass([temperature("21.5", NOW - HOUR)], callWS);
+    const card = await mount({ series: [] }, hass);
+    expect(card.shadowRoot?.querySelector(".overlay")?.textContent).toContain(
+      "No data",
+    );
+    card.setConfig({
+      type: "custom:echarts-card",
+      series: [{ entity: "sensor.temperature" }],
+    });
+    await settle(card);
+    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(firstSeriesData()[0]).toEqual([NOW - 2 * HOUR, 20]);
+    expect(header(card)).toContain("21.5 °C");
+  });
+
   it("rejects an invalid configuration", () => {
     const card = document.createElement("echarts-card");
     expect(() => {

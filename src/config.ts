@@ -253,7 +253,7 @@ export const normalizeConfig = (input: unknown): Config => {
   const named = raw.chart_type ?? "line";
   const chartType = ALIASES[named] ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
   const defaultType: SeriesType = raw.chart_type === "scatter" ? "scatter" : "line";
-  if (!Array.isArray(raw.series) || raw.series.length === 0) {
+  if (!Array.isArray(raw.series)) {
     throw new Error(
       "Add at least one entry under series, such as - entity: sensor.power",
     );
