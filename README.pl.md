@@ -42,6 +42,7 @@ więc przesiadka zajmuje kilka minut.
   względem temperatury na zewnątrz), z linią trendu.
 - **Histogram** i **czas w zakresie**: jak rozkładały się wartości i jaką
   część dnia CO₂ było dobre, średnie albo złe.
+- **Róża wiatrów**: skąd i jak mocno wiało.
 - Pulsujący ostatni punkt, poświata, gradienty, płynne animacje.
 - Osobna oś dla każdej jednostki, bez konfiguracji.
 - Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
@@ -110,6 +111,7 @@ rosną na żywo, a okno przesuwa się z zegarem.
 | `xy`                   | Jedną wartość względem drugiej          | Statystyki godzinowe; pierwsza seria to oś X, reszta dostaje linię trendu    |
 | `histogram`            | Jak często występowała każda wartość    | Historię; `bin_size` to szerokość słupka                                     |
 | `time_in_range`        | Czas między progami                     | Historię; pasek dzielony przez `color_threshold` (z `name`)                  |
+| `wind_rose`            | Skąd i jak mocno wiało                  | Historię; pierwsza seria to kierunek, druga prędkość                         |
 
 „Jedna wartość” to bieżący stan albo `aggregate` z okna, np. `max` lub
 `delta`.

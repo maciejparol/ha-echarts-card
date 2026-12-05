@@ -14,6 +14,7 @@ export const CHART_TYPES = [
   "xy",
   "histogram",
   "time_in_range",
+  "wind_rose",
 ] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 

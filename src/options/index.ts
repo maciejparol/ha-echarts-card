@@ -6,6 +6,7 @@ import { buildHistogram, buildTimeInRange } from "./distribution";
 import { buildCalendar, buildHeatmap, buildTimeline } from "./grid";
 import { buildGauge, buildPie, buildRadar, buildSankey } from "./single";
 import { buildTimeseries } from "./timeseries";
+import { buildWindRose } from "./wind";
 import { buildXY } from "./xy";
 
 export type { BuildContext } from "./common";
@@ -24,6 +25,7 @@ const BUILDERS: Readonly<Record<ChartType, (context: BuildContext) => Json>> = {
   xy: buildXY,
   histogram: buildHistogram,
   time_in_range: buildTimeInRange,
+  wind_rose: buildWindRose,
 };
 
 /** Merges each series' `echarts` options into the ECharts series with its id. */

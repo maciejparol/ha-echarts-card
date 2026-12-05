@@ -31,6 +31,7 @@ const ALIASES: Readonly<Record<string, ChartType>> = {
   punchcard: "heatmap",
   history: "timeline",
   correlation: "xy",
+  windrose: "wind_rose",
 };
 
 const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
@@ -47,6 +48,7 @@ const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
   xy: "7d",
   histogram: "7d",
   time_in_range: "24h",
+  wind_rose: "7d",
 };
 
 const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
@@ -63,6 +65,7 @@ const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
   xy: 260,
   histogram: 240,
   time_in_range: 0,
+  wind_rose: 300,
 };
 
 const MIN_UPDATE_INTERVAL = 10_000;

@@ -59,6 +59,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **Sankey** energy flows and **radar** charts                     |       ❌        |      ✅      |
 | **Correlations**: one sensor against another, with a trend line  |       ❌        |      ✅      |
 | **Histograms** and **time in range** (CO₂ good, fair, poor)      |       ❌        |      ✅      |
+| **Wind roses**                                                   |       ❌        |      ✅      |
 | A pulse on the latest value, glow, gradients                     |       ❌        |      ✅      |
 | One axis per unit without configuration                          |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                |      brush      |      ✅      |
@@ -157,6 +158,7 @@ Set `chart_type`. Every type takes the same `series` list.
 | `xy`                   | One value against another                  | Hourly statistics           | The first series is the x-axis; a trend line for the rest  |
 | `histogram`            | How often each value occurred              | Its history                 | As a share of the time; `bin_size` sets the bars' width    |
 | `time_in_range`        | The time between thresholds                | Its history                 | A bar per series, split by its `color_threshold`           |
+| `wind_rose`            | Where the wind blew from, and how hard     | Its history                 | The first series is the direction, the second the speed    |
 
 "One value" is the current state, or an `aggregate` of the window such as
 `max` or `delta` (see below). Names from apexcharts-card work too:
@@ -276,6 +278,23 @@ as an hour of values reported every minute. A `histogram` splits the values
 into about 14 bars of a round width, or `bin_size` wide, colored by
 `color_threshold` when there is one. `time_in_range` needs a
 `color_threshold`; each range is named by its `name`, or by its edges.
+
+### Wind rose
+
+```yaml
+type: custom:echarts-card
+title: Wind
+chart_type: wind_rose
+graph_span: 7d
+series:
+  - entity: sensor.wind_direction # degrees, or N, NNE, NE…
+  - entity: sensor.wind_speed
+```
+
+The share of the time the wind blew from each of 16 directions, split into
+five speeds of a round width, or into the ranges of the speed's
+`color_threshold`. Without a speed, only the directions are counted. For a
+weather entity, use `attribute: wind_bearing` and `attribute: wind_speed`.
 
 ## Configuration reference
 

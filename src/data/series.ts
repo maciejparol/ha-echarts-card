@@ -41,7 +41,7 @@ const SINGLE_VALUE: ReadonlySet<ChartType> = new Set([
   "sankey",
 ]);
 
-const TEXT: ReadonlySet<ChartType> = new Set(["timeline"]);
+const TEXT: ReadonlySet<ChartType> = new Set(["timeline", "wind_rose"]);
 
 /** Statistics to load: as configured, or chosen for heatmaps and calendars. */
 export const statisticsFor = (

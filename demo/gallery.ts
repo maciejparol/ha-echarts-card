@@ -323,6 +323,17 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "wind",
+    title: "Wind rose",
+    description: "Where the wind blew from over a week, and how hard.",
+    config: {
+      title: "Wind",
+      chart_type: "wind_rose",
+      graph_span: "7d",
+      series: [{ entity: "sensor.wind_direction" }, { entity: "sensor.wind_speed" }],
+    },
+  },
+  {
     id: "zoom",
     title: "Zoom and toolbox",
     description: "A week of power with a slider to zoom, and save as image.",

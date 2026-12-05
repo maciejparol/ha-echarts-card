@@ -131,6 +131,28 @@ const NUMERIC: Record<string, Numeric> = {
           180 * noise("co2", at, HOUR),
       ),
   },
+  "sensor.wind_direction": {
+    name: "Wind direction",
+    unit: "°",
+    value: (at) =>
+      (((250 +
+        220 * noise("wind-from", at, 7 * HOUR) +
+        70 * noise("wind-veer", at, 50 * MINUTE)) %
+        360) +
+        360) %
+      360,
+  },
+  "sensor.wind_speed": {
+    name: "Wind speed",
+    unit: "km/h",
+    value: (at) =>
+      Math.max(
+        0,
+        15 +
+          26 * noise("wind-speed", at, 4 * HOUR) +
+          9 * noise("gust", at, 12 * MINUTE),
+      ),
+  },
   "sensor.cpu": {
     name: "CPU",
     unit: "%",
