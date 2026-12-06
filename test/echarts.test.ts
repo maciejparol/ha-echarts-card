@@ -4,6 +4,10 @@ interface Fake {
   handlers: Map<string, (event: unknown) => void>;
   dispatchAction: ReturnType<typeof vi.fn>;
   convertToPixel: ReturnType<typeof vi.fn>;
+  containPixel: (finder: unknown, point: number[]) => boolean;
+  setOption: ReturnType<typeof vi.fn>;
+  resize: ReturnType<typeof vi.fn>;
+  pixel: [number, number] | undefined;
   getHeight: () => number;
   getOption: () => Record<string, unknown>;
   zoom: { startValue?: number; endValue?: number };
@@ -18,7 +22,14 @@ vi.mock("echarts/core", async (original) => ({
     const fake: Fake = {
       handlers: new Map(),
       dispatchAction: vi.fn(),
-      convertToPixel: vi.fn((_finder: unknown, value: number) => value / 1000),
+      convertToPixel: vi.fn((_finder: unknown, value: number | number[]) =>
+        Array.isArray(value) ? fake.pixel : value / 1000,
+      ),
+      containPixel: (_finder: unknown, [x = 0, y = 0]: number[]) =>
+        x >= 0 && x <= 400 && y >= 0 && y <= 200,
+      setOption: vi.fn(),
+      resize: vi.fn(),
+      pixel: undefined,
       getHeight: () => 200,
       getOption: () => ({ dataZoom: [fake.zoom] }),
       zoom: {},
@@ -29,8 +40,6 @@ vi.mock("echarts/core", async (original) => ({
       on: (event: string, handler: (event: unknown) => void) => {
         fake.handlers.set(event, handler);
       },
-      setOption: vi.fn(),
-      resize: vi.fn(),
       dispose: vi.fn(),
     };
   },
@@ -98,5 +107,74 @@ describe("groups of charts", () => {
     expect(second?.dispatchAction).not.toHaveBeenCalled();
     expect(garden?.dispatchAction).not.toHaveBeenCalled();
     expect(dial?.dispatchAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("pills of the extremes", () => {
+  beforeEach(() => {
+    fakes.length = 0;
+  });
+
+  const withPill = () => ({
+    xAxis: { type: "time" },
+    series: [
+      {
+        id: "power",
+        markPoint: {
+          data: [
+            {
+              coord: [1000, 5],
+              value: 5,
+              pill: { extreme: "max", width: 60, height: 20 },
+              label: {
+                position: "top",
+                distance: 8,
+                align: "center",
+                verticalAlign: "bottom",
+              },
+            },
+          ],
+        },
+      },
+    ],
+  });
+  const labelOf = (option: unknown) =>
+    (option as { series: { markPoint: { data: { label: { align: string } }[] } }[] })
+      .series[0]?.markPoint.data[0]?.label.align;
+
+  it("moves a pill that would leave the plot once the chart is drawn", () => {
+    const chart = createChart(document.createElement("div"), "canvas");
+    const [fake] = fakes;
+    if (!fake) throw new Error("no chart");
+    const drawn: unknown[] = [];
+    fake.setOption.mockImplementation((option: unknown) => drawn.push(labelOf(option)));
+    fake.pixel = [398, 100];
+    chart.setOption(withPill());
+    expect(drawn).toEqual(["center", "right"]);
+  });
+
+  it("places the pills of the next option on the drawn chart before drawing it", () => {
+    const chart = createChart(document.createElement("div"), "canvas");
+    const [fake] = fakes;
+    if (!fake) throw new Error("no chart");
+    fake.pixel = [398, 100];
+    chart.setOption(withPill());
+    fake.setOption.mockClear();
+    chart.setOption(withPill());
+    expect(fake.setOption).toHaveBeenCalledTimes(1);
+    expect(labelOf(fake.setOption.mock.calls[0]?.[0])).toBe("right");
+  });
+
+  it("places the pills again when the card changes size", () => {
+    const chart = createChart(document.createElement("div"), "canvas");
+    const [fake] = fakes;
+    if (!fake) throw new Error("no chart");
+    fake.pixel = [200, 100];
+    chart.setOption(withPill());
+    expect(fake.setOption).toHaveBeenCalledTimes(1);
+    fake.pixel = [2, 100];
+    chart.resize();
+    expect(fake.resize).toHaveBeenCalled();
+    expect(labelOf(fake.setOption.mock.calls[1]?.[0])).toBe("left");
   });
 });

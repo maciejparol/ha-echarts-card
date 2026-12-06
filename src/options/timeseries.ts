@@ -1,5 +1,6 @@
 import type { Box } from "../data/aggregate";
 import type { Computed } from "../data/series";
+import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
 import { alpha, fade, type Theme } from "../theme";
 import type { MarkLine, Point, Series, YAxisConfig } from "../types";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
@@ -138,6 +139,22 @@ export const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
 const valueOf = (value: unknown): number | null => {
   const raw = Array.isArray(value) ? (value as unknown[])[1] : value;
   return typeof raw === "number" ? raw : null;
+};
+
+const extremesOf = (points: readonly Point[]): [Extreme, number, number][] => {
+  let max: [number, number] | undefined;
+  let min: [number, number] | undefined;
+  for (const [at, value] of points) {
+    if (value === null) continue;
+    if (!max || value > max[1]) max = [at, value];
+    if (!min || value < min[1]) min = [at, value];
+  }
+  return max && min
+    ? [
+        ["max", ...max],
+        ["min", ...min],
+      ]
+    : [];
 };
 
 const lastPoint = (points: readonly Point[]): Point | undefined => {
@@ -545,7 +562,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     if (series.show.extremas && series.type !== "band" && series.type !== "boxplot") {
       item.markPoint = {
         symbol: "circle",
-        symbolSize: 7,
+        symbolSize: PILL_SYMBOL,
         itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
         label: {
           show: true,
@@ -560,10 +577,22 @@ export const buildTimeseries = (context: BuildContext): Json => {
           borderRadius: 8,
           padding: [3, 7],
         },
-        data: [
-          { type: "max", name: t("max"), label: { position: "top", distance: 8 } },
-          { type: "min", name: t("min"), label: { position: "bottom", distance: 8 } },
-        ],
+        data: series.stack
+          ? [
+              { type: "max", name: t("max"), label: pillLabel("max") },
+              { type: "min", name: t("min"), label: pillLabel("min") },
+            ]
+          : extremesOf(computed.points).map(([extreme, at, value]) => ({
+              name: t(extreme),
+              coord: [at, value],
+              value,
+              pill: pillOf(
+                extreme,
+                formatSeriesValue(context, index, value),
+                theme.font,
+              ),
+              label: pillLabel(extreme),
+            })),
       };
     }
 

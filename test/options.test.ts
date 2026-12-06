@@ -150,6 +150,44 @@ describe("time series", () => {
     expect((option.legend as Json).show).toBe(true);
   });
 
+  it("marks the first highest and lowest values with pills sized to their text", () => {
+    const option = buildOption(
+      buildContext({ series: [{ entity: "sensor.a", show: { extremas: true } }] }, [
+        computed([
+          [START, 4],
+          [START + HOUR, 1],
+          [START + 2 * HOUR, null],
+          [START + 3 * HOUR, 9],
+          [NOW, 9],
+        ]),
+      ]),
+    );
+    const marks = (seriesOf(option)[0]?.markPoint as Json).data as Json[];
+    expect(marks.map(({ coord, value }) => [coord, value])).toEqual([
+      [[START + 3 * HOUR, 9], 9],
+      [[START + HOUR, 1], 1],
+    ]);
+    expect(marks.map((mark) => (mark.label as Json).position)).toEqual([
+      "top",
+      "bottom",
+    ]);
+    expect(marks.map((mark) => (mark.pill as Json).extreme)).toEqual(["max", "min"]);
+  });
+
+  it("leaves the extremes of a stacked series to ECharts, at the stacked height", () => {
+    const option = buildOption(
+      buildContext(
+        { series: [{ entity: "sensor.a", stack: "total", show: { extremas: true } }] },
+        [line],
+      ),
+    );
+    const marks = (seriesOf(option)[0]?.markPoint as Json).data as Json[];
+    expect(marks.map((mark) => [mark.type, mark.pill])).toEqual([
+      ["max", undefined],
+      ["min", undefined],
+    ]);
+  });
+
   it("stacks a band from its lower edge", () => {
     const band = computed([[START, 1]], { upper: [[START, 4]] });
     const option = buildOption(
