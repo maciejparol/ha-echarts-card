@@ -89,6 +89,11 @@ export const formatter = (
   const weekday = dates({ weekday: "short" });
   const month = dates({ month: "short", year: "numeric" });
   const relative = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
+  const units = (unit: "day" | "hour" | "minute") =>
+    new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "narrow" });
+  const days = units("day");
+  const hours = units("hour");
+  const minutes = units("minute");
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
     maximumFractionDigits: 1,
@@ -124,14 +129,14 @@ export const formatter = (
     },
     month: (at) => month.format(at),
     duration: (ms) => {
-      const minutes = Math.round(Math.abs(ms) / 60_000);
-      const days = Math.floor(minutes / 1440);
-      const hours = Math.floor((minutes % 1440) / 60);
-      const rest = minutes % 60;
+      const total = Math.round(Math.abs(ms) / 60_000);
+      const day = Math.floor(total / 1440);
+      const hour = Math.floor((total % 1440) / 60);
+      const minute = total % 60;
       const parts = [
-        days ? `${days} d` : "",
-        hours ? `${hours} h` : "",
-        rest || (!days && !hours) ? `${rest} min` : "",
+        day ? days.format(day) : "",
+        hour ? hours.format(hour) : "",
+        minute || (!day && !hour) ? minutes.format(minute) : "",
       ];
       return parts.filter(Boolean).join(" ");
     },

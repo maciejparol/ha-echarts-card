@@ -93,7 +93,7 @@ export interface SeriesConfig extends ActionsConfig {
   unit?: string;
   yaxis_id?: string;
   offset?: string;
-  compare?: string | { offset: string; name?: string; color?: string };
+  compare?: string | { offset?: string; name?: string; color?: string };
   group_by?: { func?: Func; duration?: string; fill?: Fill };
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
   transform?: string;

@@ -35,10 +35,15 @@ const UNIT_MS: Readonly<Record<string, number>> = {
 const WHOLE = /^([+-]?)\s*((?:\d+(?:\.\d+)?\s*[a-z]+\s*)+)$/i;
 const PART = /(\d+(?:\.\d+)?)\s*([a-z]+)/gi;
 
-export const parseDuration = (value: string | number): number => {
+export const parseDuration = (value: unknown): number => {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new Error(`Invalid duration: ${value}`);
     return value;
+  }
+  if (typeof value !== "string") {
+    throw new Error(
+      `Invalid duration: ${value === undefined ? "nothing" : JSON.stringify(value)}`,
+    );
   }
   const match = WHOLE.exec(value.trim());
   if (!match) throw new Error(`Invalid duration: "${value}"`);

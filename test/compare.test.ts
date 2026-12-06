@@ -56,6 +56,9 @@ describe("compare", () => {
     expect(() => config({ series: [{ entity: "sensor.a", compare: "0d" }] })).toThrow(
       /compare/,
     );
+    expect(() =>
+      config({ series: [{ entity: "sensor.a", compare: { name: "Then" } }] }),
+    ).toThrow("compare of sensor.a needs an offset, such as 1d");
   });
 
   it("says how long ago in the user's language", () => {
@@ -66,6 +69,12 @@ describe("compare", () => {
     expect(en.ago(36 * HOUR)).toBe("36 hours ago");
     const pl = formatter({ ...fakeHass(), locale: { language: "pl" } });
     expect(pl.ago(DAY)).toBe("wczoraj");
+  });
+
+  it("writes durations with the user's language's units", () => {
+    expect(formatter(fakeHass()).duration(DAY + 2 * HOUR + 60_000)).toBe("1d 2h 1m");
+    const de = formatter({ ...fakeHass(), locale: { language: "de" } });
+    expect(de.duration(30 * 60_000)).toBe("30 Min.");
   });
 
   it("draws columns from earlier as a dashed step over each column", () => {

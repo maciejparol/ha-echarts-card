@@ -25,6 +25,10 @@ describe("parseDuration", () => {
     expect(() => parseDuration(text)).toThrow();
   });
 
+  it.each([undefined, true, {}])("says %j is no duration", (value) => {
+    expect(() => parseDuration(value)).toThrow(/^Invalid duration/);
+  });
+
   it("leaves a missing duration missing", () => {
     expect(optionalDuration(undefined)).toBeUndefined();
     expect(optionalDuration("1min")).toBe(60_000);

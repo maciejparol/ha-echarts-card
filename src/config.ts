@@ -178,6 +178,9 @@ const percentilesOf = (raw: unknown, entity: string): number[] => {
 const compareOf = (raw: SeriesConfig["compare"], entity: string): Series["compare"] => {
   if (raw === undefined) return undefined;
   const { offset, name, color } = typeof raw === "object" ? raw : { offset: raw };
+  if (offset === undefined) {
+    throw new Error(`compare of ${entity} needs an offset, such as 1d`);
+  }
   const ms = Math.abs(parseDuration(offset));
   if (ms === 0) throw new Error(`compare of ${entity} must not be zero`);
   return { ms, name, color };
@@ -329,7 +332,17 @@ const spanUnit = (unit: string | undefined): string | undefined =>
   unit === "isoWeek" ? "week" : unit;
 
 const cssSize = (value: number | string | undefined, fallback: number): string =>
-  typeof value === "number" ? `${value}px` : (value ?? `${fallback}px`);
+  typeof value === "number" ||
+  (typeof value === "string" && /^\d+(\.\d+)?$/.test(value))
+    ? `${value}px`
+    : (value ?? `${fallback}px`);
+
+const zoomOf = (value: unknown): boolean | "slider" => {
+  if (value === undefined || value === false || value === "off") return false;
+  if (value === true || value === "on") return true;
+  if (value === "slider") return value;
+  throw new Error(`Invalid show.zoom "${show(value)}"; use one of: on, off, slider`);
+};
 
 const RAW_KEYS = new Set(["echarts_options", "echarts"]);
 
@@ -459,9 +472,7 @@ export const normalizeConfig = (input: unknown): Config => {
     },
     show: {
       legend: raw.show?.legend,
-      zoom:
-        raw.show?.zoom === "on" ||
-        (raw.show?.zoom !== "off" && (raw.show?.zoom ?? false)),
+      zoom: zoomOf(raw.show?.zoom),
       nowMarker: raw.show?.now_marker,
       toolbox: raw.show?.toolbox ?? false,
       gridLines: raw.show?.grid_lines ?? true,

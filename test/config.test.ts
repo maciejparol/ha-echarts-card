@@ -62,6 +62,16 @@ describe("normalizeConfig", () => {
   it("takes heights in pixels or CSS", () => {
     expect(config({ height: 300 }).height).toBe("300px");
     expect(config({ height: "40vh" }).height).toBe("40vh");
+    expect(config({ height: "300" }).height).toBe("300px");
+  });
+
+  it("reads zoom as on, off or a slider, and nothing else", () => {
+    expect(config({ show: { zoom: "on" } }).show.zoom).toBe(true);
+    expect(config({ show: { zoom: true } }).show.zoom).toBe(true);
+    expect(config({ show: { zoom: "off" } }).show.zoom).toBe(false);
+    expect(config({ show: { zoom: "slider" } }).show.zoom).toBe("slider");
+    expect(config().show.zoom).toBe(false);
+    expect(() => config({ show: { zoom: "wheel" } })).toThrow(/show.zoom "wheel"/);
   });
 
   it("merges all_series_config into each series", () => {

@@ -454,7 +454,7 @@ describe("distributions", () => {
     const first = (bars?.data as Json[])[0];
     const text = tooltip([{ dataIndex: 0, seriesIndex: 0, data: first }]);
     expect(text).toContain("20 – 21 °C");
-    expect(text).toContain("50% · 12 h");
+    expect(text).toContain("50% · 12h");
   });
 
   const co2 = {
