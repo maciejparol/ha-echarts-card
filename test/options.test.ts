@@ -58,6 +58,15 @@ describe("time series", () => {
     expect((option.legend as Json).show).toBe(false);
   });
 
+  it("animates the pulse on a layer of its own, so the rest is not drawn again", () => {
+    const option = buildOption(
+      buildContext({ series: [{ entity: "sensor.a" }] }, [line]),
+    );
+    const [main, pulse] = seriesOf(option);
+    expect(main?.zlevel).toBeUndefined();
+    expect(pulse).toMatchObject({ type: "effectScatter", zlevel: 1 });
+  });
+
   it("fills areas and draws columns", () => {
     const option = buildOption(
       buildContext(

@@ -525,6 +525,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
           name: names[index],
           type: context.still ? "scatter" : "effectScatter",
           yAxisIndex,
+          zlevel: 1,
           data: [last],
           symbolSize: 8,
           z: 5,
