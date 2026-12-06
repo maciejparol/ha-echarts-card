@@ -1,12 +1,9 @@
-// A Home Assistant that answers the card's history and statistics requests
-// with believable, repeatable data, so the card can be tried without one.
 import type { HassEntity, HomeAssistant } from "../src/ha";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** A repeatable random number in [0, 1) for a seed. */
 const random = (seed: number): number => {
   let value = (seed + 0x6d2b79f5) | 0;
   value = Math.imul(value ^ (value >>> 15), value | 1);
@@ -20,7 +17,6 @@ const hash = (text: string): number => {
   return value;
 };
 
-/** Smooth noise: random values every `every` ms, blended in between. */
 const noise = (id: string, at: number, every: number): number => {
   const step = Math.floor(at / every);
   const blend = (at % every) / every;
@@ -49,6 +45,7 @@ interface Numeric {
   stateClass?: string;
   icon?: string;
   value: (at: number) => number;
+  attributes?: (at: number) => Record<string, unknown>;
 }
 
 const ROOMS: Record<string, number> = {
@@ -71,7 +68,48 @@ const power = (at: number) =>
         : 0),
   );
 
+const outdoor = (at: number) =>
+  3 +
+  4.5 * wave(at, 14) +
+  3 * noise("outdoor", at, 9 * HOUR) +
+  7 * noise("outdoor-weather", at, 4 * DAY);
+
+const hourPrice = (at: number) => {
+  const hour = Math.floor(at / HOUR) * HOUR;
+  return Number(
+    (
+      0.58 +
+      0.24 * wave(hour, 19) +
+      0.12 * Math.max(0, wave(hour, 8)) -
+      0.3 * daylight(hour) +
+      0.1 * noise("price", hour, 5 * HOUR)
+    ).toFixed(3),
+  );
+};
+
+const prices = (from: number) =>
+  Array.from({ length: 24 }, (_, hour) => {
+    const start = new Date(from).setHours(hour);
+    return {
+      start: new Date(start).toISOString(),
+      end: new Date(start + HOUR).toISOString(),
+      value: hourPrice(start),
+    };
+  });
+
 const NUMERIC: Record<string, Numeric> = {
+  "sensor.electricity_price": {
+    name: "Electricity price",
+    unit: "PLN/kWh",
+    value: hourPrice,
+    attributes: (at) => {
+      const today = new Date(at).setHours(0, 0, 0, 0);
+      return {
+        raw_today: prices(today),
+        raw_tomorrow: prices(new Date(today).setDate(new Date(today).getDate() + 1)),
+      };
+    },
+  },
   "sensor.power": { name: "Power", unit: "W", stateClass: "measurement", value: power },
   "sensor.solar_power": {
     name: "Solar",
@@ -96,12 +134,14 @@ const NUMERIC: Record<string, Numeric> = {
     name: "Outdoor",
     unit: "°C",
     stateClass: "measurement",
+    value: outdoor,
+  },
+  "sensor.heat_pump_power": {
+    name: "Heat pump",
+    unit: "W",
+    stateClass: "measurement",
     value: (at) =>
-      3 +
-      4.5 * wave(at, 14) +
-      3 * noise("outdoor", at, 9 * HOUR) +
-      // The weather drifts from day to day.
-      7 * noise("outdoor-weather", at, 4 * DAY),
+      Math.max(150, 2300 - 105 * outdoor(at) + 900 * noise("heat-pump", at, 2 * HOUR)),
   },
   "sensor.humidity": {
     name: "Humidity",
@@ -120,6 +160,28 @@ const NUMERIC: Record<string, Numeric> = {
           520 * Math.max(0, wave(at, 21)) +
           260 * Math.max(0, wave(at, 8)) +
           180 * noise("co2", at, HOUR),
+      ),
+  },
+  "sensor.wind_direction": {
+    name: "Wind direction",
+    unit: "°",
+    value: (at) =>
+      (((250 +
+        220 * noise("wind-from", at, 7 * HOUR) +
+        70 * noise("wind-veer", at, 50 * MINUTE)) %
+        360) +
+        360) %
+      360,
+  },
+  "sensor.wind_speed": {
+    name: "Wind speed",
+    unit: "km/h",
+    value: (at) =>
+      Math.max(
+        0,
+        15 +
+          26 * noise("wind-speed", at, 4 * HOUR) +
+          9 * noise("gust", at, 12 * MINUTE),
       ),
   },
   "sensor.cpu": {
@@ -142,6 +204,17 @@ const NUMERIC: Record<string, Numeric> = {
     name: "Car",
     unit: "%",
     value: (at) => 63 + 3 * noise("car", at, HOUR),
+  },
+  "sensor.house_power": {
+    name: "House",
+    unit: "W",
+    stateClass: "measurement",
+    value: (at) =>
+      380 +
+      Object.entries(ROOMS).reduce(
+        (sum, [room, watts]) => sum + watts * (1 + 0.25 * noise(room, at, 20 * MINUTE)),
+        0,
+      ),
   },
   "sensor.grid_energy_today": { name: "Grid", unit: "kWh", value: () => 6.4 },
   "sensor.solar_energy_today": { name: "Solar", unit: "kWh", value: () => 9.8 },
@@ -168,7 +241,6 @@ const NUMERIC: Record<string, Numeric> = {
 interface Textual {
   name: string;
   states: string[];
-  /** Mean minutes a state lasts. */
   minutes: number;
 }
 
@@ -187,7 +259,6 @@ const TEXTUAL: Record<string, Textual> = {
   },
 };
 
-/** Runs of states from a repeatable sequence of durations. */
 const runs = (id: string, start: number, end: number): { s: string; lu: number }[] => {
   const spec = TEXTUAL[id];
   if (!spec) return [];
@@ -258,7 +329,6 @@ const statistics = (message: Record<string, unknown>) => {
       mean,
       min: Math.min(...samples),
       max: Math.max(...samples),
-      // The energy of the period, from the mean power.
       change: id === "sensor.energy" ? (mean * period) / HOUR / 1000 : undefined,
       state: numeric.value(at + period),
     });
@@ -274,6 +344,7 @@ const entity = (id: string, at: number): HassEntity => {
   };
   if (numeric?.unit) attributes.unit_of_measurement = numeric.unit;
   if (numeric?.stateClass) attributes.state_class = numeric.stateClass;
+  Object.assign(attributes, numeric?.attributes?.(at));
   const time = new Date(at).toISOString();
   return {
     entity_id: id,
@@ -284,7 +355,7 @@ const entity = (id: string, at: number): HassEntity => {
   };
 };
 
-export const ENTITY_IDS = [...Object.keys(NUMERIC), ...Object.keys(TEXTUAL)];
+const ENTITY_IDS = [...Object.keys(NUMERIC), ...Object.keys(TEXTUAL)];
 
 export const mockHass = (
   dark: boolean,
@@ -318,7 +389,6 @@ export const mockHass = (
         : message.type === "recorder/statistics_during_period"
           ? statistics(message)
           : {};
-    // A little latency, as from a real server.
     return new Promise((resolve) =>
       setTimeout(
         () => {
@@ -334,7 +404,6 @@ export const mockHass = (
   },
 });
 
-/** A copy of a Home Assistant with the live entities moved to a new time. */
 export const tick = (hass: HomeAssistant, at = Date.now()): HomeAssistant => {
   const states = { ...hass.states };
   for (const id of [

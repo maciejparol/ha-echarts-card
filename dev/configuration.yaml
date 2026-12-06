@@ -1,5 +1,3 @@
-# Home Assistant for trying the card: demo sensors that change, with history
-# and long-term statistics, and a dashboard of examples (ECharts in the sidebar).
 default_config:
 
 logger:

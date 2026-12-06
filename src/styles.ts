@@ -25,6 +25,14 @@ export const cardStyles = css`
     letter-spacing: 0.1px;
     line-height: 1.3;
   }
+  .title.action {
+    cursor: pointer;
+    border-radius: 6px;
+    outline: none;
+  }
+  .title.action:focus-visible {
+    box-shadow: 0 0 0 2px var(--primary-color);
+  }
   .states {
     display: flex;
     flex-wrap: wrap;
@@ -144,6 +152,102 @@ export const cardStyles = css`
     to {
       stroke-dashoffset: 0;
     }
+  }
+  .data {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--ha-card-background, var(--card-background-color, #fff));
+    color: var(--primary-text-color);
+  }
+  .data-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  .data-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--secondary-text-color);
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .data-button {
+    padding: 3px 10px;
+    border: 1px solid var(--divider-color, #ddd);
+    border-radius: 999px;
+    background: none;
+    color: var(--primary-text-color);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .data-button:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+  }
+  .data-button:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+  .data-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 0 12px 8px;
+    outline: none;
+  }
+  .data-scroll:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--primary-color);
+  }
+  .data table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .data th,
+  .data td {
+    padding: 5px 8px;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--divider-color, #ddd) 70%, transparent);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .data th:first-child {
+    text-align: left;
+  }
+  .data thead th {
+    position: sticky;
+    top: 0;
+    background: var(--ha-card-background, var(--card-background-color, #fff));
+    color: var(--secondary-text-color);
+    font-weight: 600;
+  }
+  .data tbody th {
+    color: var(--secondary-text-color);
+    font-weight: 400;
+  }
+  .data .dot {
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: middle;
+    box-shadow: none;
+  }
+  .data .data-empty {
+    padding: 24px 8px;
+    color: var(--secondary-text-color);
+    text-align: center;
+  }
+  .data-note {
+    padding: 6px 12px;
+    color: var(--secondary-text-color);
+    font-size: 11px;
   }
   @media (prefers-reduced-motion: reduce) {
     .skeleton path {

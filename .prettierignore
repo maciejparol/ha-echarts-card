@@ -4,3 +4,5 @@ site/
 coverage/
 screenshots/
 docs/images/
+test-results/
+playwright-report/

@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EChartsCard } from "../src/card";
 import "../src/index";
 import type { Json } from "../src/options/common";
-import { HOUR, NOW, entity, fakeHass } from "./fixtures";
+import type { HomeAssistant } from "../src/ha";
+import { DAY, HOUR, NOW, entity, fakeHass } from "./fixtures";
 
 const chart = vi.hoisted(() => ({
   setOption: vi.fn(),
   resize: vi.fn(),
   dispose: vi.fn(),
   on: vi.fn(),
+  onMove: vi.fn(),
+  setGroup: vi.fn(),
 }));
 
 vi.mock("../src/echarts", () => ({ createChart: () => chart }));
@@ -32,6 +35,8 @@ const history = {
   ],
 };
 
+type CallWS = (message: Record<string, unknown>) => Promise<unknown>;
+
 const settle = async (card: EChartsCard) => {
   await vi.advanceTimersByTimeAsync(500);
   await card.updateComplete;
@@ -50,6 +55,11 @@ const header = (card: EChartsCard) =>
   (card.shadowRoot?.querySelector(".header")?.textContent ?? "")
     .replace(/\s+/g, " ")
     .trim();
+
+const press = (element: Element | null | undefined) => {
+  element?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  element?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+};
 
 const lastOption = () => chart.setOption.mock.lastCall?.[0] as Json | undefined;
 const firstSeriesData = () =>
@@ -130,6 +140,154 @@ describe("echarts-card", () => {
     expect(firstSeriesData().at(-1)).toEqual([NOW + 6_000, 21]);
   });
 
+  it("colors the value in the header by its threshold", async () => {
+    const card = await mount(
+      {
+        series: [
+          {
+            entity: "sensor.temperature",
+            color_threshold: [
+              { value: 0, color: "#0000ff" },
+              { value: 21, color: "#ff0000" },
+            ],
+          },
+        ],
+      },
+      fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+    );
+    const state = card.shadowRoot?.querySelector<HTMLElement>(".state");
+    expect(state?.style.getPropertyValue("--state-color")).toBe("#ff0000");
+  });
+
+  it("joins the group of charts that share a cursor and zoom", async () => {
+    const card = await mount(
+      { group: "climate", series: [{ entity: "sensor.temperature" }] },
+      fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+    );
+    expect(chart.setGroup).toHaveBeenLastCalledWith("climate");
+    card.setConfig({
+      type: "custom:echarts-card",
+      series: [{ entity: "sensor.temperature" }],
+    });
+    expect(chart.setGroup).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("names a comparison by how long ago it was, in the series' color", async () => {
+    await mount(
+      { series: [{ entity: "sensor.temperature", compare: "1d" }] },
+      fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+    );
+    const [today, yesterday] = (lastOption()?.series ?? []) as Json[];
+    expect(today?.name).toBe("Living room");
+    expect(yesterday?.name).toBe("Living room (yesterday)");
+    expect((yesterday?.itemStyle as Json).color).toBe((today?.itemStyle as Json).color);
+  });
+
+  describe("on an Energy dashboard", () => {
+    const collection = () => {
+      const listeners: ((data: { start: Date; end?: Date }) => void)[] = [];
+      let period = { start: new Date(NOW - 7 * DAY), end: new Date(NOW - 1) };
+      return {
+        subscribe: vi.fn((listener: (data: { start: Date; end?: Date }) => void) => {
+          listeners.push(listener);
+          listener(period);
+          return vi.fn();
+        }),
+        select(start: number, end: number) {
+          period = { start: new Date(start), end: new Date(end - 1) };
+          for (const listener of listeners) listener(period);
+        },
+      };
+    };
+    const withEnergy = (callWS: CallWS, connection: Record<string, unknown>) =>
+      ({
+        ...fakeHass([temperature("21.5", NOW)], callWS),
+        connection,
+      }) as HomeAssistant;
+    const windowOf = (call: unknown[] | undefined) => {
+      const message = call?.[0] as Record<string, unknown> | undefined;
+      return [message?.start_time, message?.end_time, message?.period];
+    };
+
+    it("shows the period picked there, with statistics to suit its length", async () => {
+      const energy = collection();
+      const callWS = vi.fn<CallWS>(() => Promise.resolve({}));
+      const card = await mount(
+        {
+          energy_date_selection: true,
+          series: [{ entity: "sensor.temperature", statistics: true }],
+        },
+        withEnergy(callWS, { _energy: energy }),
+      );
+      expect(callWS).toHaveBeenCalledTimes(1);
+      expect(windowOf(callWS.mock.lastCall)).toEqual([
+        new Date(NOW - 7 * DAY).toISOString(),
+        new Date(NOW).toISOString(),
+        "day",
+      ]);
+      energy.select(NOW - DAY, NOW);
+      await settle(card);
+      expect(callWS).toHaveBeenCalledTimes(2);
+      expect(windowOf(callWS.mock.lastCall)).toEqual([
+        new Date(NOW - DAY).toISOString(),
+        new Date(NOW).toISOString(),
+        "hour",
+      ]);
+    });
+
+    it("finds a collection of its own key, or keeps to its own window", async () => {
+      const energy = collection();
+      const callWS = vi.fn<CallWS>(() => Promise.resolve(history));
+      await mount(
+        {
+          energy_date_selection: true,
+          collection_key: "energy_custom",
+          series: [{ entity: "sensor.temperature" }],
+        },
+        withEnergy(callWS, { _energy_custom: energy }),
+      );
+      expect(energy.subscribe).toHaveBeenCalledTimes(1);
+      document.body.replaceChildren();
+
+      const alone = vi.fn<CallWS>(() => Promise.resolve(history));
+      await mount(
+        { energy_date_selection: true, series: [{ entity: "sensor.temperature" }] },
+        withEnergy(alone, {}),
+      );
+      expect(alone).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(10_000);
+      const [start, end] = windowOf(alone.mock.lastCall);
+      expect(Date.parse(String(end)) - Date.parse(String(start))).toBe(DAY);
+    });
+  });
+
+  it("stops moving when the system asks for less motion", async () => {
+    let reduce = false;
+    let changed: (() => void) | undefined;
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          get matches() {
+            return query.includes("reduced-motion") && reduce;
+          },
+          addEventListener: (_type: string, listener: () => void) => {
+            if (query.includes("reduced-motion")) changed = listener;
+          },
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    const card = await mount(
+      { series: [{ entity: "sensor.temperature" }] },
+      fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+    );
+    expect(lastOption()?.animation).toBe(true);
+    reduce = true;
+    changed?.();
+    await card.updateComplete;
+    expect(lastOption()?.animation).toBe(false);
+    spy.mockRestore();
+  });
+
   it("opens more info from the header", async () => {
     const card = await mount(
       { series: [{ entity: "sensor.temperature" }] },
@@ -139,8 +297,133 @@ describe("echarts-card", () => {
     card.addEventListener("hass-more-info", (event) => {
       opened((event as CustomEvent<{ entityId: string }>).detail.entityId);
     });
-    card.shadowRoot?.querySelector<HTMLElement>(".state")?.click();
+    press(card.shadowRoot?.querySelector(".state"));
     expect(opened).toHaveBeenCalledWith("sensor.temperature");
+  });
+
+  describe("actions", () => {
+    const actionsOf = (card: EChartsCard) => {
+      const fired = vi.fn();
+      card.addEventListener("hass-action", (event) => {
+        const { config, action } = (
+          event as CustomEvent<{ config: Json; action: string }>
+        ).detail;
+        fired(action, config);
+      });
+      return fired;
+    };
+    const mountWith = (config: Record<string, unknown>) =>
+      mount(
+        { series: [{ entity: "sensor.temperature" }], ...config },
+        fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+      );
+
+    it("taps, holds and double taps the values in the header", async () => {
+      const card = await mountWith({
+        title: "Climate",
+        tap_action: { action: "navigate", navigation_path: "/energy" },
+        series: [
+          {
+            entity: "sensor.temperature",
+            hold_action: { action: "more-info" },
+            double_tap_action: { action: "toggle" },
+          },
+        ],
+      });
+      const fired = actionsOf(card);
+      const state = card.shadowRoot?.querySelector(".state");
+
+      press(state);
+      expect(fired).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fired).toHaveBeenLastCalledWith("tap", {
+        entity: "sensor.temperature",
+        tap_action: { action: "navigate", navigation_path: "/energy" },
+        hold_action: { action: "more-info" },
+        double_tap_action: { action: "toggle" },
+      });
+
+      press(state);
+      press(state);
+      expect(fired).toHaveBeenLastCalledWith("double_tap", expect.anything());
+
+      state?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(600);
+      state?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fired).toHaveBeenLastCalledWith("hold", expect.anything());
+      expect(fired).toHaveBeenCalledTimes(3);
+    });
+
+    it("gives the title the card's actions, and the chart its series'", async () => {
+      const card = await mountWith({
+        title: "Climate",
+        tap_action: { action: "navigate", navigation_path: "/history" },
+      });
+      const fired = actionsOf(card);
+      press(card.shadowRoot?.querySelector(".title"));
+      expect(fired).toHaveBeenLastCalledWith(
+        "tap",
+        expect.objectContaining({ entity: "sensor.temperature" }),
+      );
+      const handler = (name: string) =>
+        chart.on.mock.calls.findLast(([event]) => event === name)?.[1] as (
+          params: Json,
+        ) => void;
+      handler("mousedown")({ seriesId: "s0", at: [0, 0] });
+      handler("click")({ seriesId: "s0", at: [0, 0] });
+      expect(fired).toHaveBeenCalledTimes(2);
+      handler("mousedown")({ seriesId: "s0-average", at: [0, 0] });
+      handler("click")({ seriesId: "s0-average", at: [0, 0] });
+      expect(fired).toHaveBeenCalledTimes(3);
+    });
+
+    it("needs an action in each", () => {
+      const card = document.createElement("echarts-card");
+      expect(() => {
+        card.setConfig({
+          type: "custom:echarts-card",
+          series: [{ entity: "sensor.a", tap_action: "toggle" }],
+        });
+      }).toThrow(/tap_action/);
+    });
+  });
+
+  it("clears an error in drawing once the configuration is fixed", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    const hass = fakeHass([temperature("21.5", NOW - HOUR)], callWS);
+    const series = [{ entity: "sensor.temperature" }];
+    const card = await mount({ series, echarts_options: { title: "EVAL:(" } }, hass);
+    expect(card.shadowRoot?.querySelector(".error")?.textContent).toMatch(/\S/);
+    card.setConfig({
+      type: "custom:echarts-card",
+      series,
+      echarts_options: { title: { text: "Fixed" } },
+    });
+    await settle(card);
+    expect(card.shadowRoot?.querySelector(".error")).toBeNull();
+    expect(lastOption()?.title).toEqual({ text: "Fixed" });
+    expect(callWS).toHaveBeenCalledTimes(1);
+  });
+
+  it("speaks the language the user switches to at once", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    const hass = fakeHass([temperature("21.5", NOW - HOUR)], callWS);
+    const card = await mount(
+      { show: { toolbox: true }, series: [{ entity: "sensor.temperature" }] },
+      hass,
+    );
+    const title = () =>
+      (lastOption()?.toolbox as { feature: Record<string, Json> }).feature.myTable
+        ?.title;
+    expect(title()).toBe("Data table");
+    card.hass = {
+      ...hass,
+      language: "pl",
+      locale: { ...(hass.locale ?? { language: "pl" }), language: "pl" },
+    };
+    await card.updateComplete;
+    expect(title()).toBe("Tabela danych");
   });
 
   it("shows a gauge from the current state without loading history", async () => {
@@ -186,6 +469,59 @@ describe("echarts-card", () => {
     expect(() => {
       card.setConfig({ type: "custom:echarts-card" });
     }).toThrow(/series/);
+  });
+
+  it("shows its data as a table, and as a CSV, from the toolbox", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    const card = await mount(
+      {
+        title: "Climate",
+        show: { toolbox: true },
+        series: [{ entity: "sensor.temperature" }],
+      },
+      fakeHass([temperature("21.5", NOW - HOUR)], callWS),
+    );
+    const toolbox = lastOption()?.toolbox as { feature: Record<string, Json> };
+    (toolbox.feature.myTable?.onclick as () => void)();
+    await settle(card);
+
+    const dialog = card.shadowRoot?.querySelector(".data");
+    expect(dialog?.getAttribute("aria-label")).toBe("Data table");
+    const text = (cell: Element) => cell.textContent.replace(/\s+/g, " ").trim();
+    const heads = [...(dialog?.querySelectorAll("thead th") ?? [])].map(text);
+    const rows = [...(dialog?.querySelectorAll("tbody tr") ?? [])].map((row) =>
+      [...row.children].map(text),
+    );
+    expect(heads).toEqual(["Time", "Living room"]);
+    expect(rows.map((row) => row[1])).toEqual(["21.5 °C", "20 °C"]);
+    expect(card.shadowRoot?.activeElement?.classList.contains("close")).toBe(true);
+
+    const blobs: Blob[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      if (blob instanceof Blob) blobs.push(blob);
+      return "blob:csv";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    dialog?.querySelector<HTMLButtonElement>(".data-button:not(.close)")?.click();
+    expect(saved).toEqual(["climate-2026-12-05.csv"]);
+    expect(await blobs[0]?.text()).toBe(
+      "\uFEFFTime,Living room (°C)\r\n" +
+        `${new Date(NOW - 2 * HOUR).toISOString()},20\r\n` +
+        `${new Date(NOW - HOUR).toISOString()},21.5\r\n`,
+    );
+    vi.restoreAllMocks();
+
+    dialog?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await card.updateComplete;
+    expect(card.shadowRoot?.querySelector(".data")).toBeNull();
   });
 
   it("suggests a numeric sensor for a new card", () => {

@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
-      id-token: write # signs the build provenance
+      id-token: write
       attestations: write
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -31,7 +31,6 @@ jobs:
       - id: draft
         uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
         with:
-          # The tag is created on this commit when the draft is published.
           commitish: ${{ github.sha }}
           version: ${{ inputs.version }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,10 +46,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          # A release must not depend on what other runs left in the cache.
           package-manager-cache: false
       - name: Build the card
-        # After the version is stamped: the card logs it in the browser console.
         run: |
           pnpm install --frozen-lockfile
           pnpm run build

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { computeSpan, startOf } from "../src/span";
 import { DAY, HOUR } from "./fixtures";
 
-// Saturday, 5 December 2026, 14:37:12.
 const AT = new Date(2026, 11, 5, 14, 37, 12).getTime();
 
 describe("startOf", () => {

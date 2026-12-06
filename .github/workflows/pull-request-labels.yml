@@ -1,7 +1,6 @@
 name: Pull request labels
 
 on:
-  # Not pull_request_target, which GitHub restricts on public repositories.
   pull_request:
     types: [opened, reopened, synchronize, edited]
 
@@ -10,8 +9,6 @@ permissions: {}
 jobs:
   label:
     name: Label by changed files and branch
-    # Pull requests from forks and Dependabot get a read-only token, so they are
-    # labeled by hand (Dependabot labels its own).
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
       && github.actor != 'dependabot[bot]'

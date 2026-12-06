@@ -28,6 +28,9 @@ więc przesiadka zajmuje kilka minut.
 
 ## Co potrafi
 
+- **Boxploty** każdego dnia: kwartyle, mediana i skrajne wartości.
+- **Ceny dynamiczne i prognozy** z listy w atrybucie (`data_attribute`, np.
+  `[raw_today, raw_tomorrow]` z Nord Pool), z wyróżnioną bieżącą godziną.
 - **Linie, obszary, słupki, punkty i pasma min–maks** z historii albo ze
   statystyk długoterminowych, z `group_by`, `transform`, `data_generator`,
   `offset` (np. porównanie z wczoraj) i progami kolorów.
@@ -38,12 +41,38 @@ więc przesiadka zajmuje kilka minut.
   pomiarów.
 - **Oś czasu stanów**: kto był w domu, światła, tryby pompy ciepła.
 - **Sankey** (przepływ energii) i **radar**.
+- **Korelacja**: jeden czujnik względem drugiego (np. moc pompy ciepła
+  względem temperatury na zewnątrz), z linią trendu.
+- **Histogram** i **czas w zakresie**: jak rozkładały się wartości i jaką
+  część dnia CO₂ było dobre, średnie albo złe.
+- **Róża wiatrów**: skąd i jak mocno wiało.
+- **Treemap** i **sunburst**: dom → piętro → pokój, z resztą jako „Pozostałe”.
 - Pulsujący ostatni punkt, poświata, gradienty, płynne animacje.
 - Osobna oś dla każdej jednostki, bez konfiguracji.
-- Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
+- Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka, **tabela
+  danych** i **pobieranie CSV** (`show.toolbox: true`).
+- **Wspólny kursor i zoom** kart z tym samym `group`: najedź na jeden
+  wykres, a pozostałe pokażą tę samą chwilę.
+- **Porównanie** z wczoraj albo z zeszłym tygodniem jedną linijką
+  (`compare: 1d`), ze zmianą w dymku: ▲ 120 W · 15%.
+- **Średnia krocząca**, **linia trendu** i **percentyle** na każdej serii:
+  `moving_average: 24h`, `trendline: true`, `percentiles: [10, 90]`.
+- **Akcje** jak w kartach Home Assistant: `tap_action`, `hold_action`,
+  `double_tap_action` na wartościach w nagłówku i na seriach w wykresie
+  (np. przejście do panelu Energia albo przełączenie encji).
+- Na dashboardzie **Energia** wykres pokazuje okres wybrany w kalendarzu
+  (`energy_date_selection: true`), ze statystykami godzinowymi, dziennymi
+  albo miesięcznymi zależnie od jego długości.
+- **Zacieniowane okresy** z innej encji (grzanie, tania energia) i **linie
+  odniesienia** z wartości albo stanu encji, np. temperatury zadanej.
+- Bez animacji i pulsowania, gdy system prosi o **ograniczenie ruchu**.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
-  czasowa jak w Twoim profilu; interfejs po polsku.
-- Edytor wizualny dla podstawowych opcji.
+  czasowa jak w Twoim profilu; interfejs po polsku i w sześciu innych
+  językach.
+- **Edytor wizualny** dla prawie wszystkich opcji, w zwijanych sekcjach:
+  serie z kolorami i akcjami, okno czasu, nagłówek, wygląd, efekty, osie Y,
+  znaczniki, interakcje. Generatory danych, progi kolorów i ustawienia
+  statystyk zostają w YAML.
 
 ## Instalacja
 
@@ -93,16 +122,21 @@ rosną na żywo, a okno przesuwa się z zegarem.
 
 ## Rodzaje wykresów
 
-| `chart_type`           | Pokazuje                                | Każda seria daje                                                             |
-| ---------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
-| `line` (domyślny)      | Wartości w czasie                       | Historię lub statystyki; `type`: `line`, `area`, `column`, `scatter`, `band` |
-| `donut`, `pie`, `rose` | Udziały w całości                       | Jedną wartość                                                                |
-| `gauge`                | Wskaźnik albo pierścienie               | Jedną wartość; `min`, `max`, `color_threshold`                               |
-| `radar`                | Wartości dookoła koła                   | Jedną wartość                                                                |
-| `heatmap`              | Wartość dla każdej godziny każdego dnia | Statystyki godzinowe                                                         |
-| `calendar`             | Wartość dla każdego dnia                | Statystyki dzienne                                                           |
-| `timeline`             | Stany jako kolorowe paski               | Historię stanów                                                              |
-| `sankey`               | Przepływy między węzłami                | Jedną wartość; `source` to węzeł, z którego płynie                           |
+| `chart_type`           | Pokazuje                                | Każda seria daje                                                                        |
+| ---------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| `line` (domyślny)      | Wartości w czasie                       | Historię lub statystyki; `type`: `line`, `area`, `column`, `scatter`, `band`, `boxplot` |
+| `donut`, `pie`, `rose` | Udziały w całości                       | Jedną wartość                                                                           |
+| `gauge`                | Wskaźnik albo pierścienie               | Jedną wartość; `min`, `max`, `color_threshold`                                          |
+| `radar`                | Wartości dookoła koła                   | Jedną wartość                                                                           |
+| `heatmap`              | Wartość dla każdej godziny każdego dnia | Statystyki godzinowe                                                                    |
+| `calendar`             | Wartość dla każdego dnia                | Statystyki dzienne                                                                      |
+| `timeline`             | Stany jako kolorowe paski               | Historię stanów                                                                         |
+| `sankey`               | Przepływy między węzłami                | Jedną wartość; `source` to węzeł, z którego płynie                                      |
+| `xy`                   | Jedną wartość względem drugiej          | Statystyki godzinowe; pierwsza seria to oś X, reszta dostaje linię trendu               |
+| `histogram`            | Jak często występowała każda wartość    | Historię; `bin_size` to szerokość słupka                                                |
+| `time_in_range`        | Czas między progami                     | Historię; pasek dzielony przez `color_threshold` (z `name`)                             |
+| `wind_rose`            | Skąd i jak mocno wiało                  | Historię; pierwsza seria to kierunek, druga prędkość                                    |
+| `treemap`, `sunburst`  | Części części całości                   | Jedną wartość; `source` to grupa, np. `[Dom, Parter]`                                   |
 
 „Jedna wartość” to bieżący stan albo `aggregate` z okna, np. `max` lub
 `delta`.
@@ -144,17 +178,31 @@ series:
 ```
 
 ```yaml
-# Dziś i wczoraj
+# Kiedy grzała pompa ciepła i jaka była temperatura zadana
+type: custom:echarts-card
+mark_areas:
+  - entity: climate.pompa_ciepla
+    attribute: hvac_action
+    state: heating
+    name: Grzanie
+    color: "#EF4444"
+mark_lines:
+  - entity: climate.salon
+    attribute: temperature
+    name: Zadana
+series:
+  - entity: sensor.temperatura_salon
+```
+
+```yaml
+# Dziś i wczoraj: wczoraj przerywaną linią, zmiana w dymku
 type: custom:echarts-card
 span: { start: day }
 series:
   - entity: sensor.moc
     name: Dziś
     type: area
-  - entity: sensor.moc
-    name: Wczoraj
-    offset: -1d
-    show: { pulse: false, in_header: false }
+    compare: { offset: 1d, name: Wczoraj }
 ```
 
 ## Przesiadka z apexcharts-card
@@ -177,10 +225,25 @@ Błędy konfiguracji karta pokazuje sama.
 **Dane starsze niż trzyma rekorder?** Użyj `statistics` — statystyki
 długoterminowe są przechowywane bezterminowo.
 
+**Jak dostać liczby z wykresu?** Włącz `show.toolbox`. Przycisk tabeli
+pokazuje wszystkie wartości z okna, od najnowszych, w Twoim języku i
+jednostkach; Escape ją zamyka. Przycisk CSV pobiera je wszystkie, kolumna
+na serię, z czasem w ISO 8601 (UTC) i zwykłymi liczbami, gotowe do arkusza.
+Zacieniowane okresy i to, co rysowane jest na wierzchu, np. średnie
+kroczące, są pominięte.
+
+**Jakie języki?** Teksty karty i edytor wizualny są po angielsku, polsku,
+niemiecku, hiszpańsku, francusku, włosku i niderlandzku, według Twojego
+profilu; w innych językach karta mówi po angielsku. Nazwy, stany, liczby i
+daty pochodzą z Home Assistant, w każdym jego języku. Nowy język to jeden
+plik: zobacz [CONTRIBUTING.md](CONTRIBUTING.md#translations).
+
 **Która wersja?** Konsola przeglądarki pokazuje `ECHARTS-CARD` z numerem.
 
 ## Współpraca
 
 Pomysły, zgłoszenia i pull requesty są mile widziane; zobacz
-[CONTRIBUTING.md](CONTRIBUTING.md). Licencja [MIT](LICENSE); Apache ECharts
-jest na licencji Apache 2.0.
+[CONTRIBUTING.md](CONTRIBUTING.md). Każdy pull request jest porównywany,
+karta po karcie, ze zrzutami ekranu dema, więc zmianę wyglądu wykresu widać
+w przeglądzie. Licencja [MIT](LICENSE); Apache ECharts jest na licencji
+Apache 2.0.

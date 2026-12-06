@@ -1,10 +1,4 @@
-# Development tools and tasks. Install mise (https://mise.jdx.dev), then:
-#   mise install          # the tools below
-#   mise run setup        # dependencies
-#   mise tasks            # everything else
-
 [settings]
-# The Node version lives in .nvmrc, which nvm, fnm and the CI actions read too.
 idiomatic_version_file_enable_tools = ["node"]
 
 [tools]
@@ -31,7 +25,7 @@ description = "Rebuild the card on every change"
 run = "pnpm run watch"
 
 [tasks.demo]
-description = "The live demo, with a mocked Home Assistant, at http://localhost:8000"
+description = "The live demo, with a mocked Home Assistant, at http://localhost:8000 or the next free port"
 run = "pnpm run demo"
 
 [tasks.screenshots]

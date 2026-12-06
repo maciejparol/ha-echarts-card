@@ -1,5 +1,3 @@
-// Just enough YAML to show the examples' configurations.
-
 const RESERVED = /^(true|false|null|yes|no|on|off|y|n)$/i;
 const INDICATOR = /^[\s\-?:,[\]{}#&*!|>'"%@`~]/;
 

@@ -1,6 +1,6 @@
-// Charts laid out in cells: hour-by-day heatmaps, calendars and state timelines.
 import { graphic } from "echarts/core";
 import { reduce } from "../data/aggregate";
+import { extent } from "../data/stats";
 import { language } from "../format";
 import { startOf } from "../span";
 import { alpha, readableOn } from "../theme";
@@ -20,14 +20,12 @@ import { timeAxis } from "./timeseries";
 
 const HOUR = 3_600_000;
 
-/** A local date as YYYY-MM-DD, which calendars use. */
 export const dateKey = (at: number): string => {
   const date = new Date(at);
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-/** Reduces points by a key, such as the day they fall on. */
 const bucketize = <K>(points: readonly Point[], key: (at: number) => K, func: Func) => {
   const groups = new Map<K, number[]>();
   for (const [at, value] of points) {
@@ -40,7 +38,6 @@ const bucketize = <K>(points: readonly Point[], key: (at: number) => K, func: Fu
   return new Map([...groups].map(([name, values]) => [name, reduce(values, func)]));
 };
 
-/** The colors of a heatmap: thresholds when given, else the series' color fading in. */
 const visualMap = (
   context: BuildContext,
   series: Series,
@@ -67,8 +64,7 @@ const visualMap = (
       pieces: thresholdPieces(context, series),
     };
   }
-  const min = values.length ? Math.min(...values) : 0;
-  const max = values.length ? Math.max(...values) : 1;
+  const [min, max] = extent(values) ?? [0, 1];
   return {
     ...common,
     type: "continuous",
@@ -97,7 +93,6 @@ export const buildHeatmap = (context: BuildContext): Json => {
   const func = series.aggregate ?? series.groupBy?.func ?? "avg";
 
   const days: number[] = [];
-  // Days are 23 to 25 hours long; 26 hours on always lands in the next one.
   for (
     let day = startOf(span.start, "day");
     day < span.end;
@@ -230,7 +225,6 @@ export const buildCalendar = (context: BuildContext): Json => {
         color: theme.secondary,
         fontSize: 9,
         firstDay: 1,
-        // Sunday first, as ECharts expects; 4 January 2026 was a Sunday.
         nameMap: Array.from({ length: 7 }, (_, day) =>
           weekdays.format(new Date(2026, 0, 4 + day)),
         ),
@@ -273,7 +267,7 @@ export const buildCalendar = (context: BuildContext): Json => {
   };
 };
 
-const ACTIVE = new Set([
+export const ACTIVE = new Set([
   "on",
   "open",
   "opening",
@@ -311,12 +305,7 @@ const hash = (text: string): number => {
   return value;
 };
 
-/** The color of a state in a timeline: configured, or chosen by what it means. */
-export const stateColor = (
-  context: BuildContext,
-  series: Series,
-  state: string,
-): string => {
+const stateColor = (context: BuildContext, series: Series, state: string): string => {
   const own = series.stateColors[state];
   if (own) return context.resolve(own);
   const color = context.colors[series.index] ?? context.theme.primary;
@@ -345,7 +334,6 @@ interface RenderApi {
   size(value: number[]): number[];
 }
 
-/** The segments of a timeline: one per run of the same state, clipped to the window. */
 export const segments = (context: BuildContext): Segment[] => {
   const { data, hass, span, now } = context;
   const until = Math.min(now, span.end);
@@ -385,7 +373,16 @@ export const buildTimeline = (context: BuildContext): Json => {
   return {
     ...baseOption(context),
     grid: { left: 6, right: 6, top: 4, bottom: 4 },
-    xAxis: timeAxis(context),
+    xAxis: {
+      ...timeAxis(context),
+      axisPointer: {
+        show: true,
+        type: "line",
+        triggerTooltip: false,
+        label: { show: false },
+        lineStyle: { color: alpha(theme.secondary, 0.6), type: [4, 4] },
+      },
+    },
     yAxis: {
       type: "category",
       data: shown.map((series) => names[series.index] ?? series.entity),

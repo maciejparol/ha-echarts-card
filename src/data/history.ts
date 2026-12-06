@@ -1,8 +1,6 @@
-// Recorded states, from Home Assistant's history and long-term statistics.
 import type { HomeAssistant } from "../ha";
 import type { Align, Point, StatPeriod, StatType } from "../types";
 
-/** A recorded state: when, the state, and its attributes when asked for. */
 export interface RawState {
   t: number;
   s: string;
@@ -31,7 +29,6 @@ const NUMERIC_WORDS: Readonly<Record<string, number>> = {
   not_home: 0,
 };
 
-/** A number from a state or an attribute; null for unavailable, unknown and text. */
 export const toNumber = (value: unknown): number | null => {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value === "boolean") return value ? 1 : 0;
@@ -50,7 +47,6 @@ const timeOf = (item: CompressedState): number => {
   return Date.parse(item.last_updated ?? item.last_changed ?? "");
 };
 
-/** Reads the compressed or the full history format; attributes carry forward. */
 export const parseHistory = (items: readonly unknown[]): RawState[] => {
   const states: RawState[] = [];
   let attributes: Record<string, unknown> | undefined;
@@ -101,7 +97,6 @@ export interface StatisticRow {
 const millis = (value: number | string): number =>
   typeof value === "number" ? value : Date.parse(value);
 
-/** The time a statistic is drawn at: the start, the middle or the end of its period. */
 export const statisticTime = (row: StatisticRow, align: Align): number => {
   const start = millis(row.start);
   const end = millis(row.end);
@@ -129,7 +124,6 @@ export const fetchStatistics = async (
   return result?.[statisticId] ?? [];
 };
 
-/** One kind of value of statistics as points. */
 export const statisticPoints = (
   rows: readonly StatisticRow[],
   type: StatType,

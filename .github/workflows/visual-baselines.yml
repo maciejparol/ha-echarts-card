@@ -1,0 +1,53 @@
+name: Visual baselines
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: visual-baselines
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Take the visual tests' baselines again
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --ipc=host
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run demo:build
+      - run: pnpm run visual --update-snapshots
+      - name: Propose them in a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: chore/visual-baselines-${{ github.run_id }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if git diff --quiet --exit-code -- visual/screenshots && \
+            [ -z "$(git ls-files --others --exclude-standard visual/screenshots)" ]; then
+            echo "The baselines have not changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          git add visual/screenshots
+          git commit --message "chore: Update the visual baselines"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+          gh pr create --head "$BRANCH" --label maintenance \
+            --title "chore: Update the visual baselines" \
+            --body "Baselines taken by the Visual baselines workflow, run ${GITHUB_RUN_ID}."

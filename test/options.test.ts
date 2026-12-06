@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Json } from "../src/options/common";
 import { buildOption } from "../src/options";
 import { CHART_TYPES } from "../src/types";
+import { bandsOf, binsFor } from "../src/options/distribution";
 import { dateKey, segments } from "../src/options/grid";
+import { hierarchy } from "../src/options/hierarchy";
 import { niceCeil } from "../src/options/single";
 import { axisBound } from "../src/options/timeseries";
 import { DAY, HOUR, NOW, buildContext, computed } from "./fixtures";
@@ -81,6 +83,65 @@ describe("time series", () => {
     );
     expect(ids(option)).toEqual(["s0-base", "s0"]);
     expect(seriesOf(option)[1]?.data).toEqual([[START, 3]]);
+  });
+
+  it("centers columns of periods and marks the current one", () => {
+    const context = buildContext(
+      { series: [{ entity: "sensor.price", type: "column" }] },
+      [
+        computed(
+          [
+            [NOW - HOUR, 1],
+            [NOW, 2],
+            [NOW + HOUR, 3],
+          ],
+          { step: HOUR },
+        ),
+      ],
+    );
+    context.now = NOW + HOUR / 2;
+    const option = buildOption(context);
+    const [bars] = seriesOf(option);
+    const items = bars?.data as Json[];
+    expect(items[0]).toMatchObject({
+      value: [NOW - HOUR / 2, 1],
+      itemStyle: { opacity: 0.4 },
+    });
+    expect(items[1]).toMatchObject({
+      value: [NOW + HOUR / 2, 2],
+      itemStyle: { borderWidth: 1.5 },
+    });
+    expect(items[2]).toEqual([NOW + 1.5 * HOUR, 3]);
+    const tooltip = (option.tooltip as Json).formatter as (params: Json[]) => string;
+    expect(
+      tooltip([{ seriesId: "s0", axisValue: NOW + HOUR / 2, value: [0, 2] }]),
+    ).toContain("12:00–13:00");
+  });
+
+  it("draws boxes and describes them", () => {
+    const box = {
+      start: START,
+      end: START + DAY,
+      min: 1,
+      q1: 2,
+      median: 3,
+      q3: 4,
+      max: 5,
+    };
+    const option = buildOption(
+      buildContext({ series: [{ entity: "sensor.a", type: "boxplot", unit: "°C" }] }, [
+        computed([[START, 3]], { boxes: [box] }),
+      ]),
+    );
+    const [item] = seriesOf(option);
+    expect(item).toMatchObject({ type: "custom", data: [[START + DAY / 2, 1, 5]] });
+    const tooltip = (option.tooltip as Json).formatter as (params: Json[]) => string;
+    const text = tooltip([
+      { seriesId: "s0", dataIndex: 0, axisValue: START + DAY / 2 },
+    ]);
+    expect(text).toContain("1 – 5 °C");
+    expect(text).toContain("Median");
+    expect(text).toContain("2 – 4 °C");
   });
 
   it("colors by thresholds", () => {
@@ -295,6 +356,270 @@ describe("grids", () => {
       ["on", 0, START, START + 2 * HOUR],
       ["off", 0, START + 2 * HOUR, NOW],
     ]);
+  });
+});
+
+describe("correlations", () => {
+  const outdoor = computed([
+    [START, 0],
+    [START + HOUR, 5],
+    [START + 2 * HOUR, 10],
+  ]);
+  const heating = computed([
+    [START, 3000],
+    [START + HOUR, 2000],
+    [START + 2 * HOUR, 1000],
+  ]);
+
+  it("plots each series against the first, with a trend line", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          chart_type: "xy",
+          series: [
+            { entity: "sensor.outdoor", unit: "°C" },
+            { entity: "sensor.heating", unit: "W" },
+          ],
+        },
+        [outdoor, heating],
+      ),
+    );
+    expect(ids(option)).toEqual(["s1", "s1-trend"]);
+    const [points, trend] = seriesOf(option);
+    expect(points).toMatchObject({ type: "scatter" });
+    expect(points?.data).toEqual([
+      [0, 3000, START],
+      [5, 2000, START + HOUR],
+      [10, 1000, START + 2 * HOUR],
+    ]);
+    expect(trend?.data).toEqual([
+      [0, 3000],
+      [10, 1000],
+    ]);
+    expect(option.xAxis).toMatchObject({ type: "value", name: "sensor.outdoor (°C)" });
+    const tooltip = (option.tooltip as Json).formatter as (params: Json) => string;
+    expect(tooltip({ seriesId: "s1-trend" })).toContain("-200 W/°C");
+    expect(tooltip({ seriesId: "s1", value: [5, 2000, START + HOUR] })).toContain(
+      "2,000 W",
+    );
+  });
+
+  it("leaves the trend line out when asked", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          chart_type: "xy",
+          series: [{ entity: "sensor.outdoor" }, { entity: "sensor.heating" }],
+          all_series_config: { trendline: false },
+        },
+        [outdoor, heating],
+      ),
+    );
+    expect(ids(option)).toEqual(["s1"]);
+  });
+});
+
+describe("distributions", () => {
+  const temperature = computed([
+    [START, 20],
+    [START + 12 * HOUR, 22],
+  ]);
+
+  it("chooses round bins that cover the values", () => {
+    expect(binsFor([20, 22])).toEqual({ start: 20, size: 0.2, count: 11 });
+    expect(binsFor([20.3, 21.9], 1)).toEqual({ start: 20, size: 1, count: 2 });
+    expect(binsFor([5, 5])).toEqual({ start: 5, size: 1, count: 1 });
+    expect(binsFor([])).toBeUndefined();
+  });
+
+  it("shows the share of time in each bin", () => {
+    const option = buildOption(
+      buildContext(
+        {
+          chart_type: "histogram",
+          bin_size: 1,
+          series: [{ entity: "sensor.t", unit: "°C" }],
+        },
+        [temperature],
+      ),
+    );
+    expect((option.xAxis as Json).data).toEqual(["20", "21", "22"]);
+    const [bars] = seriesOf(option);
+    expect(bars?.data).toEqual([
+      { value: 0.5, ms: 12 * HOUR },
+      { value: 0, ms: 0 },
+      { value: 0.5, ms: 12 * HOUR },
+    ]);
+    const tooltip = (option.tooltip as Json).formatter as (params: Json[]) => string;
+    const first = (bars?.data as Json[])[0];
+    const text = tooltip([{ dataIndex: 0, seriesIndex: 0, data: first }]);
+    expect(text).toContain("20 – 21 °C");
+    expect(text).toContain("50% · 12h");
+  });
+
+  const co2 = {
+    entity: "sensor.co2",
+    unit: "ppm",
+    color_threshold: [
+      { value: 0, color: "green", name: "Good" },
+      { value: 800, color: "orange" },
+      { value: 1100, color: "red", name: "Bad" },
+    ],
+  };
+
+  it("names the ranges between thresholds", () => {
+    const context = buildContext({ chart_type: "time_in_range", series: [co2] }, []);
+    const series = context.config.series[0];
+    expect(series && bandsOf(context, series).map((band) => band.label)).toEqual([
+      "Good",
+      "800–1,100 ppm",
+      "Bad",
+    ]);
+  });
+
+  it("stacks the time in each range", () => {
+    const option = buildOption(
+      buildContext({ chart_type: "time_in_range", series: [co2] }, [
+        computed([
+          [START, 500],
+          [START + 12 * HOUR, 900],
+          [START + 18 * HOUR, 1200],
+        ]),
+      ]),
+    );
+    expect(
+      seriesOf(option).map((item) => [item.name, (item.data as Json[])[0]?.value]),
+    ).toEqual([
+      ["Good", 0.5],
+      ["800–1,100 ppm", 0.25],
+      ["Bad", 0.25],
+    ]);
+    expect((option.yAxis as Json).data).toEqual(["sensor.co2"]);
+  });
+
+  it("asks for thresholds to show time in range", () => {
+    expect(() =>
+      buildOption(
+        buildContext(
+          { chart_type: "time_in_range", series: [{ entity: "sensor.a" }] },
+          [temperature],
+        ),
+      ),
+    ).toThrow(/color_threshold/);
+  });
+});
+
+describe("hierarchies", () => {
+  const rooms = [
+    { entity: "sensor.house", name: "House", unit: "W" },
+    { entity: "sensor.kitchen", name: "Kitchen", unit: "W", source: "Ground floor" },
+    { entity: "sensor.living", name: "Living", unit: "W", source: "Ground floor" },
+    {
+      entity: "sensor.office",
+      name: "Office",
+      unit: "W",
+      source: "House",
+      color: "red",
+    },
+  ];
+  const values = [3000, 800, 400, 600].map((value) => computed([[NOW, value]]));
+
+  it("nests series under their source, with what is left as other", () => {
+    const tree = hierarchy(
+      buildContext(
+        {
+          chart_type: "treemap",
+          series: [
+            ...rooms,
+            {
+              entity: "sensor.floor",
+              name: "Ground floor",
+              unit: "W",
+              source: "House",
+            },
+          ],
+        },
+        [...values, computed([])],
+      ),
+    );
+    const shape = (node: {
+      name: string;
+      value: number;
+      children: unknown[];
+    }): unknown =>
+      node.children.length
+        ? [node.name, node.value, node.children.map((child) => shape(child as never))]
+        : [node.name, node.value];
+    expect(tree.map(shape)).toEqual([
+      [
+        "House",
+        3000,
+        [
+          ["Office", 600],
+          [
+            "Ground floor",
+            1200,
+            [
+              ["Kitchen", 800],
+              ["Living", 400],
+            ],
+          ],
+          ["Other", 1200],
+        ],
+      ],
+    ]);
+    expect(tree[0]?.children[0]?.color).toBe("#EF4444");
+  });
+
+  it("nests groups without entities by a list of sources", () => {
+    const tree = hierarchy(
+      buildContext(
+        {
+          chart_type: "treemap",
+          series: [
+            { entity: "sensor.house", name: "House" },
+            {
+              entity: "sensor.kitchen",
+              name: "Kitchen",
+              source: ["House", "Ground floor"],
+            },
+          ],
+        },
+        [computed([[NOW, 1000]]), computed([[NOW, 400]])],
+      ),
+    );
+    expect(tree[0]?.children.map((node) => [node.name, node.value])).toEqual([
+      ["Ground floor", 400],
+      ["Other", 600],
+    ]);
+    expect(tree[0]?.children[0]?.children.map((node) => node.name)).toEqual([
+      "Kitchen",
+    ]);
+  });
+
+  it("breaks cycles of sources", () => {
+    const tree = hierarchy(
+      buildContext(
+        {
+          chart_type: "sunburst",
+          series: [
+            { entity: "sensor.a", name: "A", source: "B" },
+            { entity: "sensor.b", name: "B", source: "A" },
+          ],
+        },
+        [computed([[NOW, 1]]), computed([[NOW, 2]])],
+      ),
+    );
+    expect(tree.map((node) => [node.name, node.value])).toEqual([["A", 2]]);
+    expect(tree[0]?.children.map((node) => node.name)).toEqual(["B"]);
+  });
+
+  it("puts the total in the middle of a sunburst", () => {
+    const option = buildOption(
+      buildContext({ chart_type: "sunburst", series: rooms }, values),
+    );
+    expect(option.title).toMatchObject({ text: "4,200 W" });
+    expect(seriesOf(option)[0]).toMatchObject({ type: "sunburst", nodeClick: false });
   });
 });
 

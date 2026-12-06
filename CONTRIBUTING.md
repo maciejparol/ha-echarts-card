@@ -29,13 +29,14 @@ tools, the editor extensions and Docker.
 
 | Task                       |                                                                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run demo`            | The live demo at http://localhost:8000, rebuilt on every change. The quickest way to see a change.                            |
+| `pnpm run demo`            | The live demo at http://localhost:8000, or the next free port, rebuilt on every change. The quickest way to see a change.     |
 | `pnpm run check`           | Everything CI checks: formatting, lint, types and tests.                                                                      |
 | `pnpm test`                | The tests; `pnpm run coverage` with coverage.                                                                                 |
 | `pnpm run format`          | Format everything with Prettier.                                                                                              |
 | `pnpm run build` / `watch` | Bundle `dist/echarts-card.js` once, or on every change.                                                                       |
 | `mise run dev`             | Home Assistant at http://localhost:8123 with the card, demo sensors and a dashboard of examples (**ECharts** in the sidebar). |
 | `mise run screenshots`     | Take the README's screenshots from the demo.                                                                                  |
+| `pnpm run visual:docker`   | The visual tests, in the same Linux container as CI. `pnpm run visual:update` takes their screenshots again.                  |
 | `mise run test:docker`     | The tests in a container, with nothing installed locally.                                                                     |
 
 `mise tasks` lists them all.
@@ -63,7 +64,38 @@ statistics.
 | `demo/`                         | The live demo, on a mocked Home Assistant.                                         |
 
 New ECharts chart types or components have to be registered in
-`src/echarts.ts`, or they are left out of the bundle.
+`src/echarts.ts`, or they are left out of the bundle. Register only what an
+option builder uses: `pnpm run build` prints the size and fails past the
+gzipped budget in `build.mjs`.
+
+## Translations
+
+The card's own texts are in `src/locales/`, a file per language, and the rest
+comes from Home Assistant. To add a language, copy `en.ts` to its code, such
+as `pt.ts`, translate the texts and add it to `TEXTS` in `src/localize.ts`.
+Leave the YAML in the examples as it is: `24h`, `-1d` and `|+5|` are what the
+user types. TypeScript reports a missing text, and the tests a blank one or
+a changed example. Fixes to a translation are welcome from anyone who speaks
+the language.
+
+## Visual tests
+
+Every example of the demo is compared with its screenshot in
+`visual/screenshots/`, in light theme and, for a few, in dark: at a fixed
+time, with reduced motion, in UTC and in English, so that only a change in
+the card changes a picture. Fonts and anti-aliasing differ between systems,
+so the screenshots are taken in Playwright's Linux container, the one CI
+runs them in, on arm64 like CI's runner; Docker is all that is needed on an
+arm64 machine, such as a Mac with Apple silicon. On x86, where Docker would
+have to emulate arm64 and the browser crashes, use the **Visual baselines**
+workflow instead. New examples are tested as soon as they are in
+`demo/gallery.ts`.
+
+When a test fails, CI keeps the report with the expected, actual and
+differing pictures as the run's `visual-differences` artifact. If the change
+is meant, take the screenshots again with `pnpm run visual:update` and
+commit them, or run the **Visual baselines** workflow, which proposes them
+in a pull request.
 
 ## Pull requests
 
@@ -72,7 +104,8 @@ New ECharts chart types or components have to be registered in
 - Add tests for new behaviour and run `pnpm run check`.
 - New options go into the README's configuration reference, and into the
   demo if they show.
-- Visible changes: a screenshot in light and dark themes.
+- Visible changes: a screenshot in light and dark themes, and the visual
+  tests' screenshots taken again.
 
 ## Releases
 

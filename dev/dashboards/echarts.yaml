@@ -1,4 +1,3 @@
-# The demo dashboard of `mise run dev`. Edit it and reload the page.
 title: ECharts
 views:
   - title: Examples

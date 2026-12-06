@@ -1,5 +1,3 @@
-// The slice of the Home Assistant frontend API the card uses.
-
 export interface HassEntity {
   entity_id: string;
   state: string;
@@ -8,7 +6,7 @@ export interface HassEntity {
   last_updated: string;
 }
 
-export interface EntityRegistryDisplayEntry {
+interface EntityRegistryDisplayEntry {
   entity_id: string;
   display_precision?: number;
 }
@@ -40,7 +38,6 @@ export interface LovelaceCardConfig {
   [key: string]: unknown;
 }
 
-/** Ask the frontend to open the more-info dialog of an entity. */
 export const moreInfo = (element: HTMLElement, entityId: string): void => {
   element.dispatchEvent(
     new CustomEvent("hass-more-info", {

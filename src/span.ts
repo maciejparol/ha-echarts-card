@@ -1,4 +1,3 @@
-// The time window a chart shows, in the browser's time zone.
 import type { SpanUnit } from "./types";
 
 export interface Span {
@@ -6,7 +5,6 @@ export interface Span {
   end: number;
 }
 
-/** The start of the minute, hour, day, week (Monday), month or year of a time. */
 export const startOf = (time: number, unit: SpanUnit): number => {
   const date = new Date(time);
   switch (unit) {
@@ -35,7 +33,6 @@ export const startOf = (time: number, unit: SpanUnit): number => {
   return date.getTime();
 };
 
-/** A time moved by whole units, keeping the calendar for months and years. */
 export const addUnits = (time: number, unit: SpanUnit, amount: number): number => {
   const date = new Date(time);
   switch (unit) {
@@ -61,27 +58,23 @@ export const addUnits = (time: number, unit: SpanUnit, amount: number): number =
   return date.getTime();
 };
 
-/**
- * The window of a chart: the last graph_span until now; or graph_span from the
- * start of the current unit (span.start); or until the end of the current unit
- * (span.end). An offset then moves the whole window.
- */
+const DAY = 86_400_000;
+
+const move = (time: number, ms: number): number =>
+  ms % DAY === 0 ? addUnits(time, "day", ms / DAY) : time + ms;
+
 export const computeSpan = (
   now: number,
   graphSpanMs: number,
   span: { start?: SpanUnit; end?: SpanUnit; offsetMs: number },
 ): Span => {
-  let start: number;
-  let end: number;
   if (span.start) {
-    start = startOf(now, span.start);
-    end = start + graphSpanMs;
-  } else if (span.end) {
-    end = addUnits(startOf(now, span.end), span.end, 1);
-    start = end - graphSpanMs;
-  } else {
-    end = now;
-    start = now - graphSpanMs;
+    const start = move(startOf(now, span.start), span.offsetMs);
+    return { start, end: move(start, graphSpanMs) };
   }
-  return { start: start + span.offsetMs, end: end + span.offsetMs };
+  if (span.end) {
+    const end = move(addUnits(startOf(now, span.end), span.end, 1), span.offsetMs);
+    return { start: move(end, -graphSpanMs), end };
+  }
+  return { start: now - graphSpanMs + span.offsetMs, end: now + span.offsetMs };
 };

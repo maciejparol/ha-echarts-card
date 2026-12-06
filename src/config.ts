@@ -1,4 +1,4 @@
-// Validates the YAML configuration and fills in the defaults.
+import { parseActions } from "./actions";
 import { optionalDuration, parseDuration } from "./duration";
 import {
   ALIGNS,
@@ -21,15 +21,15 @@ import {
   type Transform,
 } from "./types";
 
-/** Other names for chart types, among them apexcharts-card's. */
 const ALIASES: Readonly<Record<string, ChartType>> = {
   timeseries: "line",
   scatter: "line",
   doughnut: "donut",
-  radialBar: "gauge",
   radialbar: "gauge",
   punchcard: "heatmap",
   history: "timeline",
+  correlation: "xy",
+  windrose: "wind_rose",
 };
 
 const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
@@ -43,6 +43,12 @@ const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
   calendar: "365d",
   timeline: "24h",
   sankey: "24h",
+  xy: "7d",
+  histogram: "7d",
+  time_in_range: "24h",
+  wind_rose: "7d",
+  treemap: "24h",
+  sunburst: "24h",
 };
 
 const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
@@ -56,18 +62,23 @@ const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
   calendar: 190,
   timeline: 0,
   sankey: 300,
+  xy: 260,
+  histogram: 240,
+  time_in_range: 0,
+  wind_rose: 300,
+  treemap: 280,
+  sunburst: 300,
 };
 
 const MIN_UPDATE_INTERVAL = 10_000;
 
-/** A config value as it should appear in an error message. */
 const show = (value: unknown): string => {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return `${value}`;
   return JSON.stringify(value);
 };
 
-export const oneOf = <T extends string>(
+const oneOf = <T extends string>(
   values: readonly T[],
   value: unknown,
   what: string,
@@ -94,16 +105,13 @@ const compile = (code: string, what: string, make: () => unknown): unknown => {
   }
 };
 
-/** Compiles a series' transform, with the arguments apexcharts-card gives it. */
-export const compileTransform = (code: string, entity: string): Transform =>
+const compileTransform = (code: string, entity: string): Transform =>
   compile(code, `transform of ${entity}`, () => {
-    // Deliberate: the transform is JavaScript written by the dashboard's owner.
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
     return new Function("x", "hass", "entity", code);
   }) as Transform;
 
-/** Compiles a data generator; its body may use await. */
-export const compileGenerator = (code: string, entity: string): Generator =>
+const compileGenerator = (code: string, entity: string): Generator =>
   compile(code, `data_generator of ${entity}`, () => {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
     return new Function(
@@ -126,7 +134,9 @@ const thresholds = (value: unknown, entity: string): Threshold[] => {
       if (at === undefined || typeof item.color !== "string") {
         throw new Error(`Each color_threshold of ${entity} needs a value and a color`);
       }
-      return { value: at, color: item.color };
+      return item.name === undefined
+        ? { value: at, color: item.color }
+        : { value: at, color: item.color, name: show(item.name) };
     })
     .sort((a, b) => a.value - b.value);
 };
@@ -143,7 +153,73 @@ const merge = (base: Partial<SeriesConfig>, own: SeriesConfig): SeriesConfig => 
       : (own.statistics ?? base.statistics),
 });
 
-export const normalizeSeries = (
+const positiveDuration = (
+  value: string | undefined,
+  what: string,
+): number | undefined => {
+  if (value === undefined) return undefined;
+  const ms = parseDuration(value);
+  if (ms <= 0) throw new Error(`${what} must be positive`);
+  return ms;
+};
+
+const percentilesOf = (raw: unknown, entity: string): number[] => {
+  if (raw === undefined) return [];
+  const list: unknown[] = Array.isArray(raw) ? raw : [raw];
+  return list.map((item) => {
+    const value = finite(item, `percentiles of ${entity}`);
+    if (value === undefined || value < 0 || value > 100) {
+      throw new Error(`percentiles of ${entity} must be between 0 and 100`);
+    }
+    return value;
+  });
+};
+
+const compareOf = (raw: SeriesConfig["compare"], entity: string): Series["compare"] => {
+  if (raw === undefined) return undefined;
+  const { offset, name, color } = typeof raw === "object" ? raw : { offset: raw };
+  if (offset === undefined) {
+    throw new Error(`compare of ${entity} needs an offset, such as 1d`);
+  }
+  const ms = Math.abs(parseDuration(offset));
+  if (ms === 0) throw new Error(`compare of ${entity} must not be zero`);
+  return { ms, name, color };
+};
+
+const COMPARABLE = new Set<SeriesType>(["line", "area", "column", "scatter"]);
+
+const comparisons = (series: Series[], chartType: ChartType): Series[] => {
+  if (chartType !== "line") return [];
+  return series
+    .filter((item) => item.compare && COMPARABLE.has(item.type))
+    .map((item, position): Series => {
+      const index = series.length + position;
+      const compare = item.compare ?? { ms: 0 };
+      return {
+        ...item,
+        index,
+        id: `s${index}`,
+        name: compare.name,
+        color: compare.color ?? item.color,
+        stack: undefined,
+        offsetMs: item.offsetMs - compare.ms,
+        thresholds: [],
+        trendline: false,
+        role: "compare",
+        compareOf: item.index,
+        show: {
+          ...item.show,
+          in_header: false,
+          legend_value: false,
+          extremas: false,
+          datalabels: false,
+          pulse: false,
+        },
+      };
+    });
+};
+
+const normalizeSeries = (
   raw: SeriesConfig,
   index: number,
   chartType: ChartType,
@@ -157,7 +233,6 @@ export const normalizeSeries = (
   const entity = named;
   const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity}`) ?? defaultType;
   const line = type === "line" || type === "area";
-  // apexcharts-card's way of saying "no grouping".
   const grouped =
     (raw.group_by?.func as string | undefined) === "raw" ? undefined : raw.group_by;
   const groupBy = grouped && {
@@ -185,8 +260,7 @@ export const normalizeSeries = (
             ),
             align: oneOf(ALIGNS, raw.statistics.align, `statistics align of ${entity}`),
           }
-        : // A band is the minimum and maximum, which only statistics keep.
-          type === "band"
+        : type === "band"
           ? {}
           : undefined;
   const show = raw.show ?? {};
@@ -200,7 +274,6 @@ export const normalizeSeries = (
     curve:
       oneOf(
         CURVES,
-        // Smooth curves are monotone already.
         (raw.curve as string | undefined) === "monotoneCubic" ? "smooth" : raw.curve,
         `curve of ${entity}`,
       ) ?? "smooth",
@@ -211,21 +284,36 @@ export const normalizeSeries = (
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
     offsetMs: optionalDuration(raw.offset) ?? 0,
+    compare: compareOf(raw.compare, entity),
     groupBy,
     statistics,
     transform: raw.transform ? compileTransform(raw.transform, entity) : undefined,
     generator: raw.data_generator
       ? compileGenerator(raw.data_generator, entity)
       : undefined,
+    dataAttribute:
+      raw.data_attribute === undefined
+        ? undefined
+        : Array.isArray(raw.data_attribute)
+          ? raw.data_attribute
+          : [raw.data_attribute],
+    dataKeys: raw.data_keys ?? {},
     invert: raw.invert ?? false,
     precision: finite(raw.float_precision, `float_precision of ${entity}`),
     thresholds: thresholds(raw.color_threshold, entity),
     aggregate: oneOf(FUNCS, raw.aggregate, `aggregate of ${entity}`),
     min: finite(raw.min, `min of ${entity}`),
     max: finite(raw.max, `max of ${entity}`),
-    source: raw.source,
+    source: Array.isArray(raw.source) ? raw.source.at(-1) : raw.source,
+    ancestors: Array.isArray(raw.source) ? raw.source.slice(0, -1) : [],
     stateColors: raw.state_colors ?? {},
     extendTo: raw.extend_to ?? "now",
+    trendline: raw.trendline ?? chartType === "xy",
+    movingAverageMs: positiveDuration(
+      raw.moving_average,
+      `moving_average of ${entity}`,
+    ),
+    percentiles: percentilesOf(raw.percentiles, entity),
     show: {
       in_header: show.in_header ?? chartType === "line",
       in_chart: show.in_chart ?? true,
@@ -236,23 +324,46 @@ export const normalizeSeries = (
       pulse: show.pulse ?? (pulse && line),
     },
     echarts: raw.echarts,
+    actions: parseActions(raw, entity),
   };
 };
 
-/** Span units, with apexcharts-card's isoWeek: weeks start on Monday here anyway. */
 const spanUnit = (unit: string | undefined): string | undefined =>
   unit === "isoWeek" ? "week" : unit;
 
 const cssSize = (value: number | string | undefined, fallback: number): string =>
-  typeof value === "number" ? `${value}px` : (value ?? `${fallback}px`);
+  typeof value === "number" ||
+  (typeof value === "string" && /^\d+(\.\d+)?$/.test(value))
+    ? `${value}px`
+    : (value ?? `${fallback}px`);
 
-/** Validates a configuration; the errors are shown by Home Assistant. */
+const zoomOf = (value: unknown): boolean | "slider" => {
+  if (value === undefined || value === false || value === "off") return false;
+  if (value === true || value === "on") return true;
+  if (value === "slider") return value;
+  throw new Error(`Invalid show.zoom "${show(value)}"; use one of: on, off, slider`);
+};
+
+const RAW_KEYS = new Set(["echarts_options", "echarts"]);
+
+const withoutBlanks = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(withoutBlanks);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, item]) => item !== "")
+      .map(([key, item]) => [key, RAW_KEYS.has(key) ? item : withoutBlanks(item)]),
+  );
+};
+
 export const normalizeConfig = (input: unknown): Config => {
   if (!input || typeof input !== "object") throw new Error("Invalid configuration");
-  const raw = input as CardConfig;
+  const raw = withoutBlanks(input) as CardConfig;
   const named = raw.chart_type ?? "line";
-  const chartType = ALIASES[named] ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
-  const defaultType: SeriesType = raw.chart_type === "scatter" ? "scatter" : "line";
+  const alias = typeof named === "string" ? ALIASES[named.toLowerCase()] : undefined;
+  const chartType = alias ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
+  const defaultType: SeriesType =
+    raw.chart_type === "scatter" || chartType === "xy" ? "scatter" : "line";
   if (!Array.isArray(raw.series)) {
     throw new Error(
       "Add at least one entry under series, such as - entity: sensor.power",
@@ -264,10 +375,57 @@ export const normalizeConfig = (input: unknown): Config => {
     pulse: raw.effects?.pulse ?? true,
     animation: raw.effects?.animation ?? true,
   };
+  const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
-  const series = raw.series.map((item, index) =>
+  const series: Series[] = raw.series.map((item, index) =>
     normalizeSeries(merge(base, item), index, chartType, defaultType, effects.pulse),
   );
+  for (const item of series) item.actions = { ...actions, ...item.actions };
+  series.push(...comparisons(series, chartType));
+
+  if (raw.mark_areas !== undefined && !Array.isArray(raw.mark_areas)) {
+    throw new Error("mark_areas must be a list");
+  }
+  const areas = (raw.mark_areas ?? []).map((area, position): Series => {
+    const state = area.state === undefined ? undefined : [area.state].flat().map(show);
+    return {
+      ...normalizeSeries(
+        {
+          entity: area.entity,
+          name: area.name,
+          attribute: area.attribute,
+          color: area.color,
+          show: { in_chart: false, in_header: false, in_legend: false, pulse: false },
+        },
+        series.length + position,
+        chartType,
+        "line",
+        false,
+      ),
+      role: "mark_area",
+      marks: {
+        states: state,
+        above: finite(area.above, `above of ${area.entity}`),
+        below: finite(area.below, `below of ${area.entity}`),
+      },
+    };
+  });
+  if (raw.mark_lines !== undefined && !Array.isArray(raw.mark_lines)) {
+    throw new Error("mark_lines must be a list");
+  }
+  const markLines = (raw.mark_lines ?? []).map((line) => {
+    if (line.entity === undefined && line.value === undefined) {
+      throw new Error("Each of mark_lines needs an entity or a value");
+    }
+    return {
+      entity: line.entity,
+      attribute: line.attribute,
+      value: finite(line.value, "value of mark_lines"),
+      name: line.name,
+      color: line.color,
+      yaxisId: line.yaxis_id,
+    };
+  });
 
   const graphSpanMs = parseDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
   if (graphSpanMs <= 0) throw new Error("graph_span must be positive");
@@ -281,7 +439,11 @@ export const normalizeConfig = (input: unknown): Config => {
   const header = raw.header ?? {};
   const showStates = header.show_states ?? chartType === "line";
   const title = raw.title;
-  const timelineHeight = 44 + series.length * 34;
+  const rowsHeight =
+    chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
+  const binSize = finite(raw.bin_size, "bin_size");
+  if (binSize !== undefined && binSize <= 0)
+    throw new Error("bin_size must be positive");
 
   return {
     raw,
@@ -294,14 +456,13 @@ export const normalizeConfig = (input: unknown): Config => {
       offsetMs: optionalDuration(span.offset) ?? 0,
     },
     updateIntervalMs,
-    height: cssSize(
-      raw.height,
-      chartType === "timeline" ? timelineHeight : DEFAULT_HEIGHT[chartType],
-    ),
+    height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
     colors: raw.colors,
-    series,
+    series: [...series, ...areas],
     yaxis: raw.yaxis ?? [],
+    markLines,
+    actions,
     header: {
       show: header.show ?? (title !== undefined || showStates),
       title: header.title ?? title,
@@ -311,13 +472,21 @@ export const normalizeConfig = (input: unknown): Config => {
     },
     show: {
       legend: raw.show?.legend,
-      zoom: raw.show?.zoom ?? false,
+      zoom: zoomOf(raw.show?.zoom),
       nowMarker: raw.show?.now_marker,
       toolbox: raw.show?.toolbox ?? false,
       gridLines: raw.show?.grid_lines ?? true,
     },
     effects,
     hours12: raw.hours_12,
+    group: raw.group === undefined ? undefined : show(raw.group),
+    energy:
+      raw.energy_date_selection === true
+        ? {
+            key: raw.collection_key === undefined ? "energy" : show(raw.collection_key),
+          }
+        : undefined,
+    binSize,
     echartsOptions: raw.echarts_options,
   };
 };

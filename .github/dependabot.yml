@@ -8,7 +8,6 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Warsaw
-    # Give a compromised release time to be caught before it reaches us.
     cooldown:
       default-days: 7
     groups:
@@ -23,15 +22,12 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Warsaw
-    # Give a compromised release time to be caught before it reaches us.
     cooldown:
       default-days: 7
     ignore:
-      # typescript-eslint supports TypeScript < 6.1 only.
       - dependency-name: typescript
         versions: [">= 6.1"]
     groups:
-      # ECharts changes what users see: it gets a pull request of its own.
       echarts:
         patterns: ["echarts"]
       npm:

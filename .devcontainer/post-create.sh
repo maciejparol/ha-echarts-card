@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Runs once when the development container is created.
 set -euo pipefail
 
-# Docker creates the volume owned by root.
 sudo chown -R "$(id -u):$(id -g)" node_modules
 
 for shell in bash zsh; do

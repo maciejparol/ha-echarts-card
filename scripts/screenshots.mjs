@@ -1,6 +1,3 @@
-// Takes the README's screenshots from the demo, in light and dark themes.
-//   pnpm run demo:build && pnpm exec playwright install chromium && pnpm run screenshots
-// Writes docs/images/screenshots/<example>-<theme>.png and gallery-<theme>.png.
 import { createReadStream } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -36,7 +33,6 @@ const browser = await chromium.launch();
 try {
   const preview = await browser.newPage({ viewport: { width: 1280, height: 640 } });
   await preview.goto(`${base}hero.svg`);
-  // Upload it in the repository's Settings → Social preview.
   await preview.screenshot({ path: `${OUT}social-preview.png` });
   await preview.close();
 

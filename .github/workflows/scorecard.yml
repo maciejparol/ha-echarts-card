@@ -1,5 +1,3 @@
-# Publishing results restricts this workflow: no env, defaults or
-# workflow-level write permissions, and only approved actions in the job.
 name: Scorecard
 
 on:
@@ -22,7 +20,7 @@ jobs:
     if: github.event.repository.default_branch == github.ref_name
     permissions:
       security-events: write
-      id-token: write # signs the results published to api.scorecard.dev
+      id-token: write
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:

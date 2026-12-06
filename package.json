@@ -16,6 +16,9 @@
     "demo": "node build.mjs --demo --serve",
     "demo:build": "node build.mjs --demo",
     "screenshots": "node scripts/screenshots.mjs",
+    "visual": "playwright test",
+    "visual:docker": "pnpm run demo:build && docker run --rm --platform linux/arm64 --ipc=host -v \"$PWD\":/work -w /work mcr.microsoft.com/playwright:v1.65.2-noble npx playwright test",
+    "visual:update": "pnpm run visual:docker --update-snapshots",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",

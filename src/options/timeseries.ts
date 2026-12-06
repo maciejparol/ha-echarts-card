@@ -1,6 +1,9 @@
-// Time series: lines, areas, columns, scatters and min–max bands over time.
-import { alpha, fade } from "../theme";
-import type { Point, Series, YAxisConfig } from "../types";
+import type { Box } from "../data/aggregate";
+import type { Computed } from "../data/series";
+import { alpha, fade, type Theme } from "../theme";
+import type { MarkLine, Point, Series, YAxisConfig } from "../types";
+import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
+import { averageId, overlayItems } from "./overlays";
 import {
   baseOption,
   formatSeriesValue,
@@ -23,16 +26,12 @@ interface Extent {
   min: number;
   max: number;
 }
-export type Bound = number | ((extent: Extent) => number) | undefined;
+type Bound = number | ((extent: Extent) => number) | undefined;
 
 const NUMBER = String.raw`-?\d+(?:\.\d+)?`;
 const SOFT = new RegExp(String.raw`^~\s*(${NUMBER})$`);
 const RELATIVE = new RegExp(String.raw`^\|\s*([+-]\s*\d+(?:\.\d+)?)\s*\|$`);
 
-/**
- * A y-axis bound, as apexcharts-card writes them: a number; "~10", which
- * the data may go past; or "|+2|", that far beyond the data.
- */
 export const axisBound = (
   spec: number | string | undefined,
   kind: "min" | "max",
@@ -58,13 +57,11 @@ export const axisBound = (
 
 interface AxisPlan {
   options: Json[];
-  /** Series index → y-axis index. */
   axisOf: Map<number, number>;
   named: boolean;
 }
 
-/** One y-axis per entry of `yaxis`, or else one per unit, alternating sides. */
-const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
+export const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
   const { config, theme, fmt } = context;
   const axisOf = new Map<number, number>();
   const defs: YAxisConfig[] = config.yaxis.map((axis) => ({ ...axis }));
@@ -149,12 +146,109 @@ const lastPoint = (points: readonly Point[]): Point | undefined => {
   return undefined;
 };
 
-/** The height of a band: upper minus lower, point by point. */
 const bandHeights = (lower: readonly Point[], upper: readonly Point[]): Point[] =>
   lower.map(([at, low], index): Point => {
     const high = upper[index]?.[1] ?? null;
     return [at, low === null || high === null ? null : high - low];
   });
+
+interface BoxRenderApi {
+  coord(value: number[]): number[];
+  size(value: number[]): number[];
+}
+
+const boxItem = (
+  common: Json,
+  boxes: Box[],
+  color: string,
+  theme: Theme,
+  glow: boolean,
+): Json => ({
+  ...common,
+  type: "custom",
+  clip: true,
+  data: boxes.map((box) => [(box.start + box.end) / 2, box.min, box.max]),
+  encode: { x: 0, y: [1, 2] },
+  renderItem: (params: { dataIndex: number }, api: BoxRenderApi) => {
+    const box = boxes[params.dataIndex];
+    if (!box) return null;
+    const center = (box.start + box.end) / 2;
+    const y = (value: number) => api.coord([center, value])[1] ?? 0;
+    const x = api.coord([center, box.min])[0] ?? 0;
+    const low = y(box.min);
+    const high = y(box.max);
+    const middle = y(box.median);
+    const width = Math.max(
+      4,
+      Math.min(28, (api.size([box.end - box.start, 0])[0] ?? 0) * 0.62),
+    );
+    const shadow = { shadowBlur: glow ? 10 : 0, shadowColor: alpha(color, 0.45) };
+    if (box.q1 === null || box.q3 === null) {
+      return {
+        type: "group",
+        children: [
+          {
+            type: "rect",
+            shape: {
+              x: x - width / 2,
+              y: high,
+              width,
+              height: Math.max(low - high, 2),
+              r: width / 2,
+            },
+            style: {
+              fill: alpha(color, 0.3),
+              stroke: alpha(color, 0.75),
+              lineWidth: 1,
+            },
+          },
+          {
+            type: "circle",
+            shape: { cx: x, cy: middle, r: Math.min(4, width / 2) },
+            style: { fill: color, stroke: theme.background, lineWidth: 1.5, ...shadow },
+          },
+        ],
+      };
+    }
+    const upper = y(box.q3);
+    const lower = y(box.q1);
+    const cap = width * 0.35;
+    const whisker = { stroke: color, lineWidth: 1.5 };
+    return {
+      type: "group",
+      children: [
+        { type: "line", shape: { x1: x, y1: high, x2: x, y2: upper }, style: whisker },
+        { type: "line", shape: { x1: x, y1: lower, x2: x, y2: low }, style: whisker },
+        {
+          type: "line",
+          shape: { x1: x - cap, y1: high, x2: x + cap, y2: high },
+          style: whisker,
+        },
+        {
+          type: "line",
+          shape: { x1: x - cap, y1: low, x2: x + cap, y2: low },
+          style: whisker,
+        },
+        {
+          type: "rect",
+          shape: {
+            x: x - width / 2,
+            y: upper,
+            width,
+            height: Math.max(lower - upper, 1),
+            r: 4,
+          },
+          style: { fill: alpha(color, 0.22), stroke: color, lineWidth: 1.5, ...shadow },
+        },
+        {
+          type: "line",
+          shape: { x1: x - width / 2, y1: middle, x2: x + width / 2, y2: middle },
+          style: { stroke: color, lineWidth: 2.5, lineCap: "round" },
+        },
+      ],
+    };
+  },
+});
 
 interface TooltipParam {
   seriesId?: string;
@@ -168,6 +262,86 @@ interface TimeLabelExtra {
   time?: { level?: number };
 }
 
+const spacing = (points: Point[]): number | undefined => {
+  let least: number | undefined;
+  for (let index = 1; index < points.length; index += 1) {
+    const gap = (points[index]?.[0] ?? 0) - (points[index - 1]?.[0] ?? 0);
+    if (gap > 0 && (least === undefined || gap < least)) least = gap;
+  }
+  return least;
+};
+
+const ghostItem = (
+  common: Json,
+  series: Series,
+  computed: Computed,
+  color: string,
+  theme: Theme,
+): Json => {
+  if (series.type === "scatter") {
+    return {
+      ...common,
+      type: "scatter",
+      z: 2,
+      data: computed.points,
+      symbolSize: 6,
+      itemStyle: {
+        color: alpha(color, 0.12),
+        borderColor: alpha(color, 0.6),
+        borderWidth: 1,
+      },
+    };
+  }
+  const points = computed.points;
+  const step =
+    series.type === "column" ? (computed.step ?? spacing(points)) : undefined;
+  const middle = computed.step === undefined ? 0 : step;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const data =
+    step !== undefined && middle !== undefined && first && last
+      ? [
+          [first[0] + middle / 2 - step / 2, first[1]],
+          ...points.map(([at, value]) => [at + middle / 2, value]),
+          [last[0] + middle / 2 + step / 2, last[1]],
+        ]
+      : points;
+  return {
+    ...common,
+    type: "line",
+    z: 2,
+    data,
+    showSymbol: false,
+    symbol: "circle",
+    symbolSize: 6,
+    smooth: step === undefined && series.curve === "smooth" ? 0.35 : false,
+    smoothMonotone: "x",
+    step: step !== undefined ? "middle" : series.curve === "stepline" ? "end" : false,
+    connectNulls: false,
+    lineStyle: {
+      color: alpha(color, 0.75),
+      width: Math.max(1.5, series.strokeWidth - 0.5),
+      type: [5, 4],
+      cap: "round",
+      join: "round",
+    },
+    itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
+  };
+};
+
+const changeText = (
+  context: BuildContext,
+  index: number,
+  current: number,
+  earlier: number,
+): string => {
+  const delta = current - earlier;
+  const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "=";
+  const share =
+    earlier === 0 ? "" : ` · ${context.fmt.percent(Math.abs(delta / earlier))}`;
+  return `${arrow} ${formatSeriesValue(context, index, Math.abs(delta))}${share}`;
+};
+
 export const buildTimeseries = (context: BuildContext): Json => {
   const { config, data, colors, names, theme, fmt, t, span, now } = context;
   const shown = visible(context);
@@ -179,6 +353,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
   const pulses: Json[] = [];
   const visualMaps: Json[] = [];
   const byId = new Map<string, Series>();
+  const averages = new Map<string, Series>();
   let marker = config.show.nowMarker ?? span.end > now + 60_000;
 
   for (const series of shown) {
@@ -215,12 +390,36 @@ export const buildTimeseries = (context: BuildContext): Json => {
       },
     };
 
+    if (series.compareOf !== undefined) {
+      list.push(ghostItem(common, series, computed, color, theme));
+      continue;
+    }
+
     let item: Json;
     if (series.type === "column") {
+      const step = computed.step;
+      const ahead = step !== undefined && computed.points.some(([at]) => at > now);
       item = {
         ...common,
         type: "bar",
-        data: computed.points,
+        data: step
+          ? computed.points.map(([at, value]) => {
+              const centered = [at + step / 2, value];
+              if (!ahead) return centered;
+              if (at + step <= now)
+                return { value: centered, itemStyle: { opacity: 0.4 } };
+              if (at > now) return centered;
+              return {
+                value: centered,
+                itemStyle: {
+                  borderColor: theme.text,
+                  borderWidth: 1.5,
+                  shadowBlur: 14,
+                  shadowColor: alpha(color, 0.8),
+                },
+              };
+            })
+          : computed.points,
         stack: series.stack,
         barMaxWidth: 28,
         barMinWidth: 2,
@@ -243,6 +442,8 @@ export const buildTimeseries = (context: BuildContext): Json => {
           shadowColor: alpha(color, 0.5),
         },
       };
+    } else if (series.type === "boxplot") {
+      item = boxItem(common, computed.boxes ?? [], color, theme, glow);
     } else if (series.type === "band") {
       const stack = `band-${series.id}`;
       list.push({
@@ -294,11 +495,12 @@ export const buildTimeseries = (context: BuildContext): Json => {
         lineStyle: {
           width: series.strokeWidth,
           color: thresholds ? undefined : color,
+          opacity: series.movingAverageMs === undefined ? 1 : 0.4,
           cap: "round",
           join: "round",
-          shadowBlur: glow ? 14 : 0,
+          shadowBlur: glow && series.movingAverageMs === undefined ? 14 : 0,
           shadowColor: alpha(color, 0.5),
-          shadowOffsetY: glow ? 6 : 0,
+          shadowOffsetY: glow && series.movingAverageMs === undefined ? 6 : 0,
         },
         itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
         areaStyle: area
@@ -321,7 +523,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
         pulses.push({
           id: `${series.id}-pulse`,
           name: names[index],
-          type: "effectScatter",
+          type: context.still ? "scatter" : "effectScatter",
           yAxisIndex,
           data: [last],
           symbolSize: 8,
@@ -329,13 +531,15 @@ export const buildTimeseries = (context: BuildContext): Json => {
           silent: true,
           tooltip: { show: false },
           legendHoverLink: false,
-          rippleEffect: { brushType: "stroke", scale: 3.6, period: 3.2, number: 2 },
+          rippleEffect: context.still
+            ? undefined
+            : { brushType: "stroke", scale: 3.6, period: 3.2, number: 2 },
           itemStyle: { color: pulseColor, shadowBlur: 12, shadowColor: pulseColor },
         });
       }
     }
 
-    if (series.show.extremas && series.type !== "band") {
+    if (series.show.extremas && series.type !== "band" && series.type !== "boxplot") {
       item.markPoint = {
         symbol: "circle",
         symbolSize: 7,
@@ -387,27 +591,96 @@ export const buildTimeseries = (context: BuildContext): Json => {
       });
     }
     list.push(item);
+    if (series.movingAverageMs !== undefined) averages.set(averageId(series), series);
+    list.push(...overlayItems(context, series, computed, color, yAxisIndex));
   }
 
-  const legendNames = [
-    ...new Set(
-      shown
-        .filter((series) => series.show.in_legend)
-        .map((series) => names[series.index] ?? series.entity),
-    ),
+  const placeLine = (line: MarkLine, unit: string | undefined): LinePlace => {
+    const named = line.yaxisId
+      ? config.yaxis.findIndex((axis) => axis.id === line.yaxisId)
+      : -1;
+    const same =
+      unit === undefined
+        ? undefined
+        : shown.find((series) => context.units[series.index] === unit);
+    const axis = named >= 0 ? named : same ? (axes.axisOf.get(same.index) ?? 0) : 0;
+    const onAxis = shown.find(
+      (series) => (axes.axisOf.get(series.index) ?? 0) === axis,
+    );
+    return {
+      axis,
+      unit: unit ?? (onAxis ? context.units[onAxis.index] : undefined),
+    };
+  };
+  list.push(...areaItems(context), ...lineItems(context, placeLine));
+
+  const legendSeries = [
+    ...shown.filter((series) => series.show.in_legend),
+    ...markAreas(context),
   ];
+  const nameOf = (series: Series) => names[series.index] ?? series.entity;
+  const legendNames = [...new Set(legendSeries.map(nameOf))];
+  const legendData = legendNames.map((name) =>
+    legendSeries.find((series) => nameOf(series) === name)?.compareOf === undefined
+      ? name
+      : { name, itemStyle: { opacity: 0.45 } },
+  );
   const showLegend = config.show.legend ?? legendNames.length > 1;
   const slider = config.show.zoom === "slider";
 
   const tooltip = (params: TooltipParam | TooltipParam[]): string => {
     const items = Array.isArray(params) ? params : [params];
     const at = items[0]?.axisValue;
+    const period = items
+      .map((param): { start: number; end: number } | undefined => {
+        const series = param.seriesId ? byId.get(param.seriesId) : undefined;
+        if (!series) return undefined;
+        if (series.type === "boxplot") {
+          return data[series.index]?.boxes?.[param.dataIndex ?? -1];
+        }
+        const step = series.type === "column" ? data[series.index]?.step : undefined;
+        const middle = param.axisValue;
+        return step === undefined || middle === undefined
+          ? undefined
+          : { start: middle - step / 2, end: middle + step / 2 };
+      })
+      .find((found) => found !== undefined);
     const rows = items.flatMap((param) => {
+      const averaged = param.seriesId ? averages.get(param.seriesId) : undefined;
+      if (averaged) {
+        return [
+          tooltipRow(
+            alpha(colors[averaged.index] ?? theme.primary, 0.6),
+            t("moving_average"),
+            formatSeriesValue(context, averaged.index, valueOf(param.value)),
+          ),
+        ];
+      }
       const series = param.seriesId ? byId.get(param.seriesId) : undefined;
       if (!series) return [];
       const index = series.index;
       const color = colors[index] ?? theme.primary;
       const name = names[index] ?? series.entity;
+      if (series.type === "boxplot") {
+        const box = data[index]?.boxes?.[param.dataIndex ?? -1];
+        if (!box) return [];
+        const decimals = context.decimals[index];
+        const value = (number: number) => formatSeriesValue(context, index, number);
+        const range = (from: number, to: number) =>
+          `${fmt.number(from, decimals)} – ${value(to)}`;
+        const rows = [
+          tooltipRow(color, name, range(box.min, box.max)),
+          tooltipRow(
+            "transparent",
+            box.q1 === null ? t("mean") : t("median"),
+            value(box.median),
+          ),
+        ];
+        if (box.q1 !== null && box.q3 !== null) {
+          rows.push(tooltipRow("transparent", "Q1 – Q3", range(box.q1, box.q3)));
+        }
+        return rows;
+      }
       if (series.type === "band") {
         const computed = data[index];
         const position = param.dataIndex ?? -1;
@@ -419,13 +692,51 @@ export const buildTimeseries = (context: BuildContext): Json => {
             : `${fmt.number(low, context.decimals[index])} – ${formatSeriesValue(context, index, high)}`;
         return [tooltipRow(color, name, range)];
       }
+      if (series.compareOf !== undefined) {
+        const earlier = valueOf(param.value);
+        const rows = [
+          tooltipRow(
+            alpha(color, 0.5),
+            name,
+            formatSeriesValue(context, index, earlier),
+          ),
+        ];
+        const original = series.compareOf;
+        const match = items.find(
+          (other) =>
+            other.seriesId !== undefined &&
+            byId.get(other.seriesId)?.index === original,
+        );
+        const current = match ? valueOf(match.value) : null;
+        const latest = data[original]?.points.at(-1)?.[0];
+        const reach =
+          latest === undefined ? -Infinity : latest + (data[original]?.step ?? 0);
+        if (current !== null && earlier !== null && at !== undefined && at <= reach) {
+          rows.push(
+            tooltipRow(
+              "transparent",
+              t("change"),
+              changeText(context, original, current, earlier),
+            ),
+          );
+        }
+        return rows;
+      }
       const value = valueOf(param.value);
       const dot = series.thresholds.length
         ? thresholdColor(context, series, value, color)
         : color;
       return [tooltipRow(dot, name, formatSeriesValue(context, index, value))];
     });
-    return (at === undefined ? "" : tooltipTitle(fmt.dateTime(at))) + rows.join("");
+    const title = period
+      ? period.end - period.start >= DAY
+        ? `${fmt.weekday(period.start)} ${fmt.date(period.start)}`
+        : `${fmt.dateTime(period.start)}–${fmt.time(period.end)}`
+      : at === undefined
+        ? ""
+        : fmt.dateTime(at);
+    const areas = at === undefined ? [] : areaRows(context, at);
+    return (title ? tooltipTitle(title) : "") + rows.join("") + areas.join("");
   };
 
   return {
@@ -441,7 +752,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     series: [...list, ...pulses],
     visualMap: visualMaps,
     legend: {
-      ...legendOption(context, legendNames),
+      ...legendOption(context, legendData),
       show: showLegend,
       formatter: (name: string) => {
         const series = shown.find((item) => names[item.index] === name);
@@ -506,19 +817,34 @@ export const buildTimeseries = (context: BuildContext): Json => {
       iconStyle: { borderColor: theme.secondary },
       emphasis: { iconStyle: { borderColor: theme.primary } },
       feature: {
-        dataZoom: { yAxisIndex: "none" },
-        restore: {},
+        dataZoom: {
+          yAxisIndex: "none",
+          title: { zoom: t("tool.zoom"), back: t("tool.zoom_back") },
+        },
+        restore: { title: t("tool.restore") },
         saveAsImage: {
+          title: t("tool.image"),
           backgroundColor: theme.background,
           pixelRatio: 2,
           name: config.title ?? "chart",
+        },
+        myTable: {
+          show: true,
+          title: t("tool.table"),
+          icon: "path://M3,3H21V21H3Z M3,9H21 M3,15H21 M9,3V21",
+          onclick: context.tools.table,
+        },
+        myCsv: {
+          show: true,
+          title: t("tool.csv"),
+          icon: "path://M5,3H14L19,8V21H5Z M14,3V8H19 M8,12H16 M8,15H16 M8,18H13",
+          onclick: context.tools.csv,
         },
       },
     },
   };
 };
 
-/** A time x-axis over the window, with labels in the user's language. */
 export const timeAxis = (context: BuildContext): Json => {
   const { theme, fmt, span } = context;
   const long = span.end - span.start > 2 * DAY;

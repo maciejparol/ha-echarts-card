@@ -1,7 +1,5 @@
 name: HACS
 
-# HACS looks for the card among the assets of the latest release, so this runs
-# once there is one: on releases, weekly, and by hand.
 on:
   release:
     types: [published]

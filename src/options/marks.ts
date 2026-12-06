@@ -1,0 +1,149 @@
+import { toNumber } from "../data/history";
+import { alpha } from "../theme";
+import type { MarkLine, Series } from "../types";
+import { tooltipRow, type BuildContext, type Json } from "./common";
+import { ACTIVE } from "./grid";
+
+interface Interval {
+  from: number;
+  to: number;
+  state: string;
+}
+
+const matches = (marks: Series["marks"], state: string): boolean => {
+  if (marks?.states) return marks.states.includes(state);
+  if (marks?.above !== undefined || marks?.below !== undefined) {
+    const value = toNumber(state);
+    return (
+      value !== null &&
+      (marks.above === undefined || value > marks.above) &&
+      (marks.below === undefined || value < marks.below)
+    );
+  }
+  return ACTIVE.has(state);
+};
+
+export interface LinePlace {
+  axis: number;
+  unit: string | undefined;
+}
+
+export const markAreas = (context: BuildContext): Series[] =>
+  context.config.series.filter((series) => series.role === "mark_area");
+
+export const intervals = (context: BuildContext, series: Series): Interval[] => {
+  const { span, now } = context;
+  const states = context.data[series.index]?.states ?? [];
+  const until = Math.min(now, span.end);
+  const result: Interval[] = [];
+  states.forEach((state, index) => {
+    if (!matches(series.marks, state.s)) return;
+    const from = Math.max(state.t, span.start);
+    const to = Math.min(states[index + 1]?.t ?? until, span.end);
+    if (to <= from) return;
+    const last = result[result.length - 1];
+    if (last?.to === from && last.state === state.s) last.to = to;
+    else result.push({ from, to, state: state.s });
+  });
+  return result;
+};
+
+export const areaItems = (context: BuildContext): Json[] =>
+  markAreas(context).map((series) => {
+    const color = context.colors[series.index] ?? context.theme.primary;
+    return {
+      id: series.id,
+      name: context.names[series.index],
+      type: "line",
+      data: [],
+      yAxisIndex: 0,
+      z: 0,
+      silent: true,
+      itemStyle: { color },
+      lineStyle: { color },
+      tooltip: { show: false },
+      markArea: {
+        silent: true,
+        itemStyle: { color: alpha(color, context.theme.dark ? 0.16 : 0.11) },
+        data: intervals(context, series).map((interval) => [
+          { xAxis: interval.from },
+          { xAxis: interval.to },
+        ]),
+      },
+    };
+  });
+
+export const areaRows = (context: BuildContext, at: number): string[] =>
+  markAreas(context).flatMap((series) => {
+    const found = intervals(context, series).find(
+      (interval) => interval.from <= at && at < interval.to,
+    );
+    if (!found) return [];
+    const entity = context.hass.states[series.entity];
+    const name = context.names[series.index] ?? series.entity;
+    const label =
+      entity && context.hass.formatEntityState && !series.attribute
+        ? context.hass.formatEntityState(entity, found.state)
+        : found.state;
+    const single = series.marks?.states?.length === 1;
+    return [
+      tooltipRow(
+        alpha(context.colors[series.index] ?? context.theme.primary, 0.5),
+        name,
+        single || label.toLowerCase() === name.toLowerCase() ? "" : label,
+      ),
+    ];
+  });
+
+const lineValue = (context: BuildContext, line: MarkLine): number | null => {
+  if (line.value !== undefined) return line.value;
+  const entity = line.entity ? context.hass.states[line.entity] : undefined;
+  if (!entity) return null;
+  return toNumber(
+    line.attribute === undefined ? entity.state : entity.attributes[line.attribute],
+  );
+};
+
+export const lineItems = (
+  context: BuildContext,
+  place: (line: MarkLine, unit: string | undefined) => LinePlace,
+): Json[] => {
+  const { theme, fmt, hass } = context;
+  return context.config.markLines.flatMap((line, position): Json[] => {
+    const value = lineValue(context, line);
+    if (value === null) return [];
+    const entity = line.entity ? hass.states[line.entity] : undefined;
+    const own = entity?.attributes.unit_of_measurement;
+    const { axis, unit } = place(
+      line,
+      line.attribute === undefined && typeof own === "string" ? own : undefined,
+    );
+    const friendly = entity?.attributes.friendly_name;
+    const name = line.name ?? (typeof friendly === "string" ? friendly : "");
+    const color = line.color ? context.resolve(line.color) : theme.secondary;
+    return [
+      {
+        id: `mark-line-${position}`,
+        type: "line",
+        data: [],
+        yAxisIndex: axis,
+        silent: true,
+        tooltip: { show: false },
+        markLine: {
+          silent: true,
+          symbol: ["none", "none"],
+          animation: false,
+          data: [{ yAxis: value }],
+          lineStyle: { color, type: [6, 4], width: 1.5 },
+          label: {
+            position: "insideEndTop",
+            color,
+            fontSize: 10,
+            fontWeight: 600,
+            formatter: () => `${name}  ${fmt.value(value, unit)}`.trim(),
+          },
+        },
+      },
+    ];
+  });
+};

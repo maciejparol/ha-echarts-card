@@ -9,7 +9,6 @@ import { PALETTE, type Theme } from "../src/theme";
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
-/** Saturday, 5 December 2026, noon, in the time zone the tests run in. */
 export const NOW = new Date(2026, 11, 5, 12, 0, 0).getTime();
 
 export const entity = (
@@ -56,7 +55,6 @@ export const THEME: Theme = {
   palette: PALETTE,
 };
 
-/** A build context for a configuration and its computed data. */
 export const buildContext = (
   raw: Record<string, unknown>,
   data: Computed[],
@@ -79,6 +77,8 @@ export const buildContext = (
     span: { start: NOW - DAY, end: NOW },
     now: NOW,
     resolve: (color) => color,
+    still: false,
+    tools: { table: vi.fn(), csv: vi.fn() },
   };
 };
 

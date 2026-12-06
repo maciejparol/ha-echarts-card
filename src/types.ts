@@ -1,4 +1,4 @@
-// The card's configuration, as written in YAML, and as normalized by config.ts.
+import type { Actions, ActionsConfig } from "./actions";
 
 export const CHART_TYPES = [
   "line",
@@ -11,14 +11,27 @@ export const CHART_TYPES = [
   "calendar",
   "timeline",
   "sankey",
+  "xy",
+  "histogram",
+  "time_in_range",
+  "wind_rose",
+  "treemap",
+  "sunburst",
 ] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
-export const SERIES_TYPES = ["line", "area", "column", "scatter", "band"] as const;
+export const SERIES_TYPES = [
+  "line",
+  "area",
+  "column",
+  "scatter",
+  "band",
+  "boxplot",
+] as const;
 export type SeriesType = (typeof SERIES_TYPES)[number];
 
 export const CURVES = ["smooth", "straight", "stepline"] as const;
-export type Curve = (typeof CURVES)[number];
+type Curve = (typeof CURVES)[number];
 
 export const FUNCS = [
   "avg",
@@ -49,14 +62,15 @@ export type Align = (typeof ALIGNS)[number];
 export const SPAN_UNITS = ["minute", "hour", "day", "week", "month", "year"] as const;
 export type SpanUnit = (typeof SPAN_UNITS)[number];
 
-export type ExtendTo = "now" | "end" | false;
+type ExtendTo = "now" | "end" | false;
 
 export interface Threshold {
   value: number;
   color: string;
+  name?: string;
 }
 
-export interface SeriesShowConfig {
+interface SeriesShowConfig {
   in_header?: boolean;
   in_chart?: boolean;
   in_legend?: boolean;
@@ -66,7 +80,7 @@ export interface SeriesShowConfig {
   pulse?: boolean;
 }
 
-export interface SeriesConfig {
+export interface SeriesConfig extends ActionsConfig {
   entity: string;
   name?: string;
   attribute?: string;
@@ -79,21 +93,46 @@ export interface SeriesConfig {
   unit?: string;
   yaxis_id?: string;
   offset?: string;
+  compare?: string | { offset?: string; name?: string; color?: string };
   group_by?: { func?: Func; duration?: string; fill?: Fill };
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
   transform?: string;
   data_generator?: string;
+  data_attribute?: string | string[];
+  data_keys?: { time?: string; value?: string };
   invert?: boolean;
   float_precision?: number;
   color_threshold?: Threshold[];
   aggregate?: Func;
   min?: number;
   max?: number;
-  source?: string;
+  source?: string | string[];
   state_colors?: Record<string, string>;
   extend_to?: ExtendTo;
+  trendline?: boolean;
+  moving_average?: string;
+  percentiles?: number[];
   show?: SeriesShowConfig;
   echarts?: Record<string, unknown>;
+}
+
+interface MarkAreaConfig {
+  entity: string;
+  attribute?: string;
+  name?: string;
+  color?: string;
+  state?: string | string[];
+  above?: number;
+  below?: number;
+}
+
+interface MarkLineConfig {
+  entity?: string;
+  attribute?: string;
+  value?: number;
+  name?: string;
+  color?: string;
+  yaxis_id?: string;
 }
 
 export interface YAxisConfig {
@@ -108,7 +147,7 @@ export interface YAxisConfig {
   log?: boolean;
 }
 
-export interface CardConfig {
+export interface CardConfig extends ActionsConfig {
   type: string;
   title?: string;
   chart_type?: string;
@@ -121,6 +160,8 @@ export interface CardConfig {
   series?: SeriesConfig[];
   all_series_config?: Partial<SeriesConfig>;
   yaxis?: YAxisConfig[];
+  mark_areas?: MarkAreaConfig[];
+  mark_lines?: MarkLineConfig[];
   header?: {
     show?: boolean;
     title?: string;
@@ -130,7 +171,7 @@ export interface CardConfig {
   };
   show?: {
     legend?: boolean;
-    zoom?: boolean | "slider";
+    zoom?: boolean | "slider" | "on" | "off";
     now_marker?: boolean;
     toolbox?: boolean;
     grid_lines?: boolean;
@@ -142,10 +183,14 @@ export interface CardConfig {
     animation?: boolean;
   };
   hours_12?: boolean;
+  group?: string;
+  energy_date_selection?: boolean;
+  collection_key?: string;
+  bin_size?: number;
   echarts_options?: Record<string, unknown>;
 }
 
-export interface GroupBy {
+interface GroupBy {
   func: Func;
   durationMs: number;
   fill: Fill;
@@ -181,11 +226,14 @@ export interface Series {
   unit?: string;
   yaxisId?: string;
   offsetMs: number;
+  compare?: { ms: number; name?: string; color?: string };
+  compareOf?: number;
   groupBy?: GroupBy;
-  /** Statistics as configured; heatmaps and calendars choose them when absent. */
   statistics?: Partial<Statistics>;
   transform?: Transform;
   generator?: Generator;
+  dataAttribute?: string[];
+  dataKeys: { time?: string; value?: string };
   invert: boolean;
   precision?: number;
   thresholds: Threshold[];
@@ -193,10 +241,26 @@ export interface Series {
   min?: number;
   max?: number;
   source?: string;
+  ancestors: string[];
   stateColors: Record<string, string>;
   extendTo: ExtendTo;
+  trendline: boolean;
+  movingAverageMs?: number;
+  percentiles: number[];
   show: Required<SeriesShowConfig>;
+  actions: Actions;
   echarts?: Record<string, unknown>;
+  role?: "mark_area" | "compare";
+  marks?: { states?: string[]; above?: number; below?: number };
+}
+
+export interface MarkLine {
+  entity?: string;
+  attribute?: string;
+  value?: number;
+  name?: string;
+  color?: string;
+  yaxisId?: string;
 }
 
 export interface Config {
@@ -211,6 +275,8 @@ export interface Config {
   colors?: string[];
   series: Series[];
   yaxis: YAxisConfig[];
+  actions: Actions;
+  markLines: MarkLine[];
   header: {
     show: boolean;
     title?: string;
@@ -227,8 +293,10 @@ export interface Config {
   };
   effects: { glow: boolean; gradient: boolean; pulse: boolean; animation: boolean };
   hours12?: boolean;
+  group?: string;
+  energy?: { key: string };
+  binSize?: number;
   echartsOptions?: Record<string, unknown>;
 }
 
-/** A value at a time, in milliseconds; null is a gap. */
 export type Point = [number, number | null];

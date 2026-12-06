@@ -16,4 +16,5 @@
 - [ ] Labelled by kind: `enhancement`, `bug`, `documentation`, `maintenance` or `breaking-change` (a branch prefix sets it)
 - [ ] Tests cover the change
 - [ ] New options are in the README's configuration reference, and in the demo if they are visible
-- [ ] User-facing text changed in `src/localize.ts`, in English and Polish
+- [ ] User-facing text changed in every file of `src/locales`
+- [ ] Visible changes: the visual tests' screenshots taken again
