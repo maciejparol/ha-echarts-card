@@ -345,7 +345,7 @@ theme variable such as `var(--red-color)`.
 | `span.start`                                     |                   | Start at the beginning of the current `minute`, `hour`, `day`, `week` (Monday), `month` or `year`.                                 |
 | `span.end`                                       |                   | End at the end of the current one of those. Use `start` or `end`, not both.                                                        |
 | `span.offset`                                    |                   | Move the whole window, e.g. `-1d` for yesterday.                                                                                   |
-| `update_interval`                                | `15min`           | How often to load the data again. New states are added live in between, so this matters mostly for statistics and data generators. |
+| `update_interval`                                | `15min`           | How often to load what was recorded since. New states are added live in between, so it matters most for statistics and generators. |
 | `height`                                         | depends           | In pixels, or any CSS length. In sections dashboards the card also follows the rows you give it.                                   |
 | `renderer`                                       | `canvas`          | `canvas`, or `svg` for crisper text on some screens.                                                                               |
 | `colors`                                         | built in          | A list of colors for the series, in order.                                                                                         |
@@ -360,7 +360,7 @@ theme variable such as `var(--red-color)`.
 | `header.colorize_states`                         | `true`            | Values in the series' color.                                                                                                       |
 | `header.show_trend`                              | `true`            | How much the value changed over the window: ▲ 1.2 °C.                                                                              |
 | `show.legend`                                    | auto              | Shown for more than one series.                                                                                                    |
-| `show.zoom`                                      | `false`           | `true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below.                                           |
+| `show.zoom`                                      | `false`           | `true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below. Draws every point, for zooming in.        |
 | `show.now_marker`                                | auto              | A line at the current time; shown when the window reaches into the future.                                                         |
 | `show.toolbox`                                   | `false`           | Buttons to zoom, reset, save the chart as an image, show its data as a table and download it as CSV.                               |
 | `show.grid_lines`                                | `true`            |                                                                                                                                    |
@@ -533,8 +533,8 @@ editor keeps them as you wrote them.
 ## Where the data comes from
 
 - **History** (`history/history_during_period`): what the recorder keeps,
-  usually the last 10 days. Loaded once, then every `update_interval`; new
-  states are added as they arrive.
+  usually the last 10 days. Loaded once; then every `update_interval` only
+  what was recorded since, and new states are added as they arrive.
 - **Long-term statistics** (`recorder/statistics_during_period`): 5-minute,
   hourly, daily, weekly and monthly means, minimums, maximums and changes,
   kept forever for sensors with a `state_class`. Use them for anything longer
@@ -792,10 +792,15 @@ fills them.
 **Can I see older data than the recorder keeps?** Yes: use `statistics`,
 which are kept forever.
 
-**Is it heavy?** About 330 KiB gzipped, all chart types included: the card
+**Is it heavy?** About 340 KiB gzipped, all chart types included: the card
 bundles only the parts of ECharts it uses, and the build fails if it grows
 past its budget. The history is loaded once and then kept up to date from
-the states Home Assistant already sends to the browser.
+the states Home Assistant already sends to the browser, with only what is new
+asked for again. Long lines are drawn from the first, last, lowest and
+highest reading under each pixel of the screen: a week of readings every
+second looks as it would with all of them, every peak included, and is drawn
+again in about 25 ms. The pulse animates on a layer of its own, so a chart at
+rest costs next to nothing.
 
 **Can I get the numbers behind a chart?** Turn on `show.toolbox`. Its table
 button lists every value in the window, newest first, in your language and

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeConfig } from "../src/config";
-import { movingAverage, weightedQuantile } from "../src/data/stats";
+import { movingAverage, weightedQuantiles } from "../src/data/stats";
 import { buildOption } from "../src/options";
 import type { Json } from "../src/options/common";
 import { trendOf } from "../src/options/overlays";
@@ -56,10 +56,9 @@ describe("weighted quantiles", () => {
       [1, 8],
       [9, 1],
     ];
-    expect(weightedQuantile(pairs, 0.5)).toBe(1);
-    expect(weightedQuantile(pairs, 0.85)).toBe(5);
-    expect(weightedQuantile(pairs, 1)).toBe(9);
-    expect(weightedQuantile([], 0.5)).toBeNull();
+    expect(weightedQuantiles(pairs, [0.5, 0.85, 1])).toEqual([1, 5, 9]);
+    expect(weightedQuantiles(pairs, [1, 0.5])).toEqual([9, 1]);
+    expect(weightedQuantiles([], [0.5])).toEqual([null]);
   });
 });
 

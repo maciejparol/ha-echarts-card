@@ -118,6 +118,70 @@ describe("echarts-card", () => {
     expect(header(card)).toContain("23 °C");
   });
 
+  it("adds a state that came while the history was loading", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    await mount(
+      { series: [{ entity: "sensor.temperature" }] },
+      fakeHass([temperature("25", NOW - 5_000)], callWS),
+    );
+    expect(firstSeriesData().slice(-3)).toEqual([
+      [NOW - HOUR, 21.5],
+      [NOW - 5_000, 25],
+      [NOW, 25],
+    ]);
+  });
+
+  describe("loading again", () => {
+    const MINUTE = 60_000;
+    const later = {
+      "sensor.temperature": [
+        { s: "21.5", lu: (NOW + 10 * MINUTE) / 1000 },
+        { s: "22", lu: (NOW + 14 * MINUTE) / 1000 },
+      ],
+    };
+    const request = (call: unknown[] | undefined) => call?.[0] as Json | undefined;
+
+    it("asks only for what is new, and joins it to what it has", async () => {
+      const callWS = vi.fn<CallWS>((message) =>
+        Promise.resolve(message.include_start_time_state === false ? later : history),
+      );
+      await mount(
+        { series: [{ entity: "sensor.temperature" }] },
+        fakeHass([temperature("21.5", NOW - HOUR)], callWS),
+      );
+      await vi.advanceTimersByTimeAsync(15 * MINUTE);
+      expect(callWS).toHaveBeenCalledTimes(2);
+      expect(request(callWS.mock.lastCall)).toMatchObject({
+        start_time: new Date(NOW - MINUTE).toISOString(),
+        end_time: new Date(NOW + 15 * MINUTE).toISOString(),
+        include_start_time_state: false,
+      });
+      expect(firstSeriesData()).toEqual([
+        [NOW - 2 * HOUR, 20],
+        [NOW - HOUR, 21.5],
+        [NOW + 10 * MINUTE, 21.5],
+        [NOW + 14 * MINUTE, 22],
+        [NOW + 15 * MINUTE, 22],
+      ]);
+    });
+
+    it("loads the whole window again after an error", async () => {
+      let fail = true;
+      const callWS = vi.fn<CallWS>(() =>
+        fail ? Promise.reject(new Error("Offline")) : Promise.resolve(history),
+      );
+      await mount(
+        { series: [{ entity: "sensor.temperature" }] },
+        fakeHass([temperature("21.5", NOW - HOUR)], callWS),
+      );
+      fail = false;
+      await vi.advanceTimersByTimeAsync(MINUTE);
+      expect(callWS).toHaveBeenCalledTimes(2);
+      expect(request(callWS.mock.lastCall)?.include_start_time_state).toBeUndefined();
+      expect(firstSeriesData()[0]).toEqual([NOW - 2 * HOUR, 20]);
+    });
+  });
+
   it("keeps the whole window of a sensor that reports every few seconds", async () => {
     const count = 30_000;
     const step = (23 * HOUR) / count;
@@ -138,6 +202,31 @@ describe("echarts-card", () => {
     expect(callWS).toHaveBeenCalledTimes(1);
     expect(firstSeriesData()[0]).toEqual([NOW - 23 * HOUR, 10]);
     expect(firstSeriesData().at(-1)).toEqual([NOW + 6_000, 21]);
+  });
+
+  it("draws as many columns as the screen has pixels across the card", async () => {
+    const count = 30_000;
+    const step = (23 * HOUR) / count;
+    const states = Array.from({ length: count }, (_, index) => ({
+      s: index === 12_345 ? "90" : String(20 + (index % 7)),
+      lu: (NOW - 23 * HOUR + index * step) / 1000,
+    }));
+    vi.stubGlobal("devicePixelRatio", 2);
+    const card = document.createElement("echarts-card");
+    Object.defineProperty(card, "clientWidth", { value: 400 });
+    card.setConfig({
+      type: "custom:echarts-card",
+      series: [{ entity: "sensor.temperature" }],
+    });
+    card.hass = fakeHass([temperature("20", NOW - step)], () =>
+      Promise.resolve({ "sensor.temperature": states }),
+    );
+    document.body.append(card);
+    await settle(card);
+    vi.unstubAllGlobals();
+    const data = firstSeriesData() as [number, number][];
+    expect(data.length).toBeLessThanOrEqual(4 * 800 + 2);
+    expect(data.some(([, value]) => value === 90)).toBe(true);
   });
 
   it("colors the value in the header by its threshold", async () => {

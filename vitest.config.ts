@@ -5,6 +5,10 @@ export default defineConfig({
   test: {
     environment: "happy-dom",
     include: ["test/**/*.test.ts"],
+    benchmark: {
+      include: ["bench/**/*.bench.ts"],
+      suppressExportGetterWarnings: true,
+    },
     coverage: {
       provider: "v8",
       include: ["src/**"],

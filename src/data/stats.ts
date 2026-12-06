@@ -26,6 +26,58 @@ export const extent = (values: Iterable<number>): [number, number] | undefined =
   return low <= high ? [low, high] : undefined;
 };
 
+export const thin = (points: readonly Point[], bucketMs: number): Point[] => {
+  const kept: Point[] = [];
+  let open = false;
+  let bucket = 0;
+  let first = 0;
+  let low = 0;
+  let high = 0;
+  let last = 0;
+  let lowest = 0;
+  let highest = 0;
+  const flush = () => {
+    if (!open) return;
+    open = false;
+    let previous = -1;
+    for (const pick of [first, low, high, last].sort((a, b) => a - b)) {
+      const point = points[pick];
+      if (pick !== previous && point) kept.push(point);
+      previous = pick;
+    }
+  };
+  for (let index = 0; index < points.length; index += 1) {
+    const point = points[index];
+    if (!point) continue;
+    const value = point[1];
+    if (value === null) {
+      flush();
+      kept.push(point);
+      continue;
+    }
+    const current = Math.floor(point[0] / bucketMs);
+    if (!open || current !== bucket) {
+      flush();
+      open = true;
+      bucket = current;
+      first = low = high = last = index;
+      lowest = highest = value;
+      continue;
+    }
+    last = index;
+    if (value < lowest) {
+      lowest = value;
+      low = index;
+    }
+    if (value > highest) {
+      highest = value;
+      high = index;
+    }
+  }
+  flush();
+  return kept;
+};
+
 export const valueAt = (points: readonly Point[], at: number): number | null =>
   points[indexAt(points, at)]?.[1] ?? null;
 
@@ -84,28 +136,43 @@ export const durations = (
   end: number,
 ): [value: number, ms: number][] => {
   const result: [number, number][] = [];
-  points.forEach(([at, value], index) => {
-    if (value === null) return;
+  for (let index = 0; index < points.length; index += 1) {
+    const [at, value] = points[index] ?? [end, null];
+    if (value === null) continue;
     const until = Math.min(points[index + 1]?.[0] ?? end, end);
     if (until > at) result.push([value, until - at]);
-  });
+  }
   return result;
 };
 
-export const weightedQuantile = (
-  pairs: readonly (readonly [value: number, weight: number])[],
-  share: number,
-): number | null => {
-  const sorted = pairs.filter(([, weight]) => weight > 0).sort((a, b) => a[0] - b[0]);
-  const total = sorted.reduce((sum, [, weight]) => sum + weight, 0);
-  if (total === 0) return null;
-  const target = share * total;
-  let cumulative = 0;
-  for (const [value, weight] of sorted) {
-    cumulative += weight;
-    if (cumulative >= target) return value;
+export const weightedQuantiles = (
+  pairs: Iterable<readonly [value: number, weight: number]>,
+  shares: readonly number[],
+): (number | null)[] => {
+  const weights = new Map<number, number>();
+  let total = 0;
+  for (const [value, weight] of pairs) {
+    if (!(weight > 0)) continue;
+    weights.set(value, (weights.get(value) ?? 0) + weight);
+    total += weight;
   }
-  return sorted[sorted.length - 1]?.[0] ?? null;
+  if (total === 0) return shares.map(() => null);
+  const values = Float64Array.from(weights.keys()).sort();
+  const order = shares
+    .map((share, position) => ({ target: share * total, position }))
+    .sort((a, b) => a.target - b.target);
+  const result: (number | null)[] = shares.map(() => values[values.length - 1] ?? null);
+  let cumulative = 0;
+  let next = 0;
+  for (const value of values) {
+    cumulative += weights.get(value) ?? 0;
+    while (next < order.length && cumulative >= (order[next]?.target ?? Infinity)) {
+      result[order[next]?.position ?? 0] = value;
+      next += 1;
+    }
+    if (next === order.length) break;
+  }
+  return result;
 };
 
 export const movingAverage = (
@@ -133,10 +200,11 @@ export const movingAverage = (
     const [at, value] = known[index - 1] ?? [0, 0];
     area.push((area[index - 1] ?? 0) + value * ((known[index]?.[0] ?? at) - at));
   }
+  let cursor = 0;
   const areaAt = (time: number): number => {
-    const index = Math.max(0, indexAt(known, time));
-    const [at, value] = known[index] ?? [time, 0];
-    return (area[index] ?? 0) + value * (time - at);
+    while ((known[cursor + 1]?.[0] ?? Infinity) <= time) cursor += 1;
+    const [at, value] = known[cursor] ?? [time, 0];
+    return (area[cursor] ?? 0) + value * (time - at);
   };
   const first = known[0]?.[0] ?? 0;
   return known.map(([at, value], index): Point => {

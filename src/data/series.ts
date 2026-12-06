@@ -16,8 +16,15 @@ import {
 
 const DAY = 86_400_000;
 
+export interface HistorySource {
+  kind: "history";
+  states: RawState[];
+  points?: Point[];
+  pointsOf?: Series;
+}
+
 export type Source =
-  | { kind: "history"; states: RawState[] }
+  | HistorySource
   | { kind: "points"; points: Point[] }
   | { kind: "band"; lower: Point[]; upper: Point[] }
   | { kind: "boxes"; boxes: Box[] }
@@ -280,16 +287,103 @@ const currentValue = (series: Series, hass: HomeAssistant): number | null => {
   );
 };
 
-export const clip = (points: readonly Point[], start: number, end: number): Point[] => {
-  let before: Point | undefined;
-  const inside: Point[] = [];
-  for (const point of points) {
-    if (point[0] < start) before = point;
-    else if (point[0] <= end) inside.push(point);
+const search = <T>(
+  items: readonly T[],
+  timeOf: (item: T) => number,
+  at: number,
+  after: boolean,
+): number => {
+  let low = 0;
+  let high = items.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    const item = items[middle];
+    const time = item === undefined ? Infinity : timeOf(item);
+    if (after ? time <= at : time < at) low = middle + 1;
+    else high = middle;
   }
-  if (before && (inside[0]?.[0] ?? Infinity) > start)
-    inside.unshift([start, before[1]]);
+  return low;
+};
+
+const timeOfPoint = (point: Point): number => point[0];
+
+export const clip = (points: readonly Point[], start: number, end: number): Point[] => {
+  const from = search(points, timeOfPoint, start, false);
+  const to = search(points, timeOfPoint, end, true);
+  const before = points[from - 1];
+  const first = from < to ? (points[from]?.[0] ?? Infinity) : Infinity;
+  if (!before || first <= start) return points.slice(from, to);
+  const inside = points.slice(from - 1, to);
+  inside[0] = [start, before[1]];
   return inside;
+};
+
+const trim = (source: HistorySource, start: number): void => {
+  const states = source.states;
+  let first = 0;
+  while ((states[first + 1]?.t ?? Infinity) <= start) first += 1;
+  if (first === 0) return;
+  states.splice(0, first);
+  source.points?.splice(0, first);
+};
+
+export const addState = (
+  source: HistorySource,
+  state: RawState,
+  start: number,
+): void => {
+  source.states.push(state);
+  trim(source, start);
+};
+
+export const extendHistory = async (
+  hass: HomeAssistant,
+  series: Series,
+  source: HistorySource,
+  since: number,
+  span: Span,
+): Promise<HistorySource> => {
+  const fresh = await fetchHistory(
+    hass,
+    series.entity,
+    since + series.offsetMs,
+    span.end + series.offsetMs,
+    series.attribute !== undefined,
+    false,
+  );
+  const kept = search(source.states, (state) => state.t, since, true);
+  const states = source.states.slice(0, kept);
+  for (const state of fresh) {
+    const t = state.t - series.offsetMs;
+    if (t > since) states.push(series.offsetMs ? { ...state, t } : state);
+  }
+  const next: HistorySource = { kind: "history", states };
+  trim(next, span.start);
+  return next;
+};
+
+const historyPoints = (
+  series: Series,
+  source: HistorySource,
+  hass: HomeAssistant,
+  entity: HassEntity | undefined,
+): Point[] => {
+  const point = (state: RawState): Point => [
+    state.t,
+    finalValue(series, rawValue(series, state.s, state.a), hass, entity),
+  ];
+  if (series.transform) return source.states.map(point);
+  let points = source.points;
+  if (!points || source.pointsOf !== series) {
+    points = [];
+    source.points = points;
+    source.pointsOf = series;
+  }
+  for (let index = points.length; index < source.states.length; index += 1) {
+    const state = source.states[index];
+    if (state) points.push(point(state));
+  }
+  return points;
 };
 
 const lastValue = (points: readonly Point[]): number | null => {
@@ -362,10 +456,7 @@ export const computeSeries = (
   let states: RawState[] | undefined;
   let extended = false;
   if (source.kind === "history") {
-    points = source.states.map((state): Point => [
-      state.t,
-      finalValue(series, rawValue(series, state.s, state.a), hass, entity),
-    ]);
+    points = historyPoints(series, source, hass, entity);
     if (TEXT.has(chartType) || series.role === "mark_area") {
       states = source.states.map((state) => {
         const raw = rawValue(series, state.s, state.a);

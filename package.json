@@ -25,6 +25,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
+    "bench": "vitest bench --run --reporter=verbose",
+    "bench:browser": "pnpm run build && node bench/browser.mjs",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "dependencies": {

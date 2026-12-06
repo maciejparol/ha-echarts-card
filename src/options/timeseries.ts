@@ -5,9 +5,11 @@ import type { MarkLine, Point, Series, YAxisConfig } from "../types";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
 import { averageId, overlayItems } from "./overlays";
 import {
+  LARGE,
   baseOption,
   formatSeriesValue,
   legendOption,
+  lineData,
   thresholdColor,
   thresholdPieces,
   tooltipRow,
@@ -272,12 +274,13 @@ const spacing = (points: Point[]): number | undefined => {
 };
 
 const ghostItem = (
+  context: BuildContext,
   common: Json,
   series: Series,
   computed: Computed,
   color: string,
-  theme: Theme,
 ): Json => {
+  const theme = context.theme;
   if (series.type === "scatter") {
     return {
       ...common,
@@ -298,19 +301,21 @@ const ghostItem = (
   const middle = computed.step === undefined ? 0 : step;
   const first = points[0];
   const last = points[points.length - 1];
-  const data =
+  const drawn =
     step !== undefined && middle !== undefined && first && last
-      ? [
-          [first[0] + middle / 2 - step / 2, first[1]],
-          ...points.map(([at, value]) => [at + middle / 2, value]),
-          [last[0] + middle / 2 + step / 2, last[1]],
-        ]
-      : points;
+      ? {
+          data: [
+            [first[0] + middle / 2 - step / 2, first[1]],
+            ...points.map(([at, value]) => [at + middle / 2, value]),
+            [last[0] + middle / 2 + step / 2, last[1]],
+          ],
+        }
+      : lineData(context, series, points);
   return {
     ...common,
     type: "line",
     z: 2,
-    data,
+    ...drawn,
     showSymbol: false,
     symbol: "circle",
     symbolSize: 6,
@@ -391,7 +396,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     };
 
     if (series.compareOf !== undefined) {
-      list.push(ghostItem(common, series, computed, color, theme));
+      list.push(ghostItem(context, common, series, computed, color));
       continue;
     }
 
@@ -434,6 +439,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
         ...common,
         type: "scatter",
         data: computed.points,
+        large: computed.points.length > LARGE,
         symbolSize: 7,
         itemStyle: {
           color: thresholds ? undefined : color,
@@ -479,7 +485,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
       item = {
         ...common,
         type: "line",
-        data: computed.points,
+        ...lineData(context, series, computed.points),
         stack: series.stack,
         showSymbol: false,
         symbol: "circle",
@@ -488,10 +494,6 @@ export const buildTimeseries = (context: BuildContext): Json => {
         smoothMonotone: "x",
         step: series.curve === "stepline" ? "end" : false,
         connectNulls: false,
-        sampling:
-          computed.points.length > 1500 && series.curve !== "stepline"
-            ? "lttb"
-            : undefined,
         lineStyle: {
           width: series.strokeWidth,
           color: thresholds ? undefined : color,
@@ -525,6 +527,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
           name: names[index],
           type: context.still ? "scatter" : "effectScatter",
           yAxisIndex,
+          zlevel: 1,
           data: [last],
           symbolSize: 8,
           z: 5,

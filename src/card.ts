@@ -9,7 +9,9 @@ import { styleMap } from "lit/directives/style-map.js";
 import { normalizeConfig } from "./config";
 import {
   SINGLE_VALUE,
+  addState,
   computeSeries,
+  extendHistory,
   loadSeries,
   stateTime,
   type Computed,
@@ -35,15 +37,11 @@ const TICK_MS = 60_000;
 const ENERGY_TRIES = 20;
 const ENERGY_RETRY_MS = 500;
 const RENDER_THROTTLE_MS = 400;
+const RELOAD_OVERLAP_MS = 60_000;
+const COLUMNS = 2000;
 const GENERATOR_THROTTLE_MS = 10_000;
 
 const EMPTY: Computed = { points: [], value: null, first: null };
-
-const dropBefore = (states: { t: number }[], start: number): void => {
-  let first = 0;
-  while ((states[first + 1]?.t ?? Infinity) <= start) first += 1;
-  if (first > 0) states.splice(0, first);
-};
 
 const errorText = (error: unknown): string => {
   if (error instanceof Error) return error.message;
@@ -109,6 +107,7 @@ export class EChartsCard extends LitElement {
     this.requestUpdate();
   };
   private fetchedAt = 0;
+  private loadedAt = 0;
   private generation = 0;
   private generatorRun = 0;
   private seen = new Map<number, string>();
@@ -122,6 +121,7 @@ export class EChartsCard extends LitElement {
   private locale: unknown;
   private chart: Chart | undefined;
   private chartHost: HTMLElement | undefined;
+  private width = 0;
   private resizer: ResizeObserver | undefined;
   private tick: number | undefined;
   private renderTimer: number | undefined;
@@ -601,23 +601,26 @@ export class EChartsCard extends LitElement {
     const now = Date.now();
     const span = this.window(now);
     const suited = config.energy && this.energyPeriod ? periodFor(span) : undefined;
-    this.loading = this.sources.length === 0;
+    const since = this.since(span);
+    const previous = this.sources;
+    this.loading = previous.length === 0;
     this.fetchedAt = now;
     if (config.series.some((series) => series.generator)) this.generatorRun = now;
     try {
       const sources = await Promise.all(
-        config.series.map((series) =>
-          loadSeries(hass, series, span, config.chartType, suited),
-        ),
+        config.series.map((series, index) => {
+          const source = previous[index];
+          return since !== undefined && source?.kind === "history"
+            ? extendHistory(hass, series, source, since, span)
+            : loadSeries(hass, series, span, config.chartType, suited);
+        }),
       );
       if (generation !== this.generation) return;
       this.sources = sources;
       this.fetched = span;
+      this.loadedAt = now;
       this.error = undefined;
-      for (const series of config.series) {
-        const entity = hass.states[series.entity];
-        if (entity) this.seen.set(series.index, entity.last_updated);
-      }
+      this.catchUp(span.start);
     } catch (error) {
       if (generation !== this.generation) return;
       this.fetched ??= span;
@@ -626,6 +629,32 @@ export class EChartsCard extends LitElement {
       if (generation === this.generation) this.loading = false;
     }
     this.compute();
+  }
+
+  private since(span: Span): number | undefined {
+    const fetched = this.fetched;
+    if (!fetched || this.error !== undefined) return undefined;
+    const overlaps =
+      span.start >= fetched.start &&
+      span.start <= fetched.end &&
+      span.end >= fetched.end;
+    return overlaps ? this.loadedAt - RELOAD_OVERLAP_MS : undefined;
+  }
+
+  private catchUp(start: number): void {
+    const { config, hass } = this;
+    if (!config || !hass) return;
+    for (const series of config.series) {
+      const entity = hass.states[series.entity];
+      if (!entity) continue;
+      this.seen.set(series.index, entity.last_updated);
+      const source = this.sources[series.index];
+      if (source?.kind !== "history" || series.offsetMs !== 0) continue;
+      const at = stateTime(entity);
+      if (at > (source.states.at(-1)?.t ?? -Infinity)) {
+        addState(source, { t: at, s: entity.state, a: entity.attributes }, start);
+      }
+    }
   }
 
   private liveUpdate(hass: HomeAssistant): void {
@@ -648,12 +677,11 @@ export class EChartsCard extends LitElement {
       }
       const source = this.sources[series.index];
       if (source?.kind === "history" && series.offsetMs === 0) {
-        source.states.push({
-          t: stateTime(entity),
-          s: entity.state,
-          a: entity.attributes,
-        });
-        dropBefore(source.states, start);
+        addState(
+          source,
+          { t: stateTime(entity), s: entity.state, a: entity.attributes },
+          start,
+        );
       }
     }
     const lines = config.markLines
@@ -758,6 +786,7 @@ export class EChartsCard extends LitElement {
       now: Date.now(),
       resolve: (color) => resolveColor(this, color),
       still: this.motion?.matches ?? false,
+      columns: this.columns(),
       tools: {
         table: () => {
           this.openTable();
@@ -773,6 +802,11 @@ export class EChartsCard extends LitElement {
     } catch (error) {
       this.buildError = errorText(error);
     }
+  }
+
+  private columns(): number {
+    const width = this.width || this.clientWidth;
+    return width > 0 ? Math.round(width * (window.devicePixelRatio || 1)) : COLUMNS;
   }
 
   private ensureChart(): void {
@@ -795,8 +829,15 @@ export class EChartsCard extends LitElement {
       this.gesture.move(at);
     });
     if (typeof ResizeObserver !== "undefined") {
-      this.resizer = new ResizeObserver(() => {
+      this.resizer = new ResizeObserver((entries) => {
         this.chart?.resize();
+        this.width = entries[0]?.contentRect.width ?? 0;
+        const drawn = this.context?.columns;
+        const needed = this.columns();
+        if (drawn !== undefined && (needed > drawn || needed < drawn / 2)) {
+          this.buildChartOption();
+          this.requestUpdate();
+        }
       });
       this.resizer.observe(host);
     }
