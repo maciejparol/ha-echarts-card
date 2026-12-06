@@ -58,22 +58,23 @@ export const addUnits = (time: number, unit: SpanUnit, amount: number): number =
   return date.getTime();
 };
 
+const DAY = 86_400_000;
+
+const move = (time: number, ms: number): number =>
+  ms % DAY === 0 ? addUnits(time, "day", ms / DAY) : time + ms;
+
 export const computeSpan = (
   now: number,
   graphSpanMs: number,
   span: { start?: SpanUnit; end?: SpanUnit; offsetMs: number },
 ): Span => {
-  let start: number;
-  let end: number;
   if (span.start) {
-    start = startOf(now, span.start);
-    end = start + graphSpanMs;
-  } else if (span.end) {
-    end = addUnits(startOf(now, span.end), span.end, 1);
-    start = end - graphSpanMs;
-  } else {
-    end = now;
-    start = now - graphSpanMs;
+    const start = move(startOf(now, span.start), span.offsetMs);
+    return { start, end: move(start, graphSpanMs) };
   }
-  return { start: start + span.offsetMs, end: end + span.offsetMs };
+  if (span.end) {
+    const end = move(addUnits(startOf(now, span.end), span.end, 1), span.offsetMs);
+    return { start: move(end, -graphSpanMs), end };
+  }
+  return { start: now - graphSpanMs + span.offsetMs, end: now + span.offsetMs };
 };
