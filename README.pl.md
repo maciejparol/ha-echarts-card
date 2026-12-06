@@ -225,6 +225,15 @@ Błędy konfiguracji karta pokazuje sama.
 **Dane starsze niż trzyma rekorder?** Użyj `statistics` — statystyki
 długoterminowe są przechowywane bezterminowo.
 
+**Czy to ciężkie?** Około 340 KiB po kompresji, ze wszystkimi rodzajami
+wykresów. Historia jest wczytywana raz, a potem uzupełniana stanami, które
+Home Assistant i tak wysyła do przeglądarki; przy ponownym wczytaniu karta
+prosi tylko o to, co nowe. Długie linie są rysowane z pierwszego,
+ostatniego, najniższego i najwyższego odczytu pod każdym pikselem ekranu:
+tydzień odczytów co sekundę wygląda tak jak ze wszystkimi, z każdym
+szczytem, i rysuje się na nowo w około 25 ms. Puls ma własną warstwę, więc
+wykres w spoczynku prawie nic nie kosztuje.
+
 **Jak dostać liczby z wykresu?** Włącz `show.toolbox`. Przycisk tabeli
 pokazuje wszystkie wartości z okna, od najnowszych, w Twoim języku i
 jednostkach; Escape ją zamyka. Przycisk CSV pobiera je wszystkie, kolumna

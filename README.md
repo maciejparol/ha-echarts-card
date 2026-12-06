@@ -792,10 +792,15 @@ fills them.
 **Can I see older data than the recorder keeps?** Yes: use `statistics`,
 which are kept forever.
 
-**Is it heavy?** About 330 KiB gzipped, all chart types included: the card
+**Is it heavy?** About 340 KiB gzipped, all chart types included: the card
 bundles only the parts of ECharts it uses, and the build fails if it grows
 past its budget. The history is loaded once and then kept up to date from
-the states Home Assistant already sends to the browser.
+the states Home Assistant already sends to the browser, with only what is new
+asked for again. Long lines are drawn from the first, last, lowest and
+highest reading under each pixel of the screen: a week of readings every
+second looks as it would with all of them, every peak included, and is drawn
+again in about 25 ms. The pulse animates on a layer of its own, so a chart at
+rest costs next to nothing.
 
 **Can I get the numbers behind a chart?** Turn on `show.toolbox`. Its table
 button lists every value in the window, newest first, in your language and
