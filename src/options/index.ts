@@ -1,4 +1,3 @@
-// Picks the builder for the chart type, then merges the user's own ECharts options.
 import { deepMerge, evaluate } from "../merge";
 import type { ChartType } from "../types";
 import type { BuildContext, Json } from "./common";
@@ -31,7 +30,6 @@ const BUILDERS: Readonly<Record<ChartType, (context: BuildContext) => Json>> = {
   sunburst: buildSunburst,
 };
 
-/** Merges each series' `echarts` options into the ECharts series with its id. */
 const withSeriesOptions = (option: Json, context: BuildContext): Json => {
   const own = new Map(
     context.config.series.flatMap((series) =>

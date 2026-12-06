@@ -3,19 +3,19 @@ import type { Point } from "./types";
 
 export const TABLE_ROWS = 500;
 
-export interface Column {
+interface Column {
   name: string;
   unit: string | undefined;
   index: number;
   color: string;
 }
 
-export interface Row {
+interface Row {
   at: number;
   values: (number | null | undefined)[];
 }
 
-export interface Table {
+interface Table {
   columns: Column[];
   rows: Row[];
 }

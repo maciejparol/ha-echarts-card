@@ -18,7 +18,7 @@ import { niceCeil } from "./single";
 const TARGET_BINS = 14;
 const MAX_BINS = 200;
 
-export interface Bins {
+interface Bins {
   start: number;
   size: number;
   count: number;

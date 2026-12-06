@@ -1,6 +1,4 @@
-// The cards of the demo; the README's screenshots are taken from them.
-
-export interface Example {
+interface Example {
   id: string;
   title: string;
   description: string;

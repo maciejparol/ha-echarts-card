@@ -1,11 +1,9 @@
-// Reducing values: group_by buckets and the single values of gauges and donuts.
 import { addUnits, startOf } from "../span";
 import type { Fill, Func, Point } from "../types";
 
 const MAX_BUCKETS = 50_000;
 const ADDITIVE: ReadonlySet<Func> = new Set(["sum", "count", "delta", "diff"]);
 
-/** Reduces values, oldest first; `previous` is the last value before them (for diff). */
 export const reduce = (
   values: readonly number[],
   func: Func,
@@ -42,7 +40,7 @@ export const reduce = (
   }
 };
 
-export interface GroupOptions {
+interface GroupOptions {
   func: Func;
   durationMs: number;
   fill: Fill;
@@ -50,11 +48,6 @@ export interface GroupOptions {
   end: number;
 }
 
-/**
- * Puts points into buckets of a fixed duration from the start of the window
- * and reduces each to one point at the bucket's start. Empty buckets keep the
- * last value, become zero, or stay empty, as `fill` says.
- */
 export const groupBy = (points: readonly Point[], options: GroupOptions): Point[] => {
   const { func, durationMs, fill, start, end } = options;
   const count = Math.ceil((end - start) / durationMs);
@@ -79,7 +72,6 @@ export const groupBy = (points: readonly Point[], options: GroupOptions): Point[
     if (values.length === 0) {
       if (fill === "zero") return [time, 0];
       if (fill === "null") return [time, null];
-      // A sensor keeps its last value; a sum or a change over no values is zero.
       return [time, ADDITIVE.has(func) ? 0 : last];
     }
     const value = reduce(values, func, last);
@@ -88,7 +80,6 @@ export const groupBy = (points: readonly Point[], options: GroupOptions): Point[
   });
 };
 
-/** The values of points, without gaps. */
 export const valuesOf = (points: readonly Point[]): number[] =>
   points.flatMap(([, value]) => (value === null ? [] : [value]));
 

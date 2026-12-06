@@ -1,7 +1,5 @@
 import type { Actions, ActionsConfig } from "./actions";
 
-// The card's configuration, as written in YAML, and as normalized by config.ts.
-
 export const CHART_TYPES = [
   "line",
   "pie",
@@ -33,7 +31,7 @@ export const SERIES_TYPES = [
 export type SeriesType = (typeof SERIES_TYPES)[number];
 
 export const CURVES = ["smooth", "straight", "stepline"] as const;
-export type Curve = (typeof CURVES)[number];
+type Curve = (typeof CURVES)[number];
 
 export const FUNCS = [
   "avg",
@@ -64,7 +62,7 @@ export type Align = (typeof ALIGNS)[number];
 export const SPAN_UNITS = ["minute", "hour", "day", "week", "month", "year"] as const;
 export type SpanUnit = (typeof SPAN_UNITS)[number];
 
-export type ExtendTo = "now" | "end" | false;
+type ExtendTo = "now" | "end" | false;
 
 export interface Threshold {
   value: number;
@@ -72,7 +70,7 @@ export interface Threshold {
   name?: string;
 }
 
-export interface SeriesShowConfig {
+interface SeriesShowConfig {
   in_header?: boolean;
   in_chart?: boolean;
   in_legend?: boolean;
@@ -118,7 +116,7 @@ export interface SeriesConfig extends ActionsConfig {
   echarts?: Record<string, unknown>;
 }
 
-export interface MarkAreaConfig {
+interface MarkAreaConfig {
   entity: string;
   attribute?: string;
   name?: string;
@@ -128,7 +126,7 @@ export interface MarkAreaConfig {
   below?: number;
 }
 
-export interface MarkLineConfig {
+interface MarkLineConfig {
   entity?: string;
   attribute?: string;
   value?: number;
@@ -192,7 +190,7 @@ export interface CardConfig extends ActionsConfig {
   echarts_options?: Record<string, unknown>;
 }
 
-export interface GroupBy {
+interface GroupBy {
   func: Func;
   durationMs: number;
   fill: Fill;
@@ -231,7 +229,6 @@ export interface Series {
   compare?: { ms: number; name?: string; color?: string };
   compareOf?: number;
   groupBy?: GroupBy;
-  /** Statistics as configured; heatmaps and calendars choose them when absent. */
   statistics?: Partial<Statistics>;
   transform?: Transform;
   generator?: Generator;
@@ -302,5 +299,4 @@ export interface Config {
   echartsOptions?: Record<string, unknown>;
 }
 
-/** A value at a time, in milliseconds; null is a gap. */
 export type Point = [number, number | null];

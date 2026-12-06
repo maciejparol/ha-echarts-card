@@ -26,7 +26,6 @@ export default defineConfig(
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: {
-      // Numbers in template literals are how sizes and labels are written.
       "@typescript-eslint/restrict-template-expressions": [
         "error",
         { allowNumber: true },

@@ -1,4 +1,3 @@
-// The live demo: every example card, on a mocked Home Assistant that keeps changing.
 import "../src/index";
 import type { EChartsCard } from "../src/card";
 import { escapeHtml as escape } from "../src/format";
@@ -15,7 +14,6 @@ declare global {
   }
 }
 
-/** Home Assistant's card container, which the demo has to provide itself. */
 class HaCard extends HTMLElement {
   constructor() {
     super();
@@ -148,7 +146,6 @@ window.demoExamples = EXAMPLES.map((example) => ({
   wide: example.wide ?? false,
 }));
 
-// Lets the screenshot script know when the cards have loaded and animated.
 setTimeout(() => {
   window.demoReady = true;
 }, 2500);

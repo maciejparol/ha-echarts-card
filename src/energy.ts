@@ -8,7 +8,7 @@ interface EnergyData {
   end?: Date;
 }
 
-export interface EnergyCollection {
+interface EnergyCollection {
   subscribe(callback: (data: EnergyData) => void): () => void;
 }
 

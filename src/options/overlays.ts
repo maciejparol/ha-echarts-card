@@ -41,7 +41,7 @@ export const trendOf = (
   };
 };
 
-export const percentileValues = (
+const percentileValues = (
   series: Series,
   points: readonly Point[],
   end: number,

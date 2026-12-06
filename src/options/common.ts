@@ -1,4 +1,3 @@
-// What every chart shares: the theme, the tooltip's look and the legend.
 import type { Computed } from "../data/series";
 import { escapeHtml, type Formatter } from "../format";
 import type { HomeAssistant } from "../ha";
@@ -9,11 +8,9 @@ import type { Config, Series } from "../types";
 
 export type Json = Record<string, unknown>;
 
-/** Everything an option builder needs, prepared by the card. */
 export interface BuildContext {
   config: Config;
   data: Computed[];
-  /** Per series: the resolved color, name, unit and decimals. */
   colors: string[];
   names: string[];
   units: (string | undefined)[];
@@ -24,13 +21,11 @@ export interface BuildContext {
   hass: HomeAssistant;
   span: Span;
   now: number;
-  /** Resolves CSS variables in colors from the configuration. */
   resolve: (color: string) => string;
   still: boolean;
   tools: { table: () => void; csv: () => void };
 }
 
-/** The series shown in the chart, with their index among all series. */
 export const visible = (context: BuildContext): Series[] =>
   context.config.series.filter((series) => series.show.in_chart);
 
@@ -72,7 +67,6 @@ export const tooltipStyle = (theme: Theme): Json => ({
   transitionDuration: 0.2,
 });
 
-/** A row of a tooltip: a color dot, a name, and a value on the right. */
 export const tooltipRow = (color: string, name: string, value: string): string =>
   `<div style="display:flex;align-items:center;gap:8px;line-height:22px">` +
   `<span style="width:8px;height:8px;border-radius:50%;background:${color};box-shadow:0 0 8px ${alpha(color, 0.8)}"></span>` +
@@ -102,7 +96,6 @@ export const legendOption = (
   ...extra,
 });
 
-/** The color a value takes from color thresholds. */
 export const thresholdColor = (
   context: BuildContext,
   series: Series,
@@ -118,7 +111,6 @@ export const thresholdColor = (
   return chosen ? context.resolve(chosen) : own;
 };
 
-/** Pieces of a visual map that colors by thresholds: each from its value up. */
 export const thresholdPieces = (context: BuildContext, series: Series): Json[] =>
   series.thresholds.map((threshold, index, all) => {
     const next = all[index + 1];

@@ -1,4 +1,3 @@
-// The parts of ECharts the card uses; tree-shaking leaves out the rest.
 import {
   BarChart,
   CustomChart,
@@ -67,7 +66,6 @@ use([
 
 export type Option = EChartsCoreOption;
 
-/** What a click on the chart tells: which series and which item. */
 export interface ChartClick {
   seriesId?: string;
   dataIndex?: number;
@@ -75,7 +73,6 @@ export interface ChartClick {
   at: [number, number];
 }
 
-/** The slice of an ECharts instance the card uses, which tests replace. */
 export interface Chart {
   setOption(
     option: Option,

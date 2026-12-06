@@ -1,4 +1,3 @@
-// Charts of one value per series: pies and donuts, gauges and rings, radars, sankeys.
 import { alpha } from "../theme";
 import {
   baseOption,
@@ -34,14 +33,12 @@ const slices = (context: BuildContext): Slice[] =>
     ];
   });
 
-/** The unit and decimals all series share, if they do. */
 export const shared = (context: BuildContext, items: { index: number }[]) => {
   const units = new Set(items.map((item) => context.units[item.index]));
   const first = items[0]?.index ?? 0;
   return units.size === 1 ? first : undefined;
 };
 
-/** A round number at or above a value, for scales: 1, 2, 2.5, 5 and 10 times a power of ten. */
 export const niceCeil = (value: number): number => {
   if (value <= 0) return 1;
   const power = 10 ** Math.floor(Math.log10(value));
@@ -162,7 +159,6 @@ export const buildPie = (context: BuildContext): Json => {
   };
 };
 
-/** Faint bands of the threshold colors along a gauge's track. */
 const trackBands = (
   context: BuildContext,
   index: number,
@@ -274,7 +270,6 @@ export const buildGauge = (context: BuildContext): Json => {
     };
   }
 
-  // Several series: concentric activity rings, with the values in the legend.
   const width = 12;
   const step = Math.min(17, 70 / Math.max(shown.length, 1));
   return {

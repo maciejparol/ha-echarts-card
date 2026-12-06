@@ -1,7 +1,5 @@
-// Colors and fonts of the Home Assistant theme, which a canvas cannot read itself.
 import { color as zcolor } from "echarts/core";
 
-/** Vivid colors that read well on light and dark themes. */
 export const PALETTE = [
   "#3B82F6",
   "#F59E0B",
@@ -43,7 +41,6 @@ const FALLBACK = {
 
 const CSS_VAR = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/;
 
-/** Resolves CSS variables, such as var(--red-color), to the color they hold. */
 const THEME_COLORS: Readonly<Record<string, string>> = {
   primary: "#03a9f4",
   accent: "#ff9800",
@@ -83,7 +80,6 @@ export const resolveColor = (element: Element, value: string): string => {
   return resolved || (fallback ? resolveColor(element, fallback) : value);
 };
 
-/** A color with another opacity; colors it cannot read are returned as they are. */
 export const alpha = (value: string, opacity: number): string => {
   const parsed = zcolor.parse(value) as number[] | undefined;
   if (!parsed || parsed.length < 3) return value;
@@ -91,7 +87,6 @@ export const alpha = (value: string, opacity: number): string => {
   return `rgba(${red ?? 0},${green ?? 0},${blue ?? 0},${Math.max(0, Math.min(1, own * opacity))})`;
 };
 
-/** A vertical gradient from a color to transparent, for areas and columns. */
 export const fade = (value: string, from: number, to: number) => ({
   type: "linear",
   x: 0,
@@ -104,7 +99,6 @@ export const fade = (value: string, from: number, to: number) => ({
   ],
 });
 
-/** Reads the theme from the card's CSS variables. */
 export const readTheme = (
   element: Element,
   dark: boolean,
@@ -143,7 +137,6 @@ export const readTheme = (
   };
 };
 
-/** The color of a series: its own, or the next of the palette. */
 export const seriesColor = (
   theme: Theme,
   element: Element,
@@ -154,7 +147,6 @@ export const seriesColor = (
     ? resolveColor(element, own)
     : (theme.palette[index % theme.palette.length] ?? "#3B82F6");
 
-/** Text that reads on a color: dark on light colors, light on dark ones. */
 export const readableOn = (value: string, theme: Theme): string => {
   const parsed = zcolor.parse(value) as number[] | undefined;
   if (!parsed || parsed.length < 3) return theme.text;

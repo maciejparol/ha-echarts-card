@@ -19,7 +19,6 @@ declare global {
 
 if (!customElements.get(CARD_TYPE)) customElements.define(CARD_TYPE, EChartsCard);
 
-// The frontend sets the user's language on <html> before loading extra modules.
 const t = localizer(document.documentElement.lang || navigator.language);
 
 window.customCards ??= [];

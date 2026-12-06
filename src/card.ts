@@ -54,8 +54,7 @@ const dropBefore = (states: { t: number }[], start: number): void => {
   if (first > 0) states.splice(0, first);
 };
 
-/** The message of an error, including Home Assistant's websocket errors. */
-export const errorText = (error: unknown): string => {
+const errorText = (error: unknown): string => {
   if (error instanceof Error) return error.message;
   if (error && typeof error === "object" && "message" in error) {
     return String(error.message);
@@ -63,7 +62,6 @@ export const errorText = (error: unknown): string => {
   return String(error);
 };
 
-/** The parts of the configuration that decide what data to load. */
 const dataKey = (raw: LovelaceCardConfig): string =>
   JSON.stringify([
     raw.chart_type,
@@ -124,7 +122,6 @@ export class EChartsCard extends LitElement {
   private context: BuildContext | undefined;
   private option: Option | undefined;
   private painted: Option | undefined;
-  /** The next paint replaces the whole chart, as after a change of configuration. */
   private fresh = true;
   private themes: unknown;
   private chart: Chart | undefined;
@@ -171,7 +168,6 @@ export class EChartsCard extends LitElement {
       this.energyPeriod = undefined;
     }
     if (key === this.loadedKey) {
-      // Only the looks changed, as while editing: keep the data.
       this.scheduleCompute();
       return;
     }
@@ -201,7 +197,6 @@ export class EChartsCard extends LitElement {
     this.tick = window.setInterval(() => {
       this.onTick();
     }, TICK_MS);
-    // Back on a dashboard after a while: load again if the data are old.
     if (this.fetched) this.onTick();
     else void this.refresh();
     this.watchEnergy();
@@ -218,7 +213,6 @@ export class EChartsCard extends LitElement {
     this.destroyChart();
   }
 
-  /** Only changes of the shown entities, the theme or the language redraw the card. */
   protected override shouldUpdate(changed: PropertyValues<this>): boolean {
     if (changed.size !== 1 || !changed.has("hass")) return true;
     const old = changed.get("hass");
@@ -630,7 +624,6 @@ export class EChartsCard extends LitElement {
     this.compute();
   }
 
-  /** Adds new states to the loaded history, so lines grow without loading it again. */
   private liveUpdate(hass: HomeAssistant): void {
     const config = this.config;
     if (!config) return;
@@ -682,7 +675,6 @@ export class EChartsCard extends LitElement {
     }, wait);
   }
 
-  /** Turns the loaded data into what the chart and the header show, for the window now. */
   private compute(): void {
     const { config, hass } = this;
     if (!config || !hass) return;
@@ -814,7 +806,6 @@ export class EChartsCard extends LitElement {
     this.fresh = true;
   }
 
-  /** Opens the entity behind what was clicked: a slice, a ring, a node or a series. */
   private targetOf(params: ChartClick): Target | undefined {
     const config = this.config;
     if (!config) return undefined;

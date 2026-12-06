@@ -12,7 +12,7 @@ import {
 } from "./common";
 import { shared } from "./single";
 
-export interface TreeNode {
+interface TreeNode {
   name: string;
   value: number;
   entity?: string;

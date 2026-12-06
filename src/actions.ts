@@ -2,7 +2,7 @@ import { moreInfo } from "./ha";
 
 export type ActionKind = "tap" | "hold" | "double_tap";
 
-export interface ActionConfig {
+interface ActionConfig {
   action: string;
   [key: string]: unknown;
 }

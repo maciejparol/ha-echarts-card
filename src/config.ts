@@ -1,4 +1,3 @@
-// Validates the YAML configuration and fills in the defaults.
 import { parseActions } from "./actions";
 import { optionalDuration, parseDuration } from "./duration";
 import {
@@ -22,7 +21,6 @@ import {
   type Transform,
 } from "./types";
 
-/** Other names for chart types, among them apexcharts-card's. */
 const ALIASES: Readonly<Record<string, ChartType>> = {
   timeseries: "line",
   scatter: "line",
@@ -74,14 +72,13 @@ const DEFAULT_HEIGHT: Readonly<Record<ChartType, number>> = {
 
 const MIN_UPDATE_INTERVAL = 10_000;
 
-/** A config value as it should appear in an error message. */
 const show = (value: unknown): string => {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return `${value}`;
   return JSON.stringify(value);
 };
 
-export const oneOf = <T extends string>(
+const oneOf = <T extends string>(
   values: readonly T[],
   value: unknown,
   what: string,
@@ -108,16 +105,13 @@ const compile = (code: string, what: string, make: () => unknown): unknown => {
   }
 };
 
-/** Compiles a series' transform, with the arguments apexcharts-card gives it. */
-export const compileTransform = (code: string, entity: string): Transform =>
+const compileTransform = (code: string, entity: string): Transform =>
   compile(code, `transform of ${entity}`, () => {
-    // Deliberate: the transform is JavaScript written by the dashboard's owner.
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
     return new Function("x", "hass", "entity", code);
   }) as Transform;
 
-/** Compiles a data generator; its body may use await. */
-export const compileGenerator = (code: string, entity: string): Generator =>
+const compileGenerator = (code: string, entity: string): Generator =>
   compile(code, `data_generator of ${entity}`, () => {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
     return new Function(
@@ -222,7 +216,7 @@ const comparisons = (series: Series[], chartType: ChartType): Series[] => {
     });
 };
 
-export const normalizeSeries = (
+const normalizeSeries = (
   raw: SeriesConfig,
   index: number,
   chartType: ChartType,
@@ -236,7 +230,6 @@ export const normalizeSeries = (
   const entity = named;
   const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity}`) ?? defaultType;
   const line = type === "line" || type === "area";
-  // apexcharts-card's way of saying "no grouping".
   const grouped =
     (raw.group_by?.func as string | undefined) === "raw" ? undefined : raw.group_by;
   const groupBy = grouped && {
@@ -264,8 +257,7 @@ export const normalizeSeries = (
             ),
             align: oneOf(ALIGNS, raw.statistics.align, `statistics align of ${entity}`),
           }
-        : // A band is the minimum and maximum, which only statistics keep.
-          type === "band"
+        : type === "band"
           ? {}
           : undefined;
   const show = raw.show ?? {};
@@ -279,7 +271,6 @@ export const normalizeSeries = (
     curve:
       oneOf(
         CURVES,
-        // Smooth curves are monotone already.
         (raw.curve as string | undefined) === "monotoneCubic" ? "smooth" : raw.curve,
         `curve of ${entity}`,
       ) ?? "smooth",
@@ -334,14 +325,12 @@ export const normalizeSeries = (
   };
 };
 
-/** Span units, with apexcharts-card's isoWeek: weeks start on Monday here anyway. */
 const spanUnit = (unit: string | undefined): string | undefined =>
   unit === "isoWeek" ? "week" : unit;
 
 const cssSize = (value: number | string | undefined, fallback: number): string =>
   typeof value === "number" ? `${value}px` : (value ?? `${fallback}px`);
 
-/** Validates a configuration; the errors are shown by Home Assistant. */
 const RAW_KEYS = new Set(["echarts_options", "echarts"]);
 
 const withoutBlanks = (value: unknown): unknown => {

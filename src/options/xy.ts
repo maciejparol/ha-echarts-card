@@ -131,7 +131,7 @@ export const buildXY = (context: BuildContext): Json => {
       const unit =
         units[index] && units[xIndex]
           ? `${units[index]}/${units[xIndex]}`
-          : (units[index] ?? undefined);
+          : units[index];
       return (
         tooltipTitle(`${t("trend")}: ${name}`) +
         tooltipRow(color, t("slope"), withUnit(fmt.number(fit.slope), unit)) +

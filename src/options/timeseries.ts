@@ -1,4 +1,3 @@
-// Time series: lines, areas, columns, scatters and min–max bands over time.
 import type { Box } from "../data/aggregate";
 import type { Computed } from "../data/series";
 import { alpha, fade, type Theme } from "../theme";
@@ -27,16 +26,12 @@ interface Extent {
   min: number;
   max: number;
 }
-export type Bound = number | ((extent: Extent) => number) | undefined;
+type Bound = number | ((extent: Extent) => number) | undefined;
 
 const NUMBER = String.raw`-?\d+(?:\.\d+)?`;
 const SOFT = new RegExp(String.raw`^~\s*(${NUMBER})$`);
 const RELATIVE = new RegExp(String.raw`^\|\s*([+-]\s*\d+(?:\.\d+)?)\s*\|$`);
 
-/**
- * A y-axis bound, as apexcharts-card writes them: a number; "~10", which
- * the data may go past; or "|+2|", that far beyond the data.
- */
 export const axisBound = (
   spec: number | string | undefined,
   kind: "min" | "max",
@@ -60,14 +55,12 @@ export const axisBound = (
   throw new Error(`Invalid yaxis ${kind} "${spec}"; use a number, "~10" or "|+2|"`);
 };
 
-export interface AxisPlan {
+interface AxisPlan {
   options: Json[];
-  /** Series index → y-axis index. */
   axisOf: Map<number, number>;
   named: boolean;
 }
 
-/** One y-axis per entry of `yaxis`, or else one per unit, alternating sides. */
 export const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
   const { config, theme, fmt } = context;
   const axisOf = new Map<number, number>();
@@ -153,7 +146,6 @@ const lastPoint = (points: readonly Point[]): Point | undefined => {
   return undefined;
 };
 
-/** The height of a band: upper minus lower, point by point. */
 const bandHeights = (lower: readonly Point[], upper: readonly Point[]): Point[] =>
   lower.map(([at, low], index): Point => {
     const high = upper[index]?.[1] ?? null;
@@ -853,7 +845,6 @@ export const buildTimeseries = (context: BuildContext): Json => {
   };
 };
 
-/** A time x-axis over the window, with labels in the user's language. */
 export const timeAxis = (context: BuildContext): Json => {
   const { theme, fmt, span } = context;
   const long = span.end - span.start > 2 * DAY;

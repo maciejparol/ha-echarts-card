@@ -1,4 +1,3 @@
-// The card's own texts; the rest comes from Home Assistant and Intl.
 import { de } from "./locales/de";
 import { en, type Key } from "./locales/en";
 import { es } from "./locales/es";

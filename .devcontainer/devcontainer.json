@@ -3,11 +3,8 @@
   "image": "mcr.microsoft.com/devcontainers/base:2-trixie",
   "features": {
     "ghcr.io/devcontainers-extra/features/mise:1": {},
-    // Docker CE: the default Moby packages do not exist for Debian trixie.
     "ghcr.io/devcontainers/features/docker-in-docker:4": { "moby": false }
   },
-  // Linux builds of the packages live in a volume, apart from the ones a macOS
-  // or Windows host keeps in the same folder.
   "mounts": [
     "source=echarts-card-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
   ],

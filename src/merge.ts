@@ -1,5 +1,3 @@
-// Merging the user's raw ECharts options over the ones the card builds.
-
 type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json =>
@@ -7,13 +5,8 @@ const isObject = (value: unknown): value is Json =>
 
 const EVAL = "EVAL:";
 
-/**
- * Turns strings that start with "EVAL:" into functions, as apexcharts-card's
- * apex_config does, so that formatters can be written in YAML.
- */
 export const evaluate = (value: unknown): unknown => {
   if (typeof value === "string" && value.startsWith(EVAL)) {
-    // Deliberate: the code is written by the dashboard's owner.
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
     const make = new Function(`return (${value.slice(EVAL.length)});`) as () => unknown;
     return make();
@@ -27,10 +20,6 @@ export const evaluate = (value: unknown): unknown => {
   return value;
 };
 
-/**
- * Merges `extra` into `base`: objects key by key, lists item by item (so
- * `series: [{...}]` changes the first series), anything else replaced.
- */
 export const deepMerge = (base: unknown, extra: unknown): unknown => {
   if (extra === undefined) return base;
   if (isObject(base) && isObject(extra)) {

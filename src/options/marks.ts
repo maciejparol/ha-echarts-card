@@ -4,7 +4,7 @@ import type { MarkLine, Series } from "../types";
 import { tooltipRow, type BuildContext, type Json } from "./common";
 import { ACTIVE } from "./grid";
 
-export interface Interval {
+interface Interval {
   from: number;
   to: number;
   state: string;

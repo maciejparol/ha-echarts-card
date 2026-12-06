@@ -1,4 +1,3 @@
-// Loading a series' data, and turning it into what a chart draws.
 import type { HassEntity, HomeAssistant } from "../ha";
 import type { Span } from "../span";
 import type { ChartType, Point, Series, StatPeriod, Statistics } from "../types";
@@ -17,29 +16,22 @@ import {
 
 const DAY = 86_400_000;
 
-/** What was loaded for a series. */
 export type Source =
   | { kind: "history"; states: RawState[] }
   | { kind: "points"; points: Point[] }
   | { kind: "band"; lower: Point[]; upper: Point[] }
   | { kind: "boxes"; boxes: Box[] }
   | { kind: "attribute" }
-  /** Only the current state is shown, which needs no history. */
   | { kind: "state" };
 
-/** A series ready to draw, within the chart's window. */
 export interface Computed {
   points: Point[];
-  /** The upper edge of a band; `points` is the lower one. */
   upper?: Point[];
   boxes?: Box[];
   step?: number;
-  /** The states as text, for state timelines. */
   states?: RawState[];
   extended?: boolean;
-  /** The single value: the aggregate when configured, otherwise the latest. */
   value: number | null;
-  /** The first value in the window, for the trend in the header. */
   first: number | null;
 }
 
@@ -56,7 +48,6 @@ const SINGLE_VALUE: ReadonlySet<ChartType> = new Set([
 
 const TEXT: ReadonlySet<ChartType> = new Set(["timeline", "wind_rose"]);
 
-/** Statistics to load: as configured, or chosen for heatmaps and calendars. */
 export const statisticsFor = (
   series: Series,
   hass: HomeAssistant,
@@ -90,7 +81,6 @@ const time = (value: unknown): number => {
   return Number.NaN;
 };
 
-/** Reads what a data generator returned: [time, value] pairs or {x, y} objects. */
 export const generatedPoints = (output: unknown): Point[] => {
   if (!Array.isArray(output)) {
     throw new Error("A data_generator must return a list of [time, value] pairs");
@@ -175,7 +165,6 @@ const stepOf = (points: readonly Point[]): number | undefined => {
   return Number.isFinite(step) ? step : undefined;
 };
 
-/** Loads a series for a window, moved back by the series' offset and shifted forward. */
 export const loadSeries = async (
   hass: HomeAssistant,
   series: Series,
@@ -236,7 +225,6 @@ export const loadSeries = async (
       statistics.period,
       [statistics.type],
     );
-    // Heatmaps and calendars fall back to the history of entities without statistics.
     if (rows.length > 0 || series.statistics) {
       const points = statisticPoints(rows, statistics.type, statistics.align);
       return { kind: "points", points: shiftPoints(points, shift) };
@@ -265,15 +253,13 @@ export const loadSeries = async (
   };
 };
 
-/** The raw value of a state or of the series' attribute, before the transform. */
 const rawValue = (
   series: Series,
   state: string,
   attributes?: Record<string, unknown>,
 ) => (series.attribute === undefined ? state : attributes?.[series.attribute]);
 
-/** A value after the series' transform and inversion. */
-export const finalValue = (
+const finalValue = (
   series: Series,
   raw: unknown,
   hass: HomeAssistant,
@@ -283,8 +269,7 @@ export const finalValue = (
   return value !== null && series.invert ? -value : value;
 };
 
-/** The current value of a series, from the live state. */
-export const currentValue = (series: Series, hass: HomeAssistant): number | null => {
+const currentValue = (series: Series, hass: HomeAssistant): number | null => {
   const entity = hass.states[series.entity];
   if (!entity) return null;
   return finalValue(
@@ -295,7 +280,6 @@ export const currentValue = (series: Series, hass: HomeAssistant): number | null
   );
 };
 
-/** Keeps the points in a window; the last one before it is moved to its start. */
 export const clip = (points: readonly Point[], start: number, end: number): Point[] => {
   let before: Point | undefined;
   const inside: Point[] = [];
@@ -321,7 +305,7 @@ const firstValue = (points: readonly Point[]): number | null => {
   return null;
 };
 
-export interface ComputeContext {
+interface ComputeContext {
   hass: HomeAssistant;
   start: number;
   end: number;
@@ -329,7 +313,6 @@ export interface ComputeContext {
   chartType: ChartType;
 }
 
-/** Turns what was loaded into the points, the value and the states a chart draws. */
 export const computeSeries = (
   series: Series,
   source: Source,
@@ -462,6 +445,5 @@ const statisticBoxes = (rows: readonly StatisticRow[], shift: number): Box[] =>
     ];
   });
 
-/** When a series' data were recorded, to tell which state is newer. */
 export const stateTime = (entity: HassEntity): number =>
   Date.parse(entity.last_updated);

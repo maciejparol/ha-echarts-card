@@ -7,5 +7,4 @@ playwright-report/
 .DS_Store
 *.log
 
-# Local Home Assistant used to try the card
 .devhome/

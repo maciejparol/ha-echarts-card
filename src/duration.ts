@@ -1,11 +1,9 @@
-// Durations as written in the configuration: "24h", "7d", "1h30min", "-1d".
-
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export const UNIT_MS: Readonly<Record<string, number>> = {
+const UNIT_MS: Readonly<Record<string, number>> = {
   ms: 1,
   s: SECOND,
   sec: SECOND,
@@ -37,7 +35,6 @@ export const UNIT_MS: Readonly<Record<string, number>> = {
 const WHOLE = /^([+-]?)\s*((?:\d+(?:\.\d+)?\s*[a-z]+\s*)+)$/i;
 const PART = /(\d+(?:\.\d+)?)\s*([a-z]+)/gi;
 
-/** Milliseconds in a duration; a bare number is taken as milliseconds. */
 export const parseDuration = (value: string | number): number => {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new Error(`Invalid duration: ${value}`);
@@ -55,7 +52,6 @@ export const parseDuration = (value: string | number): number => {
   return sign === "-" ? -total : total;
 };
 
-/** Like parseDuration, for optional values. */
 export const optionalDuration = (
   value: string | number | undefined,
 ): number | undefined => (value === undefined ? undefined : parseDuration(value));

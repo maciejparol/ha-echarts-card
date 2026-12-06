@@ -1,4 +1,3 @@
-// Numbers, units, times and durations in the user's language and settings.
 import type { HomeAssistant } from "./ha";
 
 const NUMBER_LOCALES: Readonly<Record<string, string | undefined>> = {
@@ -16,8 +15,7 @@ const numberLocale = (hass: HomeAssistant | undefined): string | undefined => {
   return (format && NUMBER_LOCALES[format]) ?? language(hass);
 };
 
-/** The time zone to show times in: the server's when the user chose it. */
-export const timeZone = (hass: HomeAssistant | undefined): string | undefined =>
+const timeZone = (hass: HomeAssistant | undefined): string | undefined =>
   hass?.locale?.time_zone === "server" ? hass.config.time_zone : undefined;
 
 const hour12 = (
@@ -31,16 +29,13 @@ const hour12 = (
   return undefined;
 };
 
-/** Units written right after the number, without a space. */
 const TIGHT_UNITS = new Set(["%", "°", "″", "′"]);
 
 export const withUnit = (text: string, unit: string | undefined): string =>
   unit ? `${text}${TIGHT_UNITS.has(unit) ? "" : " "}${unit}` : text;
 
 export interface Formatter {
-  /** A number with the given decimals, or with up to two. */
   number(value: number, decimals?: number): string;
-  /** A number in short form for axes: 1.2k, 3.4M. */
   compact(value: number, decimals?: number): string;
   value(value: number | null, unit?: string, decimals?: number): string;
   time(at: number): string;
@@ -152,6 +147,5 @@ const ESCAPES: Readonly<Record<string, string>> = {
   "'": "&#39;",
 };
 
-/** Text safe to put in the tooltips' HTML. */
 export const escapeHtml = (text: string): string =>
   text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);

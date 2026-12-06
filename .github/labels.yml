@@ -1,5 +1,3 @@
-# Synced to GitHub by .github/workflows/labels.yml; labels missing here are deleted.
-
 - name: breaking-change
   color: b60205
   description: Users need to change their configuration after updating; bumps the major version

@@ -15,7 +15,7 @@ import {
 import { bandsOf, type Band } from "./distribution";
 import { niceCeil } from "./single";
 
-export const COMPASS = [
+const COMPASS = [
   "N",
   "NNE",
   "NE",
@@ -59,7 +59,7 @@ const directions = (context: BuildContext, index: number): Point[] => {
   return (computed?.points ?? []).map(([at, value]): Point => [at, bearing(value)]);
 };
 
-export interface Gust {
+interface Gust {
   sector: number;
   speed: number | null;
   ms: number;

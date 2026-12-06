@@ -1,12 +1,9 @@
-// A Home Assistant that answers the card's history and statistics requests
-// with believable, repeatable data, so the card can be tried without one.
 import type { HassEntity, HomeAssistant } from "../src/ha";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** A repeatable random number in [0, 1) for a seed. */
 const random = (seed: number): number => {
   let value = (seed + 0x6d2b79f5) | 0;
   value = Math.imul(value ^ (value >>> 15), value | 1);
@@ -20,7 +17,6 @@ const hash = (text: string): number => {
   return value;
 };
 
-/** Smooth noise: random values every `every` ms, blended in between. */
 const noise = (id: string, at: number, every: number): number => {
   const step = Math.floor(at / every);
   const blend = (at % every) / every;
@@ -76,7 +72,6 @@ const outdoor = (at: number) =>
   3 +
   4.5 * wave(at, 14) +
   3 * noise("outdoor", at, 9 * HOUR) +
-  // The weather drifts from day to day.
   7 * noise("outdoor-weather", at, 4 * DAY);
 
 const hourPrice = (at: number) => {
@@ -246,7 +241,6 @@ const NUMERIC: Record<string, Numeric> = {
 interface Textual {
   name: string;
   states: string[];
-  /** Mean minutes a state lasts. */
   minutes: number;
 }
 
@@ -265,7 +259,6 @@ const TEXTUAL: Record<string, Textual> = {
   },
 };
 
-/** Runs of states from a repeatable sequence of durations. */
 const runs = (id: string, start: number, end: number): { s: string; lu: number }[] => {
   const spec = TEXTUAL[id];
   if (!spec) return [];
@@ -336,7 +329,6 @@ const statistics = (message: Record<string, unknown>) => {
       mean,
       min: Math.min(...samples),
       max: Math.max(...samples),
-      // The energy of the period, from the mean power.
       change: id === "sensor.energy" ? (mean * period) / HOUR / 1000 : undefined,
       state: numeric.value(at + period),
     });
@@ -363,7 +355,7 @@ const entity = (id: string, at: number): HassEntity => {
   };
 };
 
-export const ENTITY_IDS = [...Object.keys(NUMERIC), ...Object.keys(TEXTUAL)];
+const ENTITY_IDS = [...Object.keys(NUMERIC), ...Object.keys(TEXTUAL)];
 
 export const mockHass = (
   dark: boolean,
@@ -397,7 +389,6 @@ export const mockHass = (
         : message.type === "recorder/statistics_during_period"
           ? statistics(message)
           : {};
-    // A little latency, as from a real server.
     return new Promise((resolve) =>
       setTimeout(
         () => {
@@ -413,7 +404,6 @@ export const mockHass = (
   },
 });
 
-/** A copy of a Home Assistant with the live entities moved to a new time. */
 export const tick = (hass: HomeAssistant, at = Date.now()): HomeAssistant => {
   const states = { ...hass.states };
   for (const id of [
