@@ -104,6 +104,27 @@
         text-decoration: none;
         cursor: pointer;
       }
+      .controls select {
+        appearance: none;
+        padding-right: 36px;
+      }
+      .select {
+        position: relative;
+        display: flex;
+      }
+      .select::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: 15px;
+        width: 10px;
+        height: 6px;
+        translate: 0 -50%;
+        background: var(--secondary-text-color);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+          center / contain no-repeat;
+        pointer-events: none;
+      }
       main {
         max-width: 1280px;
         margin: 0 auto;
@@ -201,7 +222,9 @@
       </div>
       <div class="spacer"></div>
       <div class="controls">
-        <select id="language" aria-label="Language"></select>
+        <div class="select">
+          <select id="language" aria-label="Language"></select>
+        </div>
         <button id="theme" type="button">🌙 Dark</button>
         <a href="https://github.com/maciejparol/ha-echarts-card">GitHub</a>
       </div>
