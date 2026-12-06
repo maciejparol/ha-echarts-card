@@ -68,6 +68,7 @@ export const fetchHistory = async (
   start: number,
   end: number,
   attributes: boolean,
+  startState = true,
 ): Promise<RawState[]> => {
   const result = (await hass.callWS({
     type: "history/history_during_period",
@@ -77,6 +78,7 @@ export const fetchHistory = async (
     minimal_response: !attributes,
     no_attributes: !attributes,
     significant_changes_only: false,
+    ...(startState ? {} : { include_start_time_state: false }),
   })) as Record<string, unknown[] | undefined> | null;
   return parseHistory(result?.[entityId] ?? []);
 };

@@ -345,7 +345,7 @@ theme variable such as `var(--red-color)`.
 | `span.start`                                     |                   | Start at the beginning of the current `minute`, `hour`, `day`, `week` (Monday), `month` or `year`.                                 |
 | `span.end`                                       |                   | End at the end of the current one of those. Use `start` or `end`, not both.                                                        |
 | `span.offset`                                    |                   | Move the whole window, e.g. `-1d` for yesterday.                                                                                   |
-| `update_interval`                                | `15min`           | How often to load the data again. New states are added live in between, so this matters mostly for statistics and data generators. |
+| `update_interval`                                | `15min`           | How often to load what was recorded since. New states are added live in between, so it matters most for statistics and generators. |
 | `height`                                         | depends           | In pixels, or any CSS length. In sections dashboards the card also follows the rows you give it.                                   |
 | `renderer`                                       | `canvas`          | `canvas`, or `svg` for crisper text on some screens.                                                                               |
 | `colors`                                         | built in          | A list of colors for the series, in order.                                                                                         |
@@ -533,8 +533,8 @@ editor keeps them as you wrote them.
 ## Where the data comes from
 
 - **History** (`history/history_during_period`): what the recorder keeps,
-  usually the last 10 days. Loaded once, then every `update_interval`; new
-  states are added as they arrive.
+  usually the last 10 days. Loaded once; then every `update_interval` only
+  what was recorded since, and new states are added as they arrive.
 - **Long-term statistics** (`recorder/statistics_during_period`): 5-minute,
   hourly, daily, weekly and monthly means, minimums, maximums and changes,
   kept forever for sensors with a `state_class`. Use them for anything longer

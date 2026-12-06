@@ -336,6 +336,32 @@ export const addState = (
   trim(source, start);
 };
 
+export const extendHistory = async (
+  hass: HomeAssistant,
+  series: Series,
+  source: HistorySource,
+  since: number,
+  span: Span,
+): Promise<HistorySource> => {
+  const fresh = await fetchHistory(
+    hass,
+    series.entity,
+    since + series.offsetMs,
+    span.end + series.offsetMs,
+    series.attribute !== undefined,
+    false,
+  );
+  const kept = search(source.states, (state) => state.t, since, true);
+  const states = source.states.slice(0, kept);
+  for (const state of fresh) {
+    const t = state.t - series.offsetMs;
+    if (t > since) states.push(series.offsetMs ? { ...state, t } : state);
+  }
+  const next: HistorySource = { kind: "history", states };
+  trim(next, span.start);
+  return next;
+};
+
 const historyPoints = (
   series: Series,
   source: HistorySource,

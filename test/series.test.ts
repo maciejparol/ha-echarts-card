@@ -5,6 +5,7 @@ import {
   attributePoints,
   clip,
   computeSeries,
+  extendHistory,
   generatedPoints,
   loadSeries,
   statisticsFor,
@@ -219,6 +220,42 @@ describe("history kept between updates", () => {
       [START + 1000, 3],
       [START + 5000, 4],
     ]);
+  });
+
+  it("joins newer history to it, in place of the states seen live since then", async () => {
+    const series = seriesOf({ entity: "sensor.a", offset: "-1h" });
+    const source: HistorySource = {
+      kind: "history",
+      states: [
+        { t: START - 1000, s: "1" },
+        { t: START + 1000, s: "2" },
+        { t: NOW - 500, s: "live" },
+      ],
+    };
+    const callWS = vi.fn(() =>
+      Promise.resolve({
+        "sensor.a": [
+          { s: "3", lu: (NOW - HOUR - 2000) / 1000 },
+          { s: "4", lu: (NOW + 1000 - HOUR) / 1000 },
+        ],
+      }),
+    );
+    const next = await extendHistory(fakeHass([], callWS), series, source, NOW - 1000, {
+      start: START + 2000,
+      end: NOW + 5000,
+    });
+    expect(callWS).toHaveBeenCalledWith(
+      expect.objectContaining({
+        start_time: new Date(NOW - 1000 - HOUR).toISOString(),
+        end_time: new Date(NOW + 5000 - HOUR).toISOString(),
+        include_start_time_state: false,
+      }),
+    );
+    expect(next.states).toEqual([
+      { t: START + 1000, s: "2" },
+      { t: NOW + 1000, s: "4" },
+    ]);
+    expect(source.states).toHaveLength(3);
   });
 
   it("reads them again for another series, or one that transforms them", () => {
