@@ -93,7 +93,7 @@ export class Gesture {
   }
 
   move(at: [number, number]): void {
-    if (this.holdTimer === undefined) return;
+    if (this.pressed === undefined) return;
     if (Math.hypot(at[0] - this.at[0], at[1] - this.at[1]) > MOVE_PX) this.cancel();
   }
 
@@ -104,7 +104,7 @@ export class Gesture {
     const pressed = this.pressed;
     this.pressed = undefined;
     this.held = false;
-    if (held || (pressed !== undefined && pressed !== key)) return;
+    if (held || pressed !== key) return;
     if (!actions.double_tap) {
       fire("tap");
       return;

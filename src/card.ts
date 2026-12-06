@@ -89,6 +89,8 @@ export class EChartsCard extends LitElement {
     computed: { state: true },
     loading: { state: true },
     error: { state: true },
+    computeError: { state: true },
+    buildError: { state: true },
     tableOpen: { state: true },
   };
 
@@ -97,6 +99,8 @@ export class EChartsCard extends LitElement {
   declare computed: Computed[];
   declare loading: boolean;
   declare error: string | undefined;
+  declare computeError: string | undefined;
+  declare buildError: string | undefined;
   declare tableOpen: boolean;
 
   private sources: (Source | undefined)[] = [];
@@ -124,6 +128,7 @@ export class EChartsCard extends LitElement {
   private painted: Option | undefined;
   private fresh = true;
   private themes: unknown;
+  private locale: unknown;
   private chart: Chart | undefined;
   private chartHost: HTMLElement | undefined;
   private resizer: ResizeObserver | undefined;
@@ -232,8 +237,15 @@ export class EChartsCard extends LitElement {
       this.watchEnergy();
     }
     const themes = this.hass?.themes;
-    if (changed.has("computed") || changed.has("config") || themes !== this.themes) {
+    const locale = this.hass?.locale ?? this.hass?.language;
+    if (
+      changed.has("computed") ||
+      changed.has("config") ||
+      themes !== this.themes ||
+      locale !== this.locale
+    ) {
       this.themes = themes;
+      this.locale = locale;
       this.buildChartOption();
     }
   }
@@ -254,8 +266,9 @@ export class EChartsCard extends LitElement {
     const config = this.config;
     if (!config) return nothing;
     const t = this.localize();
+    const error = this.error ?? this.computeError ?? this.buildError;
     const empty =
-      !this.loading && !this.error && this.fetched !== undefined && this.isEmpty();
+      !this.loading && !error && this.fetched !== undefined && this.isEmpty();
     return html`<ha-card>
       ${this.renderHeader()}
       <div class="chart-wrap" style=${styleMap({ "--chart-height": config.height })}>
@@ -276,7 +289,7 @@ export class EChartsCard extends LitElement {
             : nothing
         }
         ${empty ? html`<div class="overlay">${t("no_data")}</div>` : nothing}
-        ${this.error ? html`<div class="overlay error">${this.error}</div>` : nothing}
+        ${error ? html`<div class="overlay error">${error}</div>` : nothing}
         ${this.tableOpen && this.context ? this.renderTable(this.context) : nothing}
       </div>
     </ha-card>`;
@@ -695,8 +708,9 @@ export class EChartsCard extends LitElement {
             })
           : EMPTY;
       });
+      this.computeError = undefined;
     } catch (error) {
-      this.error = errorText(error);
+      this.computeError = errorText(error);
     }
   }
 
@@ -764,8 +778,9 @@ export class EChartsCard extends LitElement {
     };
     try {
       this.option = buildOption(this.context);
+      this.buildError = undefined;
     } catch (error) {
-      this.error = errorText(error);
+      this.buildError = errorText(error);
     }
   }
 
@@ -820,7 +835,7 @@ export class EChartsCard extends LitElement {
       const series = config.series.find((item) => item.entity === entity);
       return this.target(`entity-${entity}`, entity, series?.actions ?? config.actions);
     }
-    const id = params.seriesId?.replace(/-(pulse|base)$/, "");
+    const id = params.seriesId?.replace(/-(pulse|base|average|trend)$/, "");
     const series = config.series.find((item) => item.id === id);
     return series && this.target(series.id, series.entity, series.actions);
   }

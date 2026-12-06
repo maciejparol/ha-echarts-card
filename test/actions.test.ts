@@ -31,7 +31,22 @@ describe("gestures", () => {
     gesture.down("a", actions, fire, [10, 10]);
     gesture.move([40, 10]);
     vi.advanceTimersByTime(HOLD_MS);
+    gesture.up("a", actions, fire);
     expect(fire).not.toHaveBeenCalled();
+  });
+
+  it("does not tap after a drag, nor on a release it saw no press for", () => {
+    const fire = vi.fn();
+    const gesture = new Gesture();
+    gesture.down("a", {}, fire, [10, 10]);
+    gesture.move([30, 10]);
+    gesture.up("a", {}, fire);
+    gesture.up("a", {}, fire);
+    expect(fire).not.toHaveBeenCalled();
+    gesture.down("a", {}, fire, [10, 10]);
+    gesture.move([14, 12]);
+    gesture.up("a", {}, fire);
+    expect(fire.mock.calls).toEqual([["tap"]]);
   });
 
   it("tells a double tap from two taps on different things", () => {

@@ -373,6 +373,9 @@ describe("echarts-card", () => {
       handler("mousedown")({ seriesId: "s0", at: [0, 0] });
       handler("click")({ seriesId: "s0", at: [0, 0] });
       expect(fired).toHaveBeenCalledTimes(2);
+      handler("mousedown")({ seriesId: "s0-average", at: [0, 0] });
+      handler("click")({ seriesId: "s0-average", at: [0, 0] });
+      expect(fired).toHaveBeenCalledTimes(3);
     });
 
     it("needs an action in each", () => {
@@ -384,6 +387,43 @@ describe("echarts-card", () => {
         });
       }).toThrow(/tap_action/);
     });
+  });
+
+  it("clears an error in drawing once the configuration is fixed", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    const hass = fakeHass([temperature("21.5", NOW - HOUR)], callWS);
+    const series = [{ entity: "sensor.temperature" }];
+    const card = await mount({ series, echarts_options: { title: "EVAL:(" } }, hass);
+    expect(card.shadowRoot?.querySelector(".error")?.textContent).toMatch(/\S/);
+    card.setConfig({
+      type: "custom:echarts-card",
+      series,
+      echarts_options: { title: { text: "Fixed" } },
+    });
+    await settle(card);
+    expect(card.shadowRoot?.querySelector(".error")).toBeNull();
+    expect(lastOption()?.title).toEqual({ text: "Fixed" });
+    expect(callWS).toHaveBeenCalledTimes(1);
+  });
+
+  it("speaks the language the user switches to at once", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    const hass = fakeHass([temperature("21.5", NOW - HOUR)], callWS);
+    const card = await mount(
+      { show: { toolbox: true }, series: [{ entity: "sensor.temperature" }] },
+      hass,
+    );
+    const title = () =>
+      (lastOption()?.toolbox as { feature: Record<string, Json> }).feature.myTable
+        ?.title;
+    expect(title()).toBe("Data table");
+    card.hass = {
+      ...hass,
+      language: "pl",
+      locale: { ...(hass.locale ?? { language: "pl" }), language: "pl" },
+    };
+    await card.updateComplete;
+    expect(title()).toBe("Tabela danych");
   });
 
   it("shows a gauge from the current state without loading history", async () => {
