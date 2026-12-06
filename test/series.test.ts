@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { normalizeConfig } from "../src/config";
 import {
+  addState,
   attributePoints,
   clip,
   computeSeries,
@@ -8,7 +9,8 @@ import {
   loadSeries,
   statisticsFor,
 } from "../src/data/series";
-import type { ChartType } from "../src/types";
+import type { HistorySource } from "../src/data/series";
+import type { ChartType, Point } from "../src/types";
 import { DAY, HOUR, NOW, entity, fakeHass } from "./fixtures";
 
 const START = NOW - DAY;
@@ -190,6 +192,51 @@ describe("computeSeries", () => {
   });
 });
 
+describe("history kept between updates", () => {
+  it("reads only new states, and forgets those that left the window", () => {
+    const series = seriesOf({ entity: "sensor.a" });
+    const source: HistorySource = {
+      kind: "history",
+      states: [
+        { t: START - 2000, s: "1" },
+        { t: START - 1000, s: "2" },
+        { t: START + 1000, s: "3" },
+      ],
+    };
+    const first = computeSeries(series, source, context());
+    expect(first.points.slice(0, 2)).toEqual([
+      [START, 2],
+      [START + 1000, 3],
+    ]);
+    addState(source, { t: START + 5000, s: "4" }, START + 1500);
+    expect(source.states.map((state) => state.s)).toEqual(["3", "4"]);
+    const next = computeSeries(series, source, { ...context(), start: START + 1500 });
+    expect(next.points.slice(0, 2)).toEqual([
+      [START + 1500, 3],
+      [START + 5000, 4],
+    ]);
+    expect(source.points).toEqual([
+      [START + 1000, 3],
+      [START + 5000, 4],
+    ]);
+  });
+
+  it("reads them again for another series, or one that transforms them", () => {
+    const source: HistorySource = { kind: "history", states: [{ t: START, s: "2" }] };
+    computeSeries(seriesOf({ entity: "sensor.a" }), source, context());
+    expect(
+      computeSeries(seriesOf({ entity: "sensor.a", invert: true }), source, context())
+        .value,
+    ).toBe(-2);
+    let factor = 10;
+    const scaled = seriesOf({ entity: "sensor.a" });
+    scaled.transform = (value) => Number(value) * factor;
+    expect(computeSeries(scaled, source, context()).value).toBe(20);
+    factor = 100;
+    expect(computeSeries(scaled, source, context()).value).toBe(200);
+  });
+});
+
 describe("attributePoints", () => {
   const at = (hour: number) => new Date(START + hour * HOUR).toISOString();
 
@@ -227,6 +274,30 @@ describe("attributePoints", () => {
 });
 
 describe("clip", () => {
+  const points: Point[] = [
+    [0, 1],
+    [10, 2],
+    [10, 3],
+    [20, 4],
+  ];
+
+  it("keeps a point on the start, and every point at the same time", () => {
+    expect(clip(points, 10, 20)).toEqual(points.slice(1));
+    expect(clip(points, 0, 10)).toEqual(points.slice(0, 3));
+  });
+
+  it("carries the value before an empty window across it", () => {
+    expect(clip(points, 12, 18)).toEqual([[12, 3]]);
+    expect(clip(points, 25, 30)).toEqual([[25, 4]]);
+    expect(clip(points, -5, -1)).toEqual([]);
+  });
+
+  it("leaves the points it was given alone", () => {
+    const copy = structuredClone(points);
+    clip(points, 5, 15)[0] = [0, 0];
+    expect(points).toEqual(copy);
+  });
+
   it("moves the last point before the window to its start", () => {
     expect(
       clip(

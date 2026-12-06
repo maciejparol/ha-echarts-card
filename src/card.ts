@@ -9,6 +9,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import { normalizeConfig } from "./config";
 import {
   SINGLE_VALUE,
+  addState,
   computeSeries,
   loadSeries,
   stateTime,
@@ -38,12 +39,6 @@ const RENDER_THROTTLE_MS = 400;
 const GENERATOR_THROTTLE_MS = 10_000;
 
 const EMPTY: Computed = { points: [], value: null, first: null };
-
-const dropBefore = (states: { t: number }[], start: number): void => {
-  let first = 0;
-  while ((states[first + 1]?.t ?? Infinity) <= start) first += 1;
-  if (first > 0) states.splice(0, first);
-};
 
 const errorText = (error: unknown): string => {
   if (error instanceof Error) return error.message;
@@ -648,12 +643,11 @@ export class EChartsCard extends LitElement {
       }
       const source = this.sources[series.index];
       if (source?.kind === "history" && series.offsetMs === 0) {
-        source.states.push({
-          t: stateTime(entity),
-          s: entity.state,
-          a: entity.attributes,
-        });
-        dropBefore(source.states, start);
+        addState(
+          source,
+          { t: stateTime(entity), s: entity.state, a: entity.attributes },
+          start,
+        );
       }
     }
     const lines = config.markLines
