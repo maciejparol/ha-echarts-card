@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="ECharts Card: piękne, interaktywne wykresy dla Home Assistant" src="docs/images/hero.svg" width="100%">
+<img alt="ECharts Card: piękne, interaktywne wykresy dla Home Assistant" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/hero.svg" width="100%">
 
 # ECharts Card dla Home Assistant
 
