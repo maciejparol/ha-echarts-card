@@ -8,6 +8,7 @@ import {
 import { styleMap } from "lit/directives/style-map.js";
 import { normalizeConfig } from "./config";
 import {
+  SINGLE_VALUE,
   computeSeries,
   loadSeries,
   stateTime,
@@ -35,16 +36,6 @@ const ENERGY_TRIES = 20;
 const ENERGY_RETRY_MS = 500;
 const RENDER_THROTTLE_MS = 400;
 const GENERATOR_THROTTLE_MS = 10_000;
-const SINGLE_VALUE = new Set([
-  "pie",
-  "donut",
-  "rose",
-  "gauge",
-  "radar",
-  "sankey",
-  "treemap",
-  "sunburst",
-]);
 
 const EMPTY: Computed = { points: [], value: null, first: null };
 

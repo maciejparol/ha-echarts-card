@@ -35,7 +35,7 @@ export interface Computed {
   first: number | null;
 }
 
-const SINGLE_VALUE: ReadonlySet<ChartType> = new Set([
+export const SINGLE_VALUE: ReadonlySet<ChartType> = new Set([
   "pie",
   "donut",
   "rose",
