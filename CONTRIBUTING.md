@@ -85,8 +85,11 @@ Every example of the demo is compared with its screenshot in
 time, with reduced motion, in UTC and in English, so that only a change in
 the card changes a picture. Fonts and anti-aliasing differ between systems,
 so the screenshots are taken in Playwright's Linux container, the one CI
-runs them in; Docker is all that is needed locally. New examples are tested
-as soon as they are in `demo/gallery.ts`.
+runs them in, on arm64 like CI's runner; Docker is all that is needed on an
+arm64 machine, such as a Mac with Apple silicon. On x86, where Docker would
+have to emulate arm64 and the browser crashes, use the **Visual baselines**
+workflow instead. New examples are tested as soon as they are in
+`demo/gallery.ts`.
 
 When a test fails, CI keeps the report with the expected, actual and
 differing pictures as the run's `visual-differences` artifact. If the change
