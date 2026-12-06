@@ -76,6 +76,15 @@ więc przesiadka zajmuje kilka minut.
 
 ## Instalacja
 
+Potrzebny jest Home Assistant 2025.6 lub nowszy. W 2025.6 edytor wizualny
+pokazuje serie jako YAML; od 2025.7 każda seria ma własny formularz.
+
+Karta działa w przeglądarkach od 2022 roku: Chrome i Edge 93, Firefox 92,
+Safari 15.4. Aplikacja Home Assistant na iPhonie i iPadzie rysuje silnikiem
+Safari z systemu, więc potrzebuje iOS lub iPadOS 15.4; na Androidzie korzysta
+z systemowego WebView, który aktualizuje Sklep Play. Starsze urządzenia, np.
+iPad, który został na iOS 12, nie uruchomią karty.
+
 ### HACS
 
 1. Kliknij **Otwórz w HACS** powyżej albo w HACS wybierz **⋮ → Własne
