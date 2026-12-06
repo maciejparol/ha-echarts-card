@@ -18,7 +18,7 @@ export default defineConfig({
     locale: "en-US",
     deviceScaleFactor: 1,
   },
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
+  expect: { toHaveScreenshot: { maxDiffPixels: 0 } },
   webServer: {
     command: `node scripts/serve.mjs ${PORT}`,
     url: `http://127.0.0.1:${PORT}/`,
