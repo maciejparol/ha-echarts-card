@@ -91,6 +91,31 @@ describe("wind rose", () => {
     expect((option.angleAxis as Json).data).toHaveLength(16);
   });
 
+  it("leaves out the scale labels that the bars next to the scale would cover", () => {
+    const scale = (points: [number, number][]) => {
+      const option = buildOption(
+        buildContext({ chart_type: "wind_rose", series: [{ entity: "sensor.d" }] }, [
+          computed(points),
+        ]),
+      );
+      const label = (option.radiusAxis as Json).axisLabel as {
+        formatter: (value: number) => string;
+      };
+      return (values: number[]) => values.map(label.formatter);
+    };
+    const north = scale([
+      [START, 0],
+      [START + 12 * HOUR, 90],
+    ]);
+    expect(north([0, 0.2, 0.5, 0.6])).toEqual(["", "", "", "60%"]);
+    const northWest = scale([
+      [START, 0],
+      [START + 2.4 * HOUR, 315],
+      [START + 7.2 * HOUR, 90],
+    ]);
+    expect(northWest([0.2, 0.3, 0.4])).toEqual(["", "30%", "40%"]);
+  });
+
   it("counts directions alone without a speed", () => {
     const option = buildOption(
       buildContext({ chart_type: "wind_rose", series: [{ entity: "sensor.d" }] }, [
