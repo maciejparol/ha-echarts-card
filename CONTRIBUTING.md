@@ -29,7 +29,7 @@ tools, the editor extensions and Docker.
 
 | Task                       |                                                                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run demo`            | The live demo at http://localhost:8000, rebuilt on every change. The quickest way to see a change.                            |
+| `pnpm run demo`            | The live demo at http://localhost:8000, or the next free port, rebuilt on every change. The quickest way to see a change.     |
 | `pnpm run check`           | Everything CI checks: formatting, lint, types and tests.                                                                      |
 | `pnpm test`                | The tests; `pnpm run coverage` with coverage.                                                                                 |
 | `pnpm run format`          | Format everything with Prettier.                                                                                              |

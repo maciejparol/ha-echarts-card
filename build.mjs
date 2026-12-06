@@ -79,7 +79,7 @@ if (args.has("--demo")) {
   if (args.has("--serve")) {
     const context = await esbuild.context({ ...options, sourcemap: "inline" });
     await context.watch();
-    const { port } = await context.serve({ servedir: "site", port: 8000 });
+    const { port } = await context.serve({ servedir: "site" });
     console.info(`Demo at http://localhost:${port}`);
   } else {
     await esbuild.build(options);
