@@ -106,6 +106,15 @@ where you can hover, zoom and copy each card's YAML.
 
 ## Installation
 
+You need Home Assistant 2025.6 or newer. On 2025.6 the visual editor shows
+the series as YAML; 2025.7 and later give each series its own form.
+
+The card runs in browsers from 2022 on: Chrome and Edge 93, Firefox 92,
+Safari 15.4. The companion app on iPhone and iPad draws with the system's
+Safari engine, so it needs iOS or iPadOS 15.4; on Android it uses the system
+WebView, which the Play Store keeps up to date. Older devices, such as an iPad
+that stays on iOS 12, can't run it.
+
 ### HACS (recommended)
 
 1. Click the **Open in HACS** button above, or in HACS open **⋮ → Custom
