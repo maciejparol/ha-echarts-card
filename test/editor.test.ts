@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalizeConfig } from "../src/config";
 import { configForm } from "../src/editor";
-import { localizer } from "../src/localize";
+import { LANGUAGES, localizer } from "../src/localize";
 import { resolveColor } from "../src/theme";
 
 type Node = Record<string, unknown>;
@@ -24,7 +24,7 @@ const fieldLabels = (selector: unknown): string[] => {
 };
 
 describe("the visual editor", () => {
-  for (const language of ["en", "pl"]) {
+  for (const language of LANGUAGES) {
     it(`labels every field in ${language}`, () => {
       const form = configForm(localizer(language));
       const labels: string[] = [];

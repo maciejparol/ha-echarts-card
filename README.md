@@ -75,7 +75,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **Tap, hold and double tap** actions, on values and on the chart                  |       ❌        |      ✅      |
 | Follows the Home Assistant theme, light and dark, live                            |     partly      |      ✅      |
 | Keeps still when the system asks for **reduced motion**                           |       ❌        |      ✅      |
-| Numbers, dates and the time zone as set in your profile                           |     partly      |      ✅      |
+| Numbers, dates and the time zone as set in your profile; texts in **7 languages** |     partly      |      ✅      |
 | A **visual editor** for nearly every option, in sections                          |       ❌        |      ✅      |
 | Canvas or SVG rendering                                                           |       SVG       |     both     |
 
@@ -795,6 +795,12 @@ which are kept forever.
 bundles only the parts of ECharts it uses, and the build fails if it grows
 past its budget. The history is loaded once and then kept up to date from
 the states Home Assistant already sends to the browser.
+
+**Which languages?** The card's own texts and the visual editor are in
+English, Polish, German, Spanish, French, Italian and Dutch, as set in your
+profile; other languages get English. Names, states, numbers and dates come
+from Home Assistant, in every language it has. A new language is one file:
+see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 **Can I use any ECharts feature?** Through `echarts_options` and a series'
 `echarts`, yes. If you find yourself writing the same options often, open

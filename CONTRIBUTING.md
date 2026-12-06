@@ -68,6 +68,16 @@ New ECharts chart types or components have to be registered in
 option builder uses: `pnpm run build` prints the size and fails past the
 gzipped budget in `build.mjs`.
 
+## Translations
+
+The card's own texts are in `src/locales/`, a file per language, and the rest
+comes from Home Assistant. To add a language, copy `en.ts` to its code, such
+as `pt.ts`, translate the texts and add it to `TEXTS` in `src/localize.ts`.
+Leave the YAML in the examples as it is: `24h`, `-1d` and `|+5|` are what the
+user types. TypeScript reports a missing text, and the tests a blank one or
+a changed example. Fixes to a translation are welcome from anyone who speaks
+the language.
+
 ## Visual tests
 
 Every example of the demo is compared with its screenshot in

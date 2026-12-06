@@ -66,7 +66,8 @@ więc przesiadka zajmuje kilka minut.
   odniesienia** z wartości albo stanu encji, np. temperatury zadanej.
 - Bez animacji i pulsowania, gdy system prosi o **ograniczenie ruchu**.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
-  czasowa jak w Twoim profilu; interfejs po polsku.
+  czasowa jak w Twoim profilu; interfejs po polsku i w sześciu innych
+  językach.
 - **Edytor wizualny** dla prawie wszystkich opcji, w zwijanych sekcjach:
   serie z kolorami i akcjami, okno czasu, nagłówek, wygląd, efekty, osie Y,
   znaczniki, interakcje. Generatory danych, progi kolorów i ustawienia
@@ -222,6 +223,12 @@ Błędy konfiguracji karta pokazuje sama.
 
 **Dane starsze niż trzyma rekorder?** Użyj `statistics` — statystyki
 długoterminowe są przechowywane bezterminowo.
+
+**Jakie języki?** Teksty karty i edytor wizualny są po angielsku, polsku,
+niemiecku, hiszpańsku, francusku, włosku i niderlandzku, według Twojego
+profilu; w innych językach karta mówi po angielsku. Nazwy, stany, liczby i
+daty pochodzą z Home Assistant, w każdym jego języku. Nowy język to jeden
+plik: zobacz [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 **Która wersja?** Konsola przeglądarki pokazuje `ECHARTS-CARD` z numerem.
 

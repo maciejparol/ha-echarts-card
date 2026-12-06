@@ -3,6 +3,7 @@ import "../src/index";
 import type { EChartsCard } from "../src/card";
 import { escapeHtml as escape } from "../src/format";
 import type { HomeAssistant } from "../src/ha";
+import { LANGUAGES } from "../src/localize";
 import { EXAMPLES } from "./gallery";
 import { mockHass, tick } from "./mock";
 import { toYaml } from "./yaml";
@@ -84,6 +85,12 @@ themeButton?.addEventListener("click", () => {
 
 const languageSelect = document.getElementById("language");
 if (languageSelect instanceof HTMLSelectElement) {
+  languageSelect.replaceChildren(
+    ...LANGUAGES.map((code) => {
+      const name = new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
+      return new Option(name.charAt(0).toLocaleUpperCase(code) + name.slice(1), code);
+    }),
+  );
   languageSelect.value = language;
   languageSelect.addEventListener("change", () => {
     language = languageSelect.value;
