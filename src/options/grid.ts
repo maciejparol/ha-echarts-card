@@ -118,7 +118,7 @@ export const buildHeatmap = (context: BuildContext): Json => {
 
   return {
     ...baseOption(context),
-    grid: { left: 6, right: 6, top: 6, bottom: 34 },
+    grid: { left: 6, right: 6, top: 6, bottom: 56 },
     xAxis: {
       type: "category",
       data: hourLabels,

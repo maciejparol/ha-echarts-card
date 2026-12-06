@@ -399,6 +399,23 @@ describe("grids", () => {
     expect(data).toEqual([[9, 1, 3]]);
   });
 
+  it("keeps the hour labels of a heatmap clear of its color scale", () => {
+    const option = buildOption(
+      buildContext({ chart_type: "heatmap", series: [{ entity: "sensor.a" }] }, [
+        computed([[NOW - HOUR, 2]]),
+      ]),
+    );
+    const LABEL_MARGIN = 8;
+    const LINE_HEIGHT = 1.4;
+    const SCALE_MARKER = 16;
+    const label = (option.xAxis as Json).axisLabel as { fontSize: number };
+    const scale = option.visualMap as { bottom: number; itemWidth: number };
+    const grid = option.grid as { bottom: number };
+    expect(grid.bottom - scale.bottom).toBeGreaterThanOrEqual(
+      LABEL_MARGIN + label.fontSize * LINE_HEIGHT + scale.itemWidth + SCALE_MARKER,
+    );
+  });
+
   it("puts days into a calendar", () => {
     const at = new Date(2026, 11, 4, 9).getTime();
     const option = buildOption(
