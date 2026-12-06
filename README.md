@@ -97,12 +97,26 @@ where you can hover, zoom and copy each card's YAML.
 |                                                                                                 **Activity rings**                                                                                                 |                                                                                      **Energy flow (sankey)**                                                                                       |
 |             <img alt="Energy per hour as columns, with yesterday dashed over them" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/columns-light.png">             |                     <img alt="Power of every room on a radar" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/radar-light.png">                     |
 |                                                                                             **Columns vs. yesterday**                                                                                              |                                                                                              **Radar**                                                                                              |
+|     <img alt="Heat pump power against the outdoor temperature, hour by hour, with a trend line" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/xy-light.png">     |  <img alt="How warm the living room was over a week, as a share of the time" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/histogram-light.png">  |
+|                                                                                                  **Correlation**                                                                                                   |                                                                                          **Distribution**                                                                                           |
+|           <img alt="The share of the day CO2 and humidity spent in each range" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/time-in-range-light.png">           |           <img alt="Where the wind blew from over a week, and how hard" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/wind-light.png">            |
+|                                                                                                 **Time in range**                                                                                                  |                                                                                            **Wind rose**                                                                                            |
+|    <img alt="The house's power by floor and room, with what no meter covers left as other" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/treemap-light.png">     |      <img alt="Power by floor and room as rings, from the house outwards" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/sunburst-light.png">      |
+|                                                                                                    **Treemap**                                                                                                     |                                                                                            **Sunburst**                                                                                             |
 
 <img alt="A week of energy as an hour-by-day heatmap" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/heatmap-light.png">
 
 <img alt="A timeline of who was home, a light and a heat pump's modes" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/timeline-light.png">
 
 <img alt="Half a year of daily energy as a calendar" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/calendar-light.png">
+
+<img alt="A room's temperature with the hours the heat pump was heating shaded in, and the target as a line" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/marks-light.png">
+
+<img alt="A week outdoors with its daily moving average, the trend and the range of the middle 80%" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/overlays-light.png">
+
+<img alt="Each day's outdoor temperature as a box: the middle half, the median and the extremes" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/boxplot-light.png">
+
+<img alt="Today's and tomorrow's hourly electricity prices colored by level, with the current hour marked" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/screenshots/prices-light.png">
 
 ## Installation
 
