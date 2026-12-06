@@ -70,6 +70,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | A pulse on the latest value, glow, gradients                                      |       ❌        |      ✅      |
 | One axis per unit without configuration                                           |       ❌        |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
+| The chart's **data as a table**, and as **CSV** to download                       | CSV, in a menu  |      ✅      |
 | A **cursor and zoom shared** by the cards of a group                              |       ❌        |      ✅      |
 | Follows the **Energy dashboard's date picker**                                    |       ❌        |      ✅      |
 | **Tap, hold and double tap** actions, on values and on the chart                  |       ❌        |      ✅      |
@@ -361,7 +362,7 @@ theme variable such as `var(--red-color)`.
 | `show.legend`                                    | auto              | Shown for more than one series.                                                                                                    |
 | `show.zoom`                                      | `false`           | `true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below.                                           |
 | `show.now_marker`                                | auto              | A line at the current time; shown when the window reaches into the future.                                                         |
-| `show.toolbox`                                   | `false`           | Buttons to zoom, reset and save the chart as an image.                                                                             |
+| `show.toolbox`                                   | `false`           | Buttons to zoom, reset, save the chart as an image, show its data as a table and download it as CSV.                               |
 | `show.grid_lines`                                | `true`            |                                                                                                                                    |
 | `effects.glow`                                   | `true`            | A soft glow under lines and rings.                                                                                                 |
 | `effects.gradient`                               | `true`            | Gradient fills; flat colors otherwise.                                                                                             |
@@ -795,6 +796,13 @@ which are kept forever.
 bundles only the parts of ECharts it uses, and the build fails if it grows
 past its budget. The history is loaded once and then kept up to date from
 the states Home Assistant already sends to the browser.
+
+**Can I get the numbers behind a chart?** Turn on `show.toolbox`. Its table
+button lists every value in the window, newest first, in your language and
+units; Escape closes it. The CSV button downloads them all, a column per
+series, with ISO 8601 times in UTC and plain numbers, ready for a
+spreadsheet. Shaded periods and the values drawn on top, such as moving
+averages, are left out.
 
 **Which languages?** The card's own texts and the visual editor are in
 English, Polish, German, Spanish, French, Italian and Dutch, as set in your

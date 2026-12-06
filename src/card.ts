@@ -22,9 +22,10 @@ import { formatter, type Formatter } from "./format";
 import type { HomeAssistant, LovelaceCardConfig } from "./ha";
 import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
-import { thresholdColor } from "./options/common";
+import { formatSeriesValue, thresholdColor } from "./options/common";
 import { computeSpan, type Span } from "./span";
 import { cardStyles } from "./styles";
+import { TABLE_ROWS, csvName, download, tableOf, toCsv } from "./table";
 import { readTheme, resolveColor, seriesColor } from "./theme";
 import type { Config, Series } from "./types";
 
@@ -90,6 +91,7 @@ export class EChartsCard extends LitElement {
     computed: { state: true },
     loading: { state: true },
     error: { state: true },
+    tableOpen: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
@@ -97,6 +99,7 @@ export class EChartsCard extends LitElement {
   declare computed: Computed[];
   declare loading: boolean;
   declare error: string | undefined;
+  declare tableOpen: boolean;
 
   private sources: (Source | undefined)[] = [];
   private loadedKey: string | undefined;
@@ -135,6 +138,7 @@ export class EChartsCard extends LitElement {
     super();
     this.computed = [];
     this.loading = false;
+    this.tableOpen = false;
   }
 
   static getConfigForm() {
@@ -279,8 +283,124 @@ export class EChartsCard extends LitElement {
         }
         ${empty ? html`<div class="overlay">${t("no_data")}</div>` : nothing}
         ${this.error ? html`<div class="overlay error">${this.error}</div>` : nothing}
+        ${this.tableOpen && this.context ? this.renderTable(this.context) : nothing}
       </div>
     </ha-card>`;
+  }
+
+  private renderTable(context: BuildContext): TemplateResult {
+    const { fmt, t } = context;
+    const table = tableOf(context);
+    const rows = table.rows.slice(-TABLE_ROWS).reverse();
+    const hidden = table.rows.length - rows.length;
+    return html`<div
+      class="data"
+      role="dialog"
+      aria-label=${t("tool.table")}
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        this.tableOpen = false;
+      }}
+    >
+      <div class="data-bar">
+        <span class="data-title">${t("tool.table")}</span>
+        <button
+          type="button"
+          class="data-button"
+          @click=${() => {
+            this.downloadCsv();
+          }}
+        >
+          ${t("tool.csv")}
+        </button>
+        <button
+          type="button"
+          class="data-button close"
+          aria-label=${t("table.close")}
+          title=${t("table.close")}
+          @click=${() => {
+            this.tableOpen = false;
+          }}
+        >
+          ✕
+        </button>
+      </div>
+      <div class="data-scroll" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">${t("table.time")}</th>
+              ${table.columns.map(
+                (column) =>
+                  html`<th scope="col">
+                    <span
+                      class="dot"
+                      style=${styleMap({ "--dot": column.color })}
+                    ></span
+                    >${column.name}
+                  </th>`,
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              rows.length
+                ? rows.map(
+                    (row) =>
+                      html`<tr>
+                        <th scope="row">${fmt.dateTime(row.at)}</th>
+                        ${row.values.map(
+                          (value, column) =>
+                            html`<td>
+                              ${
+                                value === undefined
+                                  ? ""
+                                  : formatSeriesValue(
+                                      context,
+                                      table.columns[column]?.index ?? 0,
+                                      value,
+                                    )
+                              }
+                            </td>`,
+                        )}
+                      </tr>`,
+                  )
+                : html`<tr>
+                    <td class="data-empty" colspan=${table.columns.length + 1}>
+                      ${t("no_data")}
+                    </td>
+                  </tr>`
+            }
+          </tbody>
+        </table>
+      </div>
+      ${
+        hidden > 0
+          ? html`<div class="data-note">
+              ${t("table.latest")
+                .replace("{shown}", fmt.number(rows.length))
+                .replace("{total}", fmt.number(table.rows.length))}
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private openTable(): void {
+    this.tableOpen = true;
+    void this.updateComplete.then(() => {
+      this.renderRoot.querySelector<HTMLElement>(".data .close")?.focus();
+    });
+  }
+
+  private downloadCsv(): void {
+    const context = this.context;
+    if (!context) return;
+    download(
+      csvName(context.config.title, context.now),
+      toCsv(tableOf(context), context.t("table.time")),
+    );
   }
 
   private renderHeader(): TemplateResult | typeof nothing {
@@ -641,6 +761,14 @@ export class EChartsCard extends LitElement {
       now: Date.now(),
       resolve: (color) => resolveColor(this, color),
       still: this.motion?.matches ?? false,
+      tools: {
+        table: () => {
+          this.openTable();
+        },
+        csv: () => {
+          this.downloadCsv();
+        },
+      },
     };
     try {
       this.option = buildOption(this.context);

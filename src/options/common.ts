@@ -27,6 +27,7 @@ export interface BuildContext {
   /** Resolves CSS variables in colors from the configuration. */
   resolve: (color: string) => string;
   still: boolean;
+  tools: { table: () => void; csv: () => void };
 }
 
 /** The series shown in the chart, with their index among all series. */

@@ -431,6 +431,59 @@ describe("echarts-card", () => {
     }).toThrow(/series/);
   });
 
+  it("shows its data as a table, and as a CSV, from the toolbox", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    const card = await mount(
+      {
+        title: "Climate",
+        show: { toolbox: true },
+        series: [{ entity: "sensor.temperature" }],
+      },
+      fakeHass([temperature("21.5", NOW - HOUR)], callWS),
+    );
+    const toolbox = lastOption()?.toolbox as { feature: Record<string, Json> };
+    (toolbox.feature.myTable?.onclick as () => void)();
+    await settle(card);
+
+    const dialog = card.shadowRoot?.querySelector(".data");
+    expect(dialog?.getAttribute("aria-label")).toBe("Data table");
+    const text = (cell: Element) => cell.textContent.replace(/\s+/g, " ").trim();
+    const heads = [...(dialog?.querySelectorAll("thead th") ?? [])].map(text);
+    const rows = [...(dialog?.querySelectorAll("tbody tr") ?? [])].map((row) =>
+      [...row.children].map(text),
+    );
+    expect(heads).toEqual(["Time", "Living room"]);
+    expect(rows.map((row) => row[1])).toEqual(["21.5 °C", "20 °C"]);
+    expect(card.shadowRoot?.activeElement?.classList.contains("close")).toBe(true);
+
+    const blobs: Blob[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      if (blob instanceof Blob) blobs.push(blob);
+      return "blob:csv";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    dialog?.querySelector<HTMLButtonElement>(".data-button:not(.close)")?.click();
+    expect(saved).toEqual(["climate-2026-12-05.csv"]);
+    expect(await blobs[0]?.text()).toBe(
+      "\uFEFFTime,Living room (°C)\r\n" +
+        `${new Date(NOW - 2 * HOUR).toISOString()},20\r\n` +
+        `${new Date(NOW - HOUR).toISOString()},21.5\r\n`,
+    );
+    vi.restoreAllMocks();
+
+    dialog?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await card.updateComplete;
+    expect(card.shadowRoot?.querySelector(".data")).toBeNull();
+  });
+
   it("suggests a numeric sensor for a new card", () => {
     const hass = fakeHass([entity("light.a", "on"), temperature("21.5", NOW)]);
     expect(EChartsCard.getStubConfig(hass)).toEqual({

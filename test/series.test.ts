@@ -53,6 +53,7 @@ describe("computeSeries", () => {
     ]);
     expect(result.value).toBe(30);
     expect(result.first).toBe(10);
+    expect(result.extended).toBe(true);
   });
 
   it("does not extend columns", () => {
@@ -62,6 +63,7 @@ describe("computeSeries", () => {
       context(),
     );
     expect(result.points[result.points.length - 1]).toEqual([START + 3000, 30]);
+    expect(result.extended).toBeUndefined();
   });
 
   it("transforms and inverts values", () => {

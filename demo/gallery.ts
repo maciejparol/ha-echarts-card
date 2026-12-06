@@ -449,7 +449,8 @@ export const EXAMPLES: Example[] = [
   {
     id: "zoom",
     title: "Zoom and toolbox",
-    description: "A week of power with a slider to zoom, and save as image.",
+    description:
+      "A week of power with a slider to zoom; the toolbox saves it as an image, shows its data as a table or downloads a CSV.",
     wide: true,
     config: {
       title: "A week of power",

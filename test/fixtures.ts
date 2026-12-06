@@ -80,6 +80,7 @@ export const buildContext = (
     now: NOW,
     resolve: (color) => color,
     still: false,
+    tools: { table: vi.fn(), csv: vi.fn() },
   };
 };
 

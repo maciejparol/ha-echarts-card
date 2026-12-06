@@ -49,7 +49,8 @@ więc przesiadka zajmuje kilka minut.
 - **Treemap** i **sunburst**: dom → piętro → pokój, z resztą jako „Pozostałe”.
 - Pulsujący ostatni punkt, poświata, gradienty, płynne animacje.
 - Osobna oś dla każdej jednostki, bez konfiguracji.
-- Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka.
+- Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka, **tabela
+  danych** i **pobieranie CSV** (`show.toolbox: true`).
 - **Wspólny kursor i zoom** kart z tym samym `group`: najedź na jeden
   wykres, a pozostałe pokażą tę samą chwilę.
 - **Porównanie** z wczoraj albo z zeszłym tygodniem jedną linijką
@@ -223,6 +224,13 @@ Błędy konfiguracji karta pokazuje sama.
 
 **Dane starsze niż trzyma rekorder?** Użyj `statistics` — statystyki
 długoterminowe są przechowywane bezterminowo.
+
+**Jak dostać liczby z wykresu?** Włącz `show.toolbox`. Przycisk tabeli
+pokazuje wszystkie wartości z okna, od najnowszych, w Twoim języku i
+jednostkach; Escape ją zamyka. Przycisk CSV pobiera je wszystkie, kolumna
+na serię, z czasem w ISO 8601 (UTC) i zwykłymi liczbami, gotowe do arkusza.
+Zacieniowane okresy i to, co rysowane jest na wierzchu, np. średnie
+kroczące, są pominięte.
 
 **Jakie języki?** Teksty karty i edytor wizualny są po angielsku, polsku,
 niemiecku, hiszpańsku, francusku, włosku i niderlandzku, według Twojego

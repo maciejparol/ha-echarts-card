@@ -36,6 +36,7 @@ export interface Computed {
   step?: number;
   /** The states as text, for state timelines. */
   states?: RawState[];
+  extended?: boolean;
   /** The single value: the aggregate when configured, otherwise the latest. */
   value: number | null;
   /** The first value in the window, for the trend in the header. */
@@ -376,6 +377,7 @@ export const computeSeries = (
 
   let points: Point[];
   let states: RawState[] | undefined;
+  let extended = false;
   if (source.kind === "history") {
     points = source.states.map((state): Point => [
       state.t,
@@ -419,13 +421,20 @@ export const computeSeries = (
       last[0] < target
     ) {
       points.push([target, last[1]]);
+      extended = true;
     }
   }
 
   const value = series.aggregate
     ? reduce(valuesOf(points), series.aggregate)
     : lastValue(points);
-  return { points, states, value, first: firstValue(points) };
+  return {
+    points,
+    states,
+    value,
+    first: firstValue(points),
+    ...(extended ? { extended } : {}),
+  };
 };
 
 const boxSeries = (series: Series, boxes: Box[]): Computed => {

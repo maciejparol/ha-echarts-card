@@ -825,12 +825,28 @@ export const buildTimeseries = (context: BuildContext): Json => {
       iconStyle: { borderColor: theme.secondary },
       emphasis: { iconStyle: { borderColor: theme.primary } },
       feature: {
-        dataZoom: { yAxisIndex: "none" },
-        restore: {},
+        dataZoom: {
+          yAxisIndex: "none",
+          title: { zoom: t("tool.zoom"), back: t("tool.zoom_back") },
+        },
+        restore: { title: t("tool.restore") },
         saveAsImage: {
+          title: t("tool.image"),
           backgroundColor: theme.background,
           pixelRatio: 2,
           name: config.title ?? "chart",
+        },
+        myTable: {
+          show: true,
+          title: t("tool.table"),
+          icon: "path://M3,3H21V21H3Z M3,9H21 M3,15H21 M9,3V21",
+          onclick: context.tools.table,
+        },
+        myCsv: {
+          show: true,
+          title: t("tool.csv"),
+          icon: "path://M5,3H14L19,8V21H5Z M14,3V8H19 M8,12H16 M8,15H16 M8,18H13",
+          onclick: context.tools.csv,
         },
       },
     },
