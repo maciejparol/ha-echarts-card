@@ -355,6 +355,32 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "prices",
+    title: "Dynamic prices",
+    description:
+      "Today's and tomorrow's hourly prices from the entity's attributes, the current hour marked.",
+    wide: true,
+    config: {
+      title: "Electricity price",
+      graph_span: "48h",
+      span: { start: "day" },
+      series: [
+        {
+          entity: "sensor.electricity_price",
+          name: "Price",
+          type: "column",
+          data_attribute: ["raw_today", "raw_tomorrow"],
+          float_precision: 2,
+          color_threshold: [
+            { value: 0, color: "#10B981" },
+            { value: 0.45, color: "#F59E0B" },
+            { value: 0.75, color: "#EF4444" },
+          ],
+        },
+      ],
+    },
+  },
+  {
     id: "wind",
     title: "Wind rose",
     description: "Where the wind blew from over a week, and how hard.",
@@ -380,49 +406,6 @@ export const EXAMPLES: Example[] = [
         { entity: "sensor.laundry_power", source: ["House", "Ground floor"] },
         { entity: "sensor.office_power", source: ["House", "First floor"] },
         { entity: "sensor.bedroom_power", source: ["House", "First floor"] },
-      ],
-    },
-  },
-  {
-    id: "sunburst",
-    title: "Sunburst",
-    description: "The same rooms as rings, from the house outwards.",
-    config: {
-      title: "Power by floor",
-      chart_type: "sunburst",
-      series: [
-        { entity: "sensor.house_power", color: "#8B5CF6" },
-        { entity: "sensor.kitchen_power", source: ["House", "Ground floor"] },
-        { entity: "sensor.living_room_power", source: ["House", "Ground floor"] },
-        { entity: "sensor.laundry_power", source: ["House", "Ground floor"] },
-        { entity: "sensor.office_power", source: ["House", "First floor"] },
-        { entity: "sensor.bedroom_power", source: ["House", "First floor"] },
-      ],
-    },
-  },
-  {
-    id: "prices",
-    title: "Dynamic prices",
-    description:
-      "Today's and tomorrow's hourly prices from the entity's attributes, the current hour marked.",
-    wide: true,
-    config: {
-      title: "Electricity price",
-      graph_span: "48h",
-      span: { start: "day" },
-      series: [
-        {
-          entity: "sensor.electricity_price",
-          name: "Price",
-          type: "column",
-          data_attribute: ["raw_today", "raw_tomorrow"],
-          float_precision: 2,
-          color_threshold: [
-            { value: 0, color: "#10B981" },
-            { value: 0.45, color: "#F59E0B" },
-            { value: 0.75, color: "#EF4444" },
-          ],
-        },
       ],
     },
   },
@@ -463,6 +446,23 @@ export const EXAMPLES: Example[] = [
           group_by: { func: "avg", duration: "1h" },
           color: "#3B82F6",
         },
+      ],
+    },
+  },
+  {
+    id: "sunburst",
+    title: "Sunburst",
+    description: "The same rooms as rings, from the house outwards.",
+    config: {
+      title: "Power by floor",
+      chart_type: "sunburst",
+      series: [
+        { entity: "sensor.house_power", color: "#8B5CF6" },
+        { entity: "sensor.kitchen_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.living_room_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.laundry_power", source: ["House", "Ground floor"] },
+        { entity: "sensor.office_power", source: ["House", "First floor"] },
+        { entity: "sensor.bedroom_power", source: ["House", "First floor"] },
       ],
     },
   },
