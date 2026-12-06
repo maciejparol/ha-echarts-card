@@ -31,6 +31,7 @@ import {
 } from "echarts/components";
 import { init, use, type EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
+import { fitLabels } from "./labels";
 import { fitPills, type PillGeometry } from "./pills";
 
 use([
@@ -187,11 +188,19 @@ export const createChart = (
     },
     inside: (x, y) => chart.containPixel({ gridIndex: 0 }, [x, y]),
   };
+  const axisPixel = (value: number) => {
+    const pixel = chart.convertToPixel({ xAxisIndex: 0 }, value) as unknown;
+    return typeof pixel === "number" && Number.isFinite(pixel) ? pixel : undefined;
+  };
+  const fit = (option: Option) => [
+    ...fitPills(option, geometry),
+    ...fitLabels(option, axisPixel),
+  ];
   let painted: Option | undefined;
 
   const refit = () => {
     if (!painted) return;
-    const series = fitPills(painted, geometry);
+    const series = fit(painted);
     if (series.length) chart.setOption({ series });
   };
 
@@ -199,7 +208,7 @@ export const createChart = (
     setOption: (option, settings) => {
       member.time = firstOf(option.xAxis)?.type === "time";
       member.zoom = Array.isArray(option.dataZoom) && option.dataZoom.length > 0;
-      if (painted) fitPills(option, geometry);
+      if (painted) fit(option);
       chart.setOption(option, settings);
       painted = option;
       refit();

@@ -1,4 +1,5 @@
 import { durations } from "../data/stats";
+import { textWidth, type FitLabel } from "../labels";
 import { alpha, fade } from "../theme";
 import type { Series } from "../types";
 import {
@@ -199,6 +200,14 @@ const bandOf = (bands: Band[], value: number): number => {
   return found;
 };
 
+const LABEL_SIZE = 11;
+const LABEL_ROOM = 10;
+
+const shareLabel = (share: number, text: string, font: string): FitLabel => ({
+  span: share,
+  width: Math.ceil(textWidth(text, `600 ${LABEL_SIZE}px ${font}`)) + LABEL_ROOM,
+});
+
 interface ShareItem {
   value: number;
   ms: number;
@@ -247,15 +256,17 @@ export const buildTimeInRange = (context: BuildContext): Json => {
           borderRadius: 6,
         },
         label: {
-          show: share >= 0.08,
+          show: share > 0,
           position: "inside",
           color: "#ffffff",
-          fontSize: 11,
+          fontSize: LABEL_SIZE,
           fontWeight: 600,
           textBorderColor: alpha("#000000", 0.25),
           textBorderWidth: 2,
           formatter: () => fmt.percent(share),
         },
+        fitLabel:
+          share > 0 ? shareLabel(share, fmt.percent(share), theme.font) : undefined,
         emphasis: { focus: "self" },
         data: rows.map((_, other): ShareItem | null =>
           other === position ? { value: share, ms, row: position } : null,
