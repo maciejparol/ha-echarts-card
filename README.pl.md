@@ -228,5 +228,7 @@ długoterminowe są przechowywane bezterminowo.
 ## Współpraca
 
 Pomysły, zgłoszenia i pull requesty są mile widziane; zobacz
-[CONTRIBUTING.md](CONTRIBUTING.md). Licencja [MIT](LICENSE); Apache ECharts
-jest na licencji Apache 2.0.
+[CONTRIBUTING.md](CONTRIBUTING.md). Każdy pull request jest porównywany,
+karta po karcie, ze zrzutami ekranu dema, więc zmianę wyglądu wykresu widać
+w przeglądzie. Licencja [MIT](LICENSE); Apache ECharts jest na licencji
+Apache 2.0.

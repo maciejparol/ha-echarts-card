@@ -36,6 +36,7 @@ tools, the editor extensions and Docker.
 | `pnpm run build` / `watch` | Bundle `dist/echarts-card.js` once, or on every change.                                                                       |
 | `mise run dev`             | Home Assistant at http://localhost:8123 with the card, demo sensors and a dashboard of examples (**ECharts** in the sidebar). |
 | `mise run screenshots`     | Take the README's screenshots from the demo.                                                                                  |
+| `pnpm run visual:docker`   | The visual tests, in the same Linux container as CI. `pnpm run visual:update` takes their screenshots again.                  |
 | `mise run test:docker`     | The tests in a container, with nothing installed locally.                                                                     |
 
 `mise tasks` lists them all.
@@ -67,6 +68,22 @@ New ECharts chart types or components have to be registered in
 option builder uses: `pnpm run build` prints the size and fails past the
 gzipped budget in `build.mjs`.
 
+## Visual tests
+
+Every example of the demo is compared with its screenshot in
+`visual/screenshots/`, in light theme and, for a few, in dark: at a fixed
+time, with reduced motion, in UTC and in English, so that only a change in
+the card changes a picture. Fonts and anti-aliasing differ between systems,
+so the screenshots are taken in Playwright's Linux container, the one CI
+runs them in; Docker is all that is needed locally. New examples are tested
+as soon as they are in `demo/gallery.ts`.
+
+When a test fails, CI keeps the report with the expected, actual and
+differing pictures as the run's `visual-differences` artifact. If the change
+is meant, take the screenshots again with `pnpm run visual:update` and
+commit them, or run the **Visual baselines** workflow, which proposes them
+in a pull request.
+
 ## Pull requests
 
 - Branch names set the label, which sets the release notes and the version:
@@ -74,7 +91,8 @@ gzipped budget in `build.mjs`.
 - Add tests for new behaviour and run `pnpm run check`.
 - New options go into the README's configuration reference, and into the
   demo if they show.
-- Visible changes: a screenshot in light and dark themes.
+- Visible changes: a screenshot in light and dark themes, and the visual
+  tests' screenshots taken again.
 
 ## Releases
 

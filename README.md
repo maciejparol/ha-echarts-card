@@ -806,7 +806,9 @@ an issue: it may deserve an option of its own.
 
 Ideas, bug reports and pull requests are welcome; see
 [CONTRIBUTING.md](CONTRIBUTING.md). Try changes in the demo with
-`pnpm run demo`, or in a real Home Assistant with `mise run dev`.
+`pnpm run demo`, or in a real Home Assistant with `mise run dev`. Every pull
+request is compared, card by card, with screenshots of the demo, so a change
+in how a chart looks shows in review.
 
 ECharts Card is not affiliated with the Apache Software Foundation or with
 apexcharts-card. Apache ECharts is licensed under the Apache License 2.0;
