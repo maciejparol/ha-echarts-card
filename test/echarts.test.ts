@@ -178,3 +178,33 @@ describe("pills of the extremes", () => {
     expect(labelOf(fake.setOption.mock.calls[1]?.[0])).toBe("left");
   });
 });
+
+describe("labels inside bars", () => {
+  beforeEach(() => {
+    fakes.length = 0;
+  });
+
+  const share = () => ({
+    xAxis: { type: "value" },
+    series: [{ id: "good", label: { show: true }, fitLabel: { span: 0.1, width: 40 } }],
+  });
+  const shownOf = (option: unknown) =>
+    (option as { series: { label: { show: boolean } }[] }).series[0]?.label.show;
+
+  it("hides a label that does not fit and shows it when the card grows", () => {
+    const chart = createChart(document.createElement("div"), "canvas");
+    const [fake] = fakes;
+    if (!fake) throw new Error("no chart");
+    const drawn: unknown[] = [];
+    fake.setOption.mockImplementation((option: unknown) => drawn.push(shownOf(option)));
+    fake.convertToPixel.mockImplementation(
+      (_finder: unknown, value: number) => value * 300,
+    );
+    chart.setOption(share());
+    fake.convertToPixel.mockImplementation(
+      (_finder: unknown, value: number) => value * 600,
+    );
+    chart.resize();
+    expect(drawn).toEqual([true, false, true]);
+  });
+});

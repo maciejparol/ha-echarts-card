@@ -1,3 +1,5 @@
+import { textWidth } from "./labels";
+
 export type Extreme = "max" | "min";
 
 type Side = "top" | "bottom" | "left" | "right";
@@ -37,7 +39,6 @@ const DISTANCE = 8;
 const FONT = "600 11px";
 const PADDING = 16;
 const HEIGHT = 20;
-const CHARACTER = 7;
 
 const PLACES: Record<Extreme, readonly Place[]> = {
   max: [
@@ -76,21 +77,9 @@ const labelOf = ([position, align, verticalAlign]: Place): PillLabel => ({
 export const pillLabel = (extreme: Extreme): PillLabel =>
   labelOf(PLACES[extreme][0] ?? ["top", "center", "bottom"]);
 
-let measure: CanvasRenderingContext2D | null | undefined;
-
-const textWidth = (text: string, font: string): number => {
-  measure ??=
-    typeof document === "undefined"
-      ? null
-      : document.createElement("canvas").getContext("2d");
-  if (!measure) return text.length * CHARACTER;
-  measure.font = `${FONT} ${font}`;
-  return measure.measureText(text).width;
-};
-
 export const pillOf = (extreme: Extreme, text: string, font: string): Pill => ({
   extreme,
-  width: Math.ceil(textWidth(text, font)) + PADDING,
+  width: Math.ceil(textWidth(text, `${FONT} ${font}`)) + PADDING,
   height: HEIGHT,
 });
 

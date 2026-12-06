@@ -626,6 +626,25 @@ describe("distributions", () => {
     expect((option.yAxis as Json).data).toEqual(["sensor.co2"]);
   });
 
+  it("labels every range with time in it, sized for the chart to fit", () => {
+    const option = buildOption(
+      buildContext({ chart_type: "time_in_range", series: [co2] }, [
+        computed([
+          [START, 500],
+          [START + 18 * HOUR, 1200],
+        ]),
+      ]),
+    );
+    const items = seriesOf(option);
+    expect(items.map((item) => (item.label as Json).show)).toEqual([true, false, true]);
+    expect(items.map((item) => (item.fitLabel as Json | undefined)?.span)).toEqual([
+      0.75,
+      undefined,
+      0.25,
+    ]);
+    expect((items[0]?.fitLabel as Json).width).toBeGreaterThan(10);
+  });
+
   it("asks for thresholds to show time in range", () => {
     expect(() =>
       buildOption(
