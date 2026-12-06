@@ -1,4 +1,4 @@
-import { linearFit, pairUp, type Fit, type Pair } from "../data/stats";
+import { extent, linearFit, pairUp, type Fit, type Pair } from "../data/stats";
 import { withUnit } from "../format";
 import { alpha } from "../theme";
 import {
@@ -77,9 +77,7 @@ export const buildXY = (context: BuildContext): Json => {
     const fit = series.trendline ? linearFit(pairs) : undefined;
     if (!fit) continue;
     fits.set(series.id, fit);
-    const xs = pairs.map((pair) => pair[0]);
-    const from = Math.min(...xs);
-    const to = Math.max(...xs);
+    const [from, to] = extent(pairs.map((pair) => pair[0])) ?? [0, 0];
     list.push({
       id: `${series.id}${TREND}`,
       name: names[index],

@@ -1,5 +1,6 @@
 import { graphic } from "echarts/core";
 import { reduce } from "../data/aggregate";
+import { extent } from "../data/stats";
 import { language } from "../format";
 import { startOf } from "../span";
 import { alpha, readableOn } from "../theme";
@@ -63,8 +64,7 @@ const visualMap = (
       pieces: thresholdPieces(context, series),
     };
   }
-  const min = values.length ? Math.min(...values) : 0;
-  const max = values.length ? Math.max(...values) : 1;
+  const [min, max] = extent(values) ?? [0, 1];
   return {
     ...common,
     type: "continuous",

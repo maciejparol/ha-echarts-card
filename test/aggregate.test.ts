@@ -29,6 +29,12 @@ describe("reduce", () => {
     expect(reduce([5, 8], "diff")).toBe(3);
   });
 
+  it("reduces more values than a call can take as arguments", () => {
+    const values = Array.from({ length: 300_000 }, (_, index) => index % 1000);
+    expect(reduce(values, "min")).toBe(0);
+    expect(reduce(values, "max")).toBe(999);
+  });
+
   it("has no value for no values, except a count", () => {
     expect(reduce([], "avg")).toBeNull();
     expect(reduce([], "count")).toBe(0);

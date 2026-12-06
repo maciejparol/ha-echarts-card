@@ -16,6 +16,16 @@ export const indexAt = (points: readonly Point[], at: number): number => {
   return found;
 };
 
+export const extent = (values: Iterable<number>): [number, number] | undefined => {
+  let low = Infinity;
+  let high = -Infinity;
+  for (const value of values) {
+    if (value < low) low = value;
+    if (value > high) high = value;
+  }
+  return low <= high ? [low, high] : undefined;
+};
+
 export const valueAt = (points: readonly Point[], at: number): number | null =>
   points[indexAt(points, at)]?.[1] ?? null;
 

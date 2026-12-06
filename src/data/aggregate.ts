@@ -1,5 +1,6 @@
 import { addUnits, startOf } from "../span";
 import type { Fill, Func, Point } from "../types";
+import { extent } from "./stats";
 
 const MAX_BUCKETS = 50_000;
 const ADDITIVE: ReadonlySet<Func> = new Set(["sum", "count", "delta", "diff"]);
@@ -18,9 +19,9 @@ export const reduce = (
     case "sum":
       return values.reduce((sum, value) => sum + value, 0);
     case "min":
-      return Math.min(...values);
+      return extent(values)?.[0] ?? null;
     case "max":
-      return Math.max(...values);
+      return extent(values)?.[1] ?? null;
     case "first":
       return first;
     case "last":
