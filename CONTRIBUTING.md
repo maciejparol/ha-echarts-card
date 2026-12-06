@@ -38,6 +38,8 @@ tools, the editor extensions and Docker.
 | `mise run screenshots`     | Take the README's screenshots from the demo.                                                                                  |
 | `pnpm run visual:docker`   | The visual tests, in the same Linux container as CI. `pnpm run visual:update` takes their screenshots again.                  |
 | `mise run test:docker`     | The tests in a container, with nothing installed locally.                                                                     |
+| `pnpm run bench`           | How long each step from the history to the chart takes. See [Performance](#performance).                                      |
+| `pnpm run bench:browser`   | The card in Chromium: time to the first chart, CPU at rest, per update and per pointer move, and memory.                      |
 
 `mise tasks` lists them all.
 
@@ -96,6 +98,27 @@ differing pictures as the run's `visual-differences` artifact. If the change
 is meant, take the screenshots again with `pnpm run visual:update` and
 commit them, or run the **Visual baselines** workflow, which proposes them
 in a pull request.
+
+## Performance
+
+`pnpm run bench` times each step from the history to the chart's option in
+Node, for a day and for a week of readings every second: reading the history,
+computing a line, computing it again after a new state, and building the
+chart with and without overlays. Compare its numbers before and after a
+change; Vitest's module loader adds a little time of its own.
+
+`pnpm run bench:browser` builds the card and draws it in Chromium with a
+mocked Home Assistant, in seven scenarios from one line to twelve cards at
+once. It prints the time to the first chart, the CPU spent loading, at rest,
+per live update and per pointer move, and the memory left after garbage
+collection. Name scenarios to run only those, such as
+`pnpm run bench:browser B D`. Add `--gpu` to draw with the graphics card, as
+browsers do on most devices; without it Chromium draws in software, which is
+far slower and shows how much the chart repaints.
+
+With `--gpu` on an Apple silicon Mac, every scenario shows its first chart in
+about 0.3 s or less, spends about 100 ms of CPU or less per update and under
+10 ms per pointer move, and at most 4% of the CPU at rest.
 
 ## Pull requests
 

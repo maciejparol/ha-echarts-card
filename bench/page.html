@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ECharts Card benchmark</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+        background: #fafafa;
+      }
+      #cards {
+        display: grid;
+        grid-template-columns: repeat(var(--columns, 1), 1fr);
+        gap: 8px;
+        width: 1200px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="cards"></div>
+    <script type="module">
+      import "./echarts-card.js";
+
+      const NOW = Date.now();
+      const history = new Map();
+      const reading = (index, seed) =>
+        (
+          200 +
+          150 * Math.sin(index / 500 + seed) +
+          40 * Math.sin(index / 7 + seed) +
+          ((index * 7919 + seed * 13) % 23)
+        ).toFixed(2);
+      const entity = (id, state, at) => ({
+        entity_id: id,
+        state,
+        attributes: {
+          unit_of_measurement: "W",
+          friendly_name: id,
+          state_class: "measurement",
+        },
+        last_changed: new Date(at).toISOString(),
+        last_updated: new Date(at).toISOString(),
+      });
+      const callWS = async (message) => {
+        if (message.type !== "history/history_during_period") return {};
+        const id = message.entity_ids[0];
+        const from = Date.parse(message.start_time) / 1000;
+        const to = Date.parse(message.end_time) / 1000;
+        const states = (history.get(id) ?? []).filter(
+          (item) => item.lu >= from && item.lu <= to,
+        );
+        return { [id]: states };
+      };
+
+      let hass;
+      let ids = [];
+      let tick = 0;
+
+      window.setUp = ({ cards, series, spanMs, stepMs, columns = 1, card }) => {
+        const states = {};
+        document.getElementById("cards").style.setProperty("--columns", columns);
+        for (let index = 0; index < cards * series; index += 1) {
+          const id = `sensor.card${Math.floor(index / series)}_series${index % series}`;
+          const count = Math.floor(spanMs / stepMs);
+          const list = Array.from({ length: count }, (_, step) => ({
+            s: reading(step, index),
+            lu: (NOW - spanMs + step * stepMs) / 1000,
+          }));
+          history.set(id, list);
+          states[id] = entity(id, list[count - 1].s, NOW);
+          ids.push(id);
+        }
+        hass = {
+          states,
+          entities: {},
+          language: "en",
+          locale: {
+            language: "en",
+            number_format: "language",
+            time_format: "24",
+            time_zone: "local",
+          },
+          config: { time_zone: "UTC" },
+          themes: { darkMode: false },
+          callWS,
+        };
+        for (let index = 0; index < cards; index += 1) {
+          const element = document.createElement("echarts-card");
+          element.setConfig({
+            type: "custom:echarts-card",
+            graph_span: `${spanMs / 3_600_000}h`,
+            ...card,
+            series: ids
+              .slice(index * series, (index + 1) * series)
+              .map((id) => ({ entity: id, ...card.series })),
+          });
+          element.hass = hass;
+          document.getElementById("cards").append(element);
+        }
+      };
+
+      window.update = () => {
+        tick += 1;
+        const at = Date.now();
+        const states = { ...hass.states };
+        for (const id of ids)
+          states[id] = entity(id, (250 + 100 * Math.sin(tick)).toFixed(2), at);
+        hass = { ...hass, states };
+        for (const element of document.querySelectorAll("echarts-card"))
+          element.hass = hass;
+      };
+
+      window.drawn = () =>
+        [...document.querySelectorAll("echarts-card")].every(
+          (element) =>
+            element.shadowRoot?.querySelector("canvas") &&
+            !element.shadowRoot.querySelector(".overlay"),
+        );
+
+      window.ready = true;
+    </script>
+  </body>
+</html>
