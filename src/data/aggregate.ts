@@ -81,8 +81,11 @@ export const groupBy = (points: readonly Point[], options: GroupOptions): Point[
   });
 };
 
-export const valuesOf = (points: readonly Point[]): number[] =>
-  points.flatMap(([, value]) => (value === null ? [] : [value]));
+export const valuesOf = (points: readonly Point[]): number[] => {
+  const values: number[] = [];
+  for (const point of points) if (point[1] !== null) values.push(point[1]);
+  return values;
+};
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;

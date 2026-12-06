@@ -1,4 +1,5 @@
-import { durations, linearFit, movingAverage, weightedQuantile } from "../data/stats";
+import { durations, linearFit, movingAverage, weightedQuantiles } from "../data/stats";
+import { valuesOf } from "../data/aggregate";
 import type { Computed } from "../data/series";
 import { alpha } from "../theme";
 import type { Point, Series } from "../types";
@@ -46,13 +47,16 @@ const percentileValues = (
   points: readonly Point[],
   end: number,
 ): [share: number, value: number][] => {
+  if (!series.percentiles.length) return [];
   const weights: [number, number][] = sampled(series)
     ? durations(points, end)
-    : points.flatMap(([, value]) =>
-        value === null ? [] : [[value, 1] as [number, number]],
-      );
-  return series.percentiles.flatMap((share): [number, number][] => {
-    const value = weightedQuantile(weights, share / 100);
+    : valuesOf(points).map((value): [number, number] => [value, 1]);
+  const values = weightedQuantiles(
+    weights,
+    series.percentiles.map((share) => share / 100),
+  );
+  return series.percentiles.flatMap((share, position): [number, number][] => {
+    const value = values[position] ?? null;
     return value === null ? [] : [[share, value]];
   });
 };
