@@ -18,27 +18,25 @@ interface CompressedState {
   last_changed?: string;
 }
 
-const NUMERIC_WORDS: Readonly<Record<string, number>> = {
-  on: 1,
-  off: 0,
-  true: 1,
-  false: 0,
-  open: 1,
-  closed: 0,
-  home: 1,
-  not_home: 0,
-};
+const NUMERIC_WORDS: ReadonlyMap<string, number> = new Map([
+  ["on", 1],
+  ["off", 0],
+  ["true", 1],
+  ["false", 0],
+  ["open", 1],
+  ["closed", 0],
+  ["home", 1],
+  ["not_home", 0],
+]);
 
 export const toNumber = (value: unknown): number | null => {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value === "boolean") return value ? 1 : 0;
   if (typeof value !== "string") return null;
-  const text = value.trim();
-  if (text === "") return null;
-  const word = NUMERIC_WORDS[text.toLowerCase()];
-  if (word !== undefined) return word;
-  const number = Number(text);
-  return Number.isFinite(number) ? number : null;
+  const number = Number(value);
+  if (Number.isFinite(number))
+    return number !== 0 || value.trim() !== "" ? number : null;
+  return NUMERIC_WORDS.get(value.trim().toLowerCase()) ?? null;
 };
 
 const timeOf = (item: CompressedState): number => {
