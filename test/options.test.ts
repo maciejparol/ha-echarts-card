@@ -54,6 +54,8 @@ describe("time series", () => {
       data: line.points,
       areaStyle: undefined,
     });
+    expect(main).not.toHaveProperty("animation");
+    expect(main).not.toHaveProperty("sampling");
     expect(option.xAxis).toMatchObject({ type: "time", min: START, max: NOW });
     expect((option.legend as Json).show).toBe(false);
   });
@@ -65,6 +67,69 @@ describe("time series", () => {
     const [main, pulse] = seriesOf(option);
     expect(main?.zlevel).toBeUndefined();
     expect(pulse).toMatchObject({ type: "effectScatter", zlevel: 1 });
+    expect(option.animationDurationUpdate).toBe(450);
+  });
+
+  describe("with more points than the chart has pixels", () => {
+    const busy = computed(
+      Array.from({ length: 86_400 }, (_, second): [number, number] => [
+        START + second * 1000,
+        second === 43_210 ? 900 : (second % 60) / 10,
+      ]),
+    );
+    const average = (option: Json) =>
+      seriesOf(option).find((item) => item.id === "s0-average");
+
+    it("draws a few points per column that keep every peak", () => {
+      const option = buildOption(
+        buildContext({ series: [{ entity: "sensor.a", moving_average: "1h" }] }, [
+          busy,
+        ]),
+      );
+      const [main] = seriesOf(option);
+      const data = main?.data as [number, number][];
+      expect(data.length).toBeLessThanOrEqual(8000);
+      expect(data).toContainEqual([START + 43_210_000, 900]);
+      expect(data[0]).toEqual(busy.points[0]);
+      expect(data.at(-1)).toEqual(busy.points.at(-1));
+      expect(main?.sampling).toBeUndefined();
+      expect(main?.animation).toBe(false);
+      expect((average(option)?.data as unknown[]).length).toBeLessThanOrEqual(8000);
+      expect(option.animationDurationUpdate).toBe(0);
+    });
+
+    it("as many columns as the card asks for", () => {
+      const [main] = seriesOf(
+        buildOption({
+          ...buildContext({ series: [{ entity: "sensor.a" }] }, [busy]),
+          columns: 500,
+        }),
+      );
+      const data = main?.data as [number, number][];
+      expect(data.length).toBeLessThanOrEqual(2000);
+      expect(data).toContainEqual([START + 43_210_000, 900]);
+    });
+
+    it("hands them all over when they can be zoomed into, or are stacked", () => {
+      for (const raw of [
+        { show: { zoom: true }, series: [{ entity: "sensor.a" }] },
+        { series: [{ entity: "sensor.a", stack: "total" }] },
+      ]) {
+        const [main] = seriesOf(buildOption(buildContext(raw, [busy])));
+        expect(main?.data).toBe(busy.points);
+        expect(main?.sampling).toBe("lttb");
+      }
+    });
+
+    it("draws every point when they fit, with none left out", () => {
+      const fitting = computed(busy.points.slice(0, 6000));
+      const [main] = seriesOf(
+        buildOption(buildContext({ series: [{ entity: "sensor.a" }] }, [fitting])),
+      );
+      expect(main?.data).toBe(fitting.points);
+      expect(main?.sampling).toBeUndefined();
+      expect(main?.animation).toBe(false);
+    });
   });
 
   it("fills areas and draws columns", () => {

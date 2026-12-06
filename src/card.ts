@@ -38,6 +38,7 @@ const ENERGY_TRIES = 20;
 const ENERGY_RETRY_MS = 500;
 const RENDER_THROTTLE_MS = 400;
 const RELOAD_OVERLAP_MS = 60_000;
+const COLUMNS = 2000;
 const GENERATOR_THROTTLE_MS = 10_000;
 
 const EMPTY: Computed = { points: [], value: null, first: null };
@@ -120,6 +121,7 @@ export class EChartsCard extends LitElement {
   private locale: unknown;
   private chart: Chart | undefined;
   private chartHost: HTMLElement | undefined;
+  private width = 0;
   private resizer: ResizeObserver | undefined;
   private tick: number | undefined;
   private renderTimer: number | undefined;
@@ -784,6 +786,7 @@ export class EChartsCard extends LitElement {
       now: Date.now(),
       resolve: (color) => resolveColor(this, color),
       still: this.motion?.matches ?? false,
+      columns: this.columns(),
       tools: {
         table: () => {
           this.openTable();
@@ -799,6 +802,11 @@ export class EChartsCard extends LitElement {
     } catch (error) {
       this.buildError = errorText(error);
     }
+  }
+
+  private columns(): number {
+    const width = this.width || this.clientWidth;
+    return width > 0 ? Math.round(width * (window.devicePixelRatio || 1)) : COLUMNS;
   }
 
   private ensureChart(): void {
@@ -821,8 +829,15 @@ export class EChartsCard extends LitElement {
       this.gesture.move(at);
     });
     if (typeof ResizeObserver !== "undefined") {
-      this.resizer = new ResizeObserver(() => {
+      this.resizer = new ResizeObserver((entries) => {
         this.chart?.resize();
+        this.width = entries[0]?.contentRect.width ?? 0;
+        const drawn = this.context?.columns;
+        const needed = this.columns();
+        if (drawn !== undefined && (needed > drawn || needed < drawn / 2)) {
+          this.buildChartOption();
+          this.requestUpdate();
+        }
       });
       this.resizer.observe(host);
     }

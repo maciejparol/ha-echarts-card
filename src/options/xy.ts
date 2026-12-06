@@ -2,6 +2,7 @@ import { extent, linearFit, pairUp, type Fit, type Pair } from "../data/stats";
 import { withUnit } from "../format";
 import { alpha } from "../theme";
 import {
+  LARGE,
   baseOption,
   formatSeriesValue,
   legendOption,
@@ -16,7 +17,6 @@ import {
 } from "./common";
 import { planAxes } from "./timeseries";
 
-const LARGE = 3000;
 const TREND = "-trend";
 
 interface ItemParams {

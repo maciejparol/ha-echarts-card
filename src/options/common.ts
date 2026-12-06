@@ -1,10 +1,11 @@
 import type { Computed } from "../data/series";
+import { thin } from "../data/stats";
 import { escapeHtml, type Formatter } from "../format";
 import type { HomeAssistant } from "../ha";
 import type { Localize } from "../localize";
 import type { Span } from "../span";
 import { alpha, type Theme } from "../theme";
-import type { Config, Series } from "../types";
+import type { Config, Point, Series } from "../types";
 
 export type Json = Record<string, unknown>;
 
@@ -23,6 +24,7 @@ export interface BuildContext {
   now: number;
   resolve: (color: string) => string;
   still: boolean;
+  columns: number;
   tools: { table: () => void; csv: () => void };
 }
 
@@ -35,9 +37,34 @@ export const formatSeriesValue = (
   value: number | null,
 ): string => context.fmt.value(value, context.units[index], context.decimals[index]);
 
+export const LARGE = 3000;
+const SAMPLED = 1500;
+const ANIMATED = 2000;
+
+export const lineData = (
+  context: BuildContext,
+  series: Series,
+  points: Point[],
+): Json => {
+  const { columns, span } = context;
+  const every = context.config.show.zoom || series.stack;
+  const data =
+    every || points.length <= columns * 4
+      ? points
+      : thin(points, (span.end - span.start) / columns);
+  return {
+    data,
+    ...(every && points.length > SAMPLED && series.curve !== "stepline"
+      ? { sampling: "lttb" }
+      : {}),
+    ...(data.length > ANIMATED ? { animation: false } : {}),
+  };
+};
+
 export const baseOption = (context: BuildContext): Json => {
   const { theme, config } = context;
   const animation = config.effects.animation && !context.still;
+  const sampled = context.data.some((data) => data.points.length > SAMPLED);
   return {
     backgroundColor: "transparent",
     color: context.colors,
@@ -45,7 +72,7 @@ export const baseOption = (context: BuildContext): Json => {
     animation,
     animationDuration: 900,
     animationEasing: "cubicOut",
-    animationDurationUpdate: 450,
+    animationDurationUpdate: sampled ? 0 : 450,
     animationEasingUpdate: "cubicInOut",
     aria: { enabled: true, decal: { show: false } },
   };

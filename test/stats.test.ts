@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { durations, indexAt, linearFit, pairUp, valueAt } from "../src/data/stats";
+import {
+  durations,
+  indexAt,
+  linearFit,
+  pairUp,
+  thin,
+  valueAt,
+} from "../src/data/stats";
 import type { Point } from "../src/types";
 
 const points: Point[] = [
@@ -7,6 +14,60 @@ const points: Point[] = [
   [20, null],
   [30, 3],
 ];
+
+describe("thin", () => {
+  it("keeps the first, lowest, highest and last point of each column, in order", () => {
+    const points: Point[] = [
+      [0, 5],
+      [1, 9],
+      [2, 1],
+      [3, 4],
+      [4, 6],
+      [10, 3],
+      [11, 3],
+      [12, 8],
+    ];
+    expect(thin(points, 10)).toEqual([
+      [0, 5],
+      [1, 9],
+      [2, 1],
+      [4, 6],
+      [10, 3],
+      [12, 8],
+    ]);
+  });
+
+  it("keeps gaps where they are", () => {
+    const points: Point[] = [
+      [0, 1],
+      [1, 2],
+      [2, null],
+      [3, 3],
+      [4, 4],
+      [5, 0],
+    ];
+    expect(thin(points, 10)).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, null],
+      [3, 3],
+      [4, 4],
+      [5, 0],
+    ]);
+  });
+
+  it("picks the same points as the window moves on", () => {
+    const points: Point[] = Array.from({ length: 1000 }, (_, at) => [
+      at,
+      (at * 37) % 101,
+    ]);
+    const later = thin(points.slice(5), 50);
+    const earlier = thin(points, 50);
+    const settled = (list: Point[]) => list.filter(([at]) => at >= 50);
+    expect(settled(later)).toEqual(settled(earlier));
+    expect(earlier.length).toBeLessThanOrEqual(80);
+  });
+});
 
 describe("valueAt", () => {
   it("holds the last value until the next one", () => {

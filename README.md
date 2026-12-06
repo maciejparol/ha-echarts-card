@@ -360,7 +360,7 @@ theme variable such as `var(--red-color)`.
 | `header.colorize_states`                         | `true`            | Values in the series' color.                                                                                                       |
 | `header.show_trend`                              | `true`            | How much the value changed over the window: ▲ 1.2 °C.                                                                              |
 | `show.legend`                                    | auto              | Shown for more than one series.                                                                                                    |
-| `show.zoom`                                      | `false`           | `true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below.                                           |
+| `show.zoom`                                      | `false`           | `true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below. Draws every point, for zooming in.        |
 | `show.now_marker`                                | auto              | A line at the current time; shown when the window reaches into the future.                                                         |
 | `show.toolbox`                                   | `false`           | Buttons to zoom, reset, save the chart as an image, show its data as a table and download it as CSV.                               |
 | `show.grid_lines`                                | `true`            |                                                                                                                                    |

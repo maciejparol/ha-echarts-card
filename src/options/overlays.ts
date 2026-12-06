@@ -3,7 +3,7 @@ import { valuesOf } from "../data/aggregate";
 import type { Computed } from "../data/series";
 import { alpha } from "../theme";
 import type { Point, Series } from "../types";
-import { formatSeriesValue, type BuildContext, type Json } from "./common";
+import { formatSeriesValue, lineData, type BuildContext, type Json } from "./common";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -81,7 +81,11 @@ export const overlayItems = (
       type: "line",
       yAxisIndex,
       z: 4,
-      data: movingAverage(points, series.movingAverageMs, sampled(series)),
+      ...lineData(
+        context,
+        series,
+        movingAverage(points, series.movingAverageMs, sampled(series)),
+      ),
       showSymbol: false,
       symbol: "circle",
       symbolSize: 6,

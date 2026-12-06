@@ -204,6 +204,31 @@ describe("echarts-card", () => {
     expect(firstSeriesData().at(-1)).toEqual([NOW + 6_000, 21]);
   });
 
+  it("draws as many columns as the screen has pixels across the card", async () => {
+    const count = 30_000;
+    const step = (23 * HOUR) / count;
+    const states = Array.from({ length: count }, (_, index) => ({
+      s: index === 12_345 ? "90" : String(20 + (index % 7)),
+      lu: (NOW - 23 * HOUR + index * step) / 1000,
+    }));
+    vi.stubGlobal("devicePixelRatio", 2);
+    const card = document.createElement("echarts-card");
+    Object.defineProperty(card, "clientWidth", { value: 400 });
+    card.setConfig({
+      type: "custom:echarts-card",
+      series: [{ entity: "sensor.temperature" }],
+    });
+    card.hass = fakeHass([temperature("20", NOW - step)], () =>
+      Promise.resolve({ "sensor.temperature": states }),
+    );
+    document.body.append(card);
+    await settle(card);
+    vi.unstubAllGlobals();
+    const data = firstSeriesData() as [number, number][];
+    expect(data.length).toBeLessThanOrEqual(4 * 800 + 2);
+    expect(data.some(([, value]) => value === 90)).toBe(true);
+  });
+
   it("colors the value in the header by its threshold", async () => {
     const card = await mount(
       {

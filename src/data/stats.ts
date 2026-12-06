@@ -26,6 +26,58 @@ export const extent = (values: Iterable<number>): [number, number] | undefined =
   return low <= high ? [low, high] : undefined;
 };
 
+export const thin = (points: readonly Point[], bucketMs: number): Point[] => {
+  const kept: Point[] = [];
+  let open = false;
+  let bucket = 0;
+  let first = 0;
+  let low = 0;
+  let high = 0;
+  let last = 0;
+  let lowest = 0;
+  let highest = 0;
+  const flush = () => {
+    if (!open) return;
+    open = false;
+    let previous = -1;
+    for (const pick of [first, low, high, last].sort((a, b) => a - b)) {
+      const point = points[pick];
+      if (pick !== previous && point) kept.push(point);
+      previous = pick;
+    }
+  };
+  for (let index = 0; index < points.length; index += 1) {
+    const point = points[index];
+    if (!point) continue;
+    const value = point[1];
+    if (value === null) {
+      flush();
+      kept.push(point);
+      continue;
+    }
+    const current = Math.floor(point[0] / bucketMs);
+    if (!open || current !== bucket) {
+      flush();
+      open = true;
+      bucket = current;
+      first = low = high = last = index;
+      lowest = highest = value;
+      continue;
+    }
+    last = index;
+    if (value < lowest) {
+      lowest = value;
+      low = index;
+    }
+    if (value > highest) {
+      highest = value;
+      high = index;
+    }
+  }
+  flush();
+  return kept;
+};
+
 export const valueAt = (points: readonly Point[], at: number): number | null =>
   points[indexAt(points, at)]?.[1] ?? null;
 
