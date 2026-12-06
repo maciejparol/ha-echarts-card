@@ -31,6 +31,7 @@ import {
 } from "echarts/components";
 import { init, use, type EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
+import { fitPills, type PillGeometry } from "./pills";
 
 use([
   BarChart,
@@ -177,14 +178,35 @@ export const createChart = (
     if (group) groups.get(group)?.delete(member);
   };
 
+  const geometry: PillGeometry = {
+    toPixel: (seriesId, coord) => {
+      const pixel = chart.convertToPixel({ seriesId }, [...coord]) as unknown;
+      return Array.isArray(pixel) && pixel.length === 2 && pixel.every(Number.isFinite)
+        ? (pixel as [number, number])
+        : undefined;
+    },
+    inside: (x, y) => chart.containPixel({ gridIndex: 0 }, [x, y]),
+  };
+  let painted: Option | undefined;
+
+  const refit = () => {
+    if (!painted) return;
+    const series = fitPills(painted, geometry);
+    if (series.length) chart.setOption({ series });
+  };
+
   return {
     setOption: (option, settings) => {
       member.time = firstOf(option.xAxis)?.type === "time";
       member.zoom = Array.isArray(option.dataZoom) && option.dataZoom.length > 0;
+      if (painted) fitPills(option, geometry);
       chart.setOption(option, settings);
+      painted = option;
+      refit();
     },
     resize: () => {
       chart.resize();
+      refit();
     },
     dispose: () => {
       leave();
