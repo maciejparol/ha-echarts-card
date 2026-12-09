@@ -188,6 +188,126 @@ describe("time series", () => {
     ]);
   });
 
+  describe("stacks", () => {
+    const stack = (type: string) => ({
+      series: [
+        { entity: "sensor.a", type, stack: "total" },
+        { entity: "sensor.b", type, stack: "total" },
+      ],
+    });
+
+    it("stacks columns by their time, not by their place in the data", () => {
+      const option = buildOption(
+        buildContext(stack("column"), [
+          computed([
+            [START, 1],
+            [START + HOUR, 2],
+            [START + 2 * HOUR, 3],
+          ]),
+          computed([
+            [START + HOUR, 5],
+            [START + 2 * HOUR, 6],
+          ]),
+        ]),
+      );
+      const [first, second] = seriesOf(option);
+      expect(first?.data).toEqual([
+        [START, 1],
+        [START + HOUR, 2],
+        [START + 2 * HOUR, 3],
+      ]);
+      expect(second?.data).toEqual([
+        [START, null],
+        [START + HOUR, 5],
+        [START + 2 * HOUR, 6],
+      ]);
+    });
+
+    it("holds a line's value between its own points, and nowhere beyond them", () => {
+      const option = buildOption(
+        buildContext(stack("area"), [
+          computed([
+            [START, 1],
+            [START + 2 * HOUR, 3],
+          ]),
+          computed([
+            [START + HOUR, 10],
+            [START + 3 * HOUR, 30],
+          ]),
+        ]),
+      );
+      const [first, second] = seriesOf(option);
+      expect(first?.data).toEqual([
+        [START, 1],
+        [START + HOUR, 1],
+        [START + 2 * HOUR, 3],
+        [START + 3 * HOUR, null],
+      ]);
+      expect(second?.data).toEqual([
+        [START, null],
+        [START + HOUR, 10],
+        [START + 2 * HOUR, 10],
+        [START + 3 * HOUR, 30],
+      ]);
+    });
+
+    it("keeps a gap in a line a gap", () => {
+      const option = buildOption(
+        buildContext(stack("line"), [
+          computed([
+            [START, 1],
+            [START + HOUR, null],
+            [START + 3 * HOUR, 4],
+          ]),
+          computed([
+            [START, 2],
+            [START + 2 * HOUR, 2],
+          ]),
+        ]),
+      );
+      expect(seriesOf(option)[0]?.data).toEqual([
+        [START, 1],
+        [START + HOUR, null],
+        [START + 2 * HOUR, null],
+        [START + 3 * HOUR, 4],
+      ]);
+    });
+
+    it("hands the points over untouched when the series share their times", () => {
+      const a = computed([
+        [START, 1],
+        [START + HOUR, 2],
+      ]);
+      const b = computed([
+        [START, 3],
+        [START + HOUR, 4],
+      ]);
+      const [first, second] = seriesOf(
+        buildOption(buildContext(stack("column"), [a, b])),
+      );
+      expect(first?.data).toBe(a.points);
+      expect(second?.data).toBe(b.points);
+    });
+
+    it("aligns each stack on its own", () => {
+      const option = buildOption(
+        buildContext(
+          {
+            series: [
+              { entity: "sensor.a", type: "column", stack: "one" },
+              { entity: "sensor.b", type: "column", stack: "two" },
+            ],
+          },
+          [computed([[START, 1]]), computed([[START + HOUR, 2]])],
+        ),
+      );
+      expect(seriesOf(option).map((item) => item.data)).toEqual([
+        [[START, 1]],
+        [[START + HOUR, 2]],
+      ]);
+    });
+  });
+
   it("stacks a band from its lower edge", () => {
     const band = computed([[START, 1]], { upper: [[START, 4]] });
     const option = buildOption(
