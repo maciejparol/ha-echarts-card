@@ -289,6 +289,34 @@ describe("time series", () => {
       expect(second?.data).toBe(b.points);
     });
 
+    it("puts the pulse of a stacked line on its stack, right after its own series", () => {
+      const option = buildOption(
+        buildContext(stack("area"), [
+          computed([
+            [START, 1],
+            [NOW, 2],
+          ]),
+          computed([
+            [START, 3],
+            [START + HOUR, 4],
+            [NOW, 5],
+          ]),
+        ]),
+      );
+      expect(ids(option)).toEqual(["s0", "s0-pulse", "s1", "s1-pulse"]);
+      const pulses = seriesOf(option).filter((item) => item.type === "effectScatter");
+      for (const pulse of pulses) {
+        expect(pulse).toMatchObject({
+          stack: "total",
+          data: [
+            [START, null],
+            [START + HOUR, null],
+            [NOW, 0],
+          ],
+        });
+      }
+    });
+
     it("aligns each stack on its own", () => {
       const option = buildOption(
         buildContext(
