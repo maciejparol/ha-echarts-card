@@ -364,10 +364,68 @@ const changeText = (
   return `${arrow} ${formatSeriesValue(context, index, Math.abs(delta))}${share}`;
 };
 
+const STACKABLE: ReadonlySet<Series["type"]> = new Set(["line", "area", "column"]);
+
+const onTimes = (points: readonly Point[], times: readonly number[], hold: boolean) => {
+  const first = points[0]?.[0] ?? Infinity;
+  const last = points[points.length - 1]?.[0] ?? -Infinity;
+  let cursor = 0;
+  let held: number | null = null;
+  return times.map((at): Point => {
+    let own: Point | undefined;
+    while (cursor < points.length && (points[cursor]?.[0] ?? Infinity) <= at) {
+      own = points[cursor];
+      cursor += 1;
+    }
+    if (own) {
+      held = own[1];
+      if (own[0] === at) return own;
+    }
+    return [at, hold && at > first && at < last ? held : null];
+  });
+};
+
+export const alignStacks = (
+  shown: readonly Series[],
+  data: readonly (Computed | undefined)[],
+): Map<number, Point[]> => {
+  const stacks = new Map<string, Series[]>();
+  for (const series of shown) {
+    if (series.stack === undefined || series.compareOf !== undefined) continue;
+    if (!STACKABLE.has(series.type) || !data[series.index]) continue;
+    const members = stacks.get(series.stack);
+    if (members) members.push(series);
+    else stacks.set(series.stack, [series]);
+  }
+  const aligned = new Map<number, Point[]>();
+  for (const members of stacks.values()) {
+    if (members.length < 2) continue;
+    const pointsOf = (series: Series) => data[series.index]?.points ?? [];
+    const times = [
+      ...new Set(members.flatMap((series) => pointsOf(series).map(([at]) => at))),
+    ].sort((a, b) => a - b);
+    const shared = (series: Series) => {
+      const points = pointsOf(series);
+      return (
+        points.length === times.length && points.every(([at], i) => at === times[i])
+      );
+    };
+    if (members.every(shared)) continue;
+    for (const series of members) {
+      aligned.set(
+        series.index,
+        onTimes(pointsOf(series), times, series.type !== "column"),
+      );
+    }
+  }
+  return aligned;
+};
+
 export const buildTimeseries = (context: BuildContext): Json => {
   const { config, data, colors, names, theme, fmt, t, span, now } = context;
   const shown = visible(context);
   const axes = planAxes(context, shown);
+  const stacked = alignStacks(shown, data);
   const glow = config.effects.glow;
   const gradient = config.effects.gradient;
 
@@ -382,6 +440,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     const index = series.index;
     const computed = data[index];
     if (!computed) continue;
+    const points = stacked.get(index) ?? computed.points;
     const color = colors[index] ?? theme.primary;
     const yAxisIndex = axes.axisOf.get(index) ?? 0;
     const thresholds = series.thresholds.length > 0;
@@ -420,12 +479,12 @@ export const buildTimeseries = (context: BuildContext): Json => {
     let item: Json;
     if (series.type === "column") {
       const step = computed.step;
-      const ahead = step !== undefined && computed.points.some(([at]) => at > now);
+      const ahead = step !== undefined && points.some(([at]) => at > now);
       item = {
         ...common,
         type: "bar",
         data: step
-          ? computed.points.map(([at, value]) => {
+          ? points.map(([at, value]) => {
               const centered = [at + step / 2, value];
               if (!ahead) return centered;
               if (at + step <= now)
@@ -441,7 +500,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
                 },
               };
             })
-          : computed.points,
+          : points,
         stack: series.stack,
         barMaxWidth: 28,
         barMinWidth: 2,
@@ -502,7 +561,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
       item = {
         ...common,
         type: "line",
-        ...lineData(context, series, computed.points),
+        ...lineData(context, series, points),
         stack: series.stack,
         showSymbol: false,
         symbol: "circle",
