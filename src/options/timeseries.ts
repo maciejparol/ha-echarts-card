@@ -157,14 +157,6 @@ const extremesOf = (points: readonly Point[]): [Extreme, number, number][] => {
     : [];
 };
 
-const lastPoint = (points: readonly Point[]): Point | undefined => {
-  for (let index = points.length - 1; index >= 0; index--) {
-    const point = points[index];
-    if (point && point[1] !== null) return point;
-  }
-  return undefined;
-};
-
 const bandHeights = (lower: readonly Point[], upper: readonly Point[]): Point[] =>
   lower.map(([at, low], index): Point => {
     const high = upper[index]?.[1] ?? null;
@@ -477,6 +469,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     }
 
     let item: Json;
+    let pulse: Json | undefined;
     if (series.type === "column") {
       const step = computed.step;
       const ahead = step !== undefined && points.some(([at]) => at > now);
@@ -588,7 +581,8 @@ export const buildTimeseries = (context: BuildContext): Json => {
           : undefined,
       };
 
-      const last = lastPoint(computed.points);
+      const lastIndex = points.findLastIndex(([, value]) => value !== null);
+      const last = points[lastIndex];
       if (
         series.show.pulse &&
         last &&
@@ -598,13 +592,19 @@ export const buildTimeseries = (context: BuildContext): Json => {
         const pulseColor = thresholds
           ? thresholdColor(context, series, last[1], color)
           : color;
-        pulses.push({
+        pulse = {
           id: `${series.id}-pulse`,
           name: names[index],
           type: context.still ? "scatter" : "effectScatter",
           yAxisIndex,
           zlevel: 1,
-          data: [last],
+          data:
+            series.stack === undefined
+              ? [last]
+              : points
+                  .slice(0, lastIndex + 1)
+                  .map(([at], position) => [at, position === lastIndex ? 0 : null]),
+          stack: series.stack,
           symbolSize: 8,
           z: 5,
           silent: true,
@@ -614,7 +614,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
             ? undefined
             : { brushType: "stroke", scale: 3.6, period: 3.2, number: 2 },
           itemStyle: { color: pulseColor, shadowBlur: 12, shadowColor: pulseColor },
-        });
+        };
       }
     }
 
@@ -684,6 +684,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     list.push(item);
     if (series.movingAverageMs !== undefined) averages.set(averageId(series), series);
     list.push(...overlayItems(context, series, computed, color, yAxisIndex));
+    if (pulse) (series.stack === undefined ? pulses : list).push(pulse);
   }
 
   const placeLine = (line: MarkLine, unit: string | undefined): LinePlace => {
