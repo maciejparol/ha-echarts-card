@@ -94,7 +94,7 @@ export interface SeriesConfig extends ActionsConfig {
   yaxis_id?: string;
   offset?: string;
   compare?: string | { offset?: string; name?: string; color?: string };
-  group_by?: { func?: Func; duration?: string; fill?: Fill };
+  group_by?: { func?: Func; duration?: string; fill?: Fill | null };
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
   transform?: string;
   data_generator?: string;
