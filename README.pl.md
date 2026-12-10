@@ -69,8 +69,8 @@ więc przesiadka zajmuje kilka minut.
   odniesienia** z wartości albo stanu encji, np. temperatury zadanej.
 - Bez animacji i pulsowania, gdy system prosi o **ograniczenie ruchu**.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
-  czasowa jak w Twoim profilu; interfejs po polsku i w sześciu innych
-  językach.
+  czasowa jak w Twoim profilu; interfejs w 38 językach, wszystkich krajów
+  Europy, na które da się przełączyć Home Assistant.
 - **Edytor wizualny** dla prawie wszystkich opcji, w zwijanych sekcjach:
   serie z kolorami i akcjami, okno czasu, nagłówek, wygląd, efekty, osie Y,
   znaczniki, interakcje. Generatory danych, progi kolorów i ustawienia
@@ -252,11 +252,18 @@ na serię, z czasem w ISO 8601 (UTC) i zwykłymi liczbami, gotowe do arkusza.
 Zacieniowane okresy i to, co rysowane jest na wierzchu, np. średnie
 kroczące, są pominięte.
 
-**Jakie języki?** Teksty karty i edytor wizualny są po angielsku, polsku,
-niemiecku, hiszpańsku, francusku, włosku i niderlandzku, według Twojego
-profilu; w innych językach karta mówi po angielsku. Nazwy, stany, liczby i
-daty pochodzą z Home Assistant, w każdym jego języku. Nowy język to jeden
-plik: zobacz [CONTRIBUTING.md](CONTRIBUTING.md#translations).
+**Jakie języki?** Teksty karty i edytor wizualny mówią językiem Twojego
+profilu w 38 językach: wszystkich krajów Europy, na które da się przełączyć
+Home Assistant. To albański, angielski, bośniacki, bułgarski, chorwacki,
+czeski, duński, estoński, fiński, francuski, grecki, gruziński, hiszpański,
+irlandzki, islandzki, kataloński, litewski, luksemburski, łotewski,
+macedoński, niderlandzki, niemiecki, norweski (bokmål i nynorsk), ormiański,
+polski, portugalski, rosyjski, rumuński, serbski (cyrylica i łacinka),
+słowacki, słoweński, szwedzki, turecki, ukraiński, węgierski i włoski.
+Szwajcarski niemiecki dostaje niemiecki, brazylijski portugalski –
+portugalski, a pozostałe języki – angielski. Nazwy, stany, liczby i daty
+pochodzą z Home Assistant, w każdym jego języku. Nowy język to jeden plik:
+zobacz [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 **Która wersja?** Konsola przeglądarki pokazuje `ECHARTS-CARD` z numerem.
 

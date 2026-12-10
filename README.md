@@ -46,40 +46,40 @@ takes minutes.
 apexcharts-card made rich charts possible on Home Assistant dashboards.
 ECharts Card keeps its configuration and adds what ECharts does best:
 
-|                                                                                   | apexcharts-card | ECharts Card |
-| --------------------------------------------------------------------------------- | :-------------: | :----------: |
-| Lines, areas, columns, scatters                                                   |       ✅        |      ✅      |
-| History, statistics, `group_by`, `transform`, `data_generator`                    |       ✅        |      ✅      |
-| Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax                  |       ✅        |      ✅      |
-| Lines that change color at thresholds                                             |  experimental   |      ✅      |
-| Min–max **bands** from statistics                                                 |       ❌        |      ✅      |
-| **Box plots** of each day: quartiles, median and extremes                         |       ❌        |      ✅      |
-| **Gauges** with gradient arcs and **activity rings**                              |   radial bars   |      ✅      |
-| **Donut**, pie and **rose** charts with the total in the middle                   |       ✅        |      ✅      |
-| **Hour-by-day heatmaps** and **calendars**                                        |       ❌        |      ✅      |
-| **State timelines** (who was home, lights, HVAC modes)                            |       ❌        |      ✅      |
-| **Sankey** energy flows and **radar** charts                                      |       ❌        |      ✅      |
-| **Correlations**: one sensor against another, with a trend line                   |       ❌        |      ✅      |
-| **Histograms** and **time in range** (CO₂ good, fair, poor)                       |       ❌        |      ✅      |
-| **Wind roses**                                                                    |       ❌        |      ✅      |
-| **Treemaps** and **sunbursts**: house → floor → room                              |       ❌        |      ✅      |
-| Hourly **prices and forecasts** from attributes (Nord Pool, Solcast)              | data_generator  |      ✅      |
-| **Shaded periods** from another entity (heating, cheap hours) and reference lines |  static lines   |      ✅      |
-| **Compare** with yesterday or last week in one line, the change in the tooltip    | a second series |      ✅      |
-| **Moving averages**, **trend lines** and **percentiles** over any series          |       ❌        |      ✅      |
-| A pulse on the latest value, glow, gradients                                      |       ❌        |      ✅      |
-| One axis per unit without configuration                                           |       ❌        |      ✅      |
-| Stacks with their **total** in the tooltip, or as **shares of 100%**              |     partly      |      ✅      |
-| Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
-| The chart's **data as a table**, and as **CSV** to download                       | CSV, in a menu  |      ✅      |
-| A **cursor and zoom shared** by the cards of a group                              |       ❌        |      ✅      |
-| Follows the **Energy dashboard's date picker**                                    |       ❌        |      ✅      |
-| **Tap, hold and double tap** actions, on values and on the chart                  |       ❌        |      ✅      |
-| Follows the Home Assistant theme, light and dark, live                            |     partly      |      ✅      |
-| Keeps still when the system asks for **reduced motion**                           |       ❌        |      ✅      |
-| Numbers, dates and the time zone as set in your profile; texts in **7 languages** |     partly      |      ✅      |
-| A **visual editor** for nearly every option, in sections                          |       ❌        |      ✅      |
-| Canvas or SVG rendering                                                           |       SVG       |     both     |
+|                                                                                    | apexcharts-card | ECharts Card |
+| ---------------------------------------------------------------------------------- | :-------------: | :----------: |
+| Lines, areas, columns, scatters                                                    |       ✅        |      ✅      |
+| History, statistics, `group_by`, `transform`, `data_generator`                     |       ✅        |      ✅      |
+| Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax                   |       ✅        |      ✅      |
+| Lines that change color at thresholds                                              |  experimental   |      ✅      |
+| Min–max **bands** from statistics                                                  |       ❌        |      ✅      |
+| **Box plots** of each day: quartiles, median and extremes                          |       ❌        |      ✅      |
+| **Gauges** with gradient arcs and **activity rings**                               |   radial bars   |      ✅      |
+| **Donut**, pie and **rose** charts with the total in the middle                    |       ✅        |      ✅      |
+| **Hour-by-day heatmaps** and **calendars**                                         |       ❌        |      ✅      |
+| **State timelines** (who was home, lights, HVAC modes)                             |       ❌        |      ✅      |
+| **Sankey** energy flows and **radar** charts                                       |       ❌        |      ✅      |
+| **Correlations**: one sensor against another, with a trend line                    |       ❌        |      ✅      |
+| **Histograms** and **time in range** (CO₂ good, fair, poor)                        |       ❌        |      ✅      |
+| **Wind roses**                                                                     |       ❌        |      ✅      |
+| **Treemaps** and **sunbursts**: house → floor → room                               |       ❌        |      ✅      |
+| Hourly **prices and forecasts** from attributes (Nord Pool, Solcast)               | data_generator  |      ✅      |
+| **Shaded periods** from another entity (heating, cheap hours) and reference lines  |  static lines   |      ✅      |
+| **Compare** with yesterday or last week in one line, the change in the tooltip     | a second series |      ✅      |
+| **Moving averages**, **trend lines** and **percentiles** over any series           |       ❌        |      ✅      |
+| A pulse on the latest value, glow, gradients                                       |       ❌        |      ✅      |
+| One axis per unit without configuration                                            |       ❌        |      ✅      |
+| Stacks with their **total** in the tooltip, or as **shares of 100%**               |     partly      |      ✅      |
+| Pinch and Ctrl+scroll zoom, slider, save as image                                  |      brush      |      ✅      |
+| The chart's **data as a table**, and as **CSV** to download                        | CSV, in a menu  |      ✅      |
+| A **cursor and zoom shared** by the cards of a group                               |       ❌        |      ✅      |
+| Follows the **Energy dashboard's date picker**                                     |       ❌        |      ✅      |
+| **Tap, hold and double tap** actions, on values and on the chart                   |       ❌        |      ✅      |
+| Follows the Home Assistant theme, light and dark, live                             |     partly      |      ✅      |
+| Keeps still when the system asks for **reduced motion**                            |       ❌        |      ✅      |
+| Numbers, dates and the time zone as set in your profile; texts in **38 languages** |     partly      |      ✅      |
+| A **visual editor** for nearly every option, in sections                           |       ❌        |      ✅      |
+| Canvas or SVG rendering                                                            |       SVG       |     both     |
 
 ## Gallery
 
@@ -862,11 +862,17 @@ series, with ISO 8601 times in UTC and plain numbers, ready for a
 spreadsheet. Shaded periods and the values drawn on top, such as moving
 averages, are left out.
 
-**Which languages?** The card's own texts and the visual editor are in
-English, Polish, German, Spanish, French, Italian and Dutch, as set in your
-profile; other languages get English. Names, states, numbers and dates come
-from Home Assistant, in every language it has. A new language is one file:
-see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
+**Which languages?** The card's own texts and the visual editor follow your
+profile in 38 languages, those of every country in Europe that Home Assistant
+can be set to: Albanian, Armenian, Bosnian, Bulgarian, Catalan, Croatian,
+Czech, Danish, Dutch, English, Estonian, Finnish, French, Georgian, German,
+Greek, Hungarian, Icelandic, Irish, Italian, Latvian, Lithuanian,
+Luxembourgish, Macedonian, Norwegian (Bokmål and Nynorsk), Polish, Portuguese,
+Romanian, Russian, Serbian (Cyrillic and Latin), Slovak, Slovenian, Spanish,
+Swedish, Turkish and Ukrainian. Swiss German gets German, Brazilian
+Portuguese gets Portuguese, and other languages get English. Names, states,
+numbers and dates come from Home Assistant, in every language it has. A new
+language is one file: see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 **Can I use any ECharts feature?** Through `echarts_options` and a series'
 `echarts`, yes. If you find yourself writing the same options often, open

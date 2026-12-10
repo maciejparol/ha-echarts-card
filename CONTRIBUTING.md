@@ -73,8 +73,10 @@ gzipped budget in `build.mjs`.
 ## Translations
 
 The card's own texts are in `src/locales/`, a file per language, and the rest
-comes from Home Assistant. To add a language, copy `en.ts` to its code, such
-as `pt.ts`, translate the texts and add it to `TEXTS` in `src/localize.ts`.
+comes from Home Assistant. To add a language, copy `en.ts` to the code Home
+Assistant gives it, such as `cy.ts`, translate the texts and add it to `TEXTS`
+in `src/localize.ts`. A script or a variant has a file of its own, such as
+`sr-Latn.ts`, and wins over its language.
 Leave the YAML in the examples as it is: `24h`, `-1d` and `|+5|` are what the
 user types. TypeScript reports a missing text, and the tests a blank one or
 a changed example. Fixes to a translation are welcome from anyone who speaks
