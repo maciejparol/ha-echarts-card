@@ -112,6 +112,7 @@ export const fr: Record<Key, string> = {
   "editor.collection_key": "Clé du sélecteur de dates",
   "editor.advanced": "Avancé",
   "editor.renderer": "Moteur de rendu",
+  "editor.stack_type": "Type d'empilement",
   "editor.hours_12": "Format 12 heures",
   "editor.bin_size": "Largeur des barres de l'histogramme",
   "editor.all_series_config": "Options pour toutes les séries",

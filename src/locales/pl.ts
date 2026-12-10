@@ -111,6 +111,7 @@ export const pl: Record<Key, string> = {
   "editor.collection_key": "Klucz kalendarza",
   "editor.advanced": "Zaawansowane",
   "editor.renderer": "Renderowanie",
+  "editor.stack_type": "Rodzaj stosu",
   "editor.hours_12": "Zegar 12-godzinny",
   "editor.bin_size": "Szerokość słupka histogramu",
   "editor.all_series_config": "Opcje dla każdej serii",

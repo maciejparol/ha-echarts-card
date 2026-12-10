@@ -111,6 +111,7 @@ export const it: Record<Key, string> = {
   "editor.collection_key": "Chiave del selettore di date",
   "editor.advanced": "Avanzate",
   "editor.renderer": "Motore di rendering",
+  "editor.stack_type": "Tipo di impilamento",
   "editor.hours_12": "Formato 12 ore",
   "editor.bin_size": "Larghezza delle barre dell'istogramma",
   "editor.all_series_config": "Opzioni per tutte le serie",

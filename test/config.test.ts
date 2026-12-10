@@ -102,6 +102,13 @@ describe("normalizeConfig", () => {
     expect(config({ show: { stack_total: false } }).show.stackTotal).toBe(false);
   });
 
+  it("stacks shares when told to, as apexcharts' 100% does", () => {
+    expect(config().stackType).toBe("normal");
+    expect(config({ stack_type: "percent" }).stackType).toBe("percent");
+    expect(config({ stack_type: "100%" }).stackType).toBe("percent");
+    expect(() => config({ stack_type: "stacked" })).toThrow(/stack_type/);
+  });
+
   it("reads group_by, offsets and statistics", () => {
     const [series] = config({
       series: [

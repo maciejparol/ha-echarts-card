@@ -65,7 +65,11 @@ interface AxisPlan {
   named: boolean;
 }
 
-export const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
+export const planAxes = (
+  context: BuildContext,
+  shown: Series[],
+  percent: ReadonlySet<number> = new Set(),
+): AxisPlan => {
   const { config, theme, fmt } = context;
   const axisOf = new Map<number, number>();
   const defs: YAxisConfig[] = config.yaxis.map((axis) => ({ ...axis }));
@@ -102,9 +106,9 @@ export const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
     const offset = (opposite ? right : left) * AXIS_GAP;
     if (opposite) right += 1;
     else left += 1;
-    const columns = shown.some(
-      (series) => axisOf.get(series.index) === index && series.type === "column",
-    );
+    const on = shown.filter((series) => axisOf.get(series.index) === index);
+    const columns = on.some((series) => series.type === "column");
+    const shares = on.length > 0 && on.every((series) => percent.has(series.index));
     return {
       type: axis.log ? "log" : "value",
       position: opposite ? "right" : "left",
@@ -117,14 +121,17 @@ export const planAxes = (context: BuildContext, shown: Series[]): AxisPlan => {
         fontSize: 11,
         align: opposite ? "right" : "left",
       },
-      scale: !columns,
-      min: axisBound(axis.min, "min"),
-      max: axisBound(axis.max, "max"),
+      scale: !columns && !shares,
+      min: axisBound(axis.min, "min") ?? (shares ? 0 : undefined),
+      max: axisBound(axis.max, "max") ?? (shares ? 100 : undefined),
       splitNumber: 4,
+      interval:
+        shares && axis.min === undefined && axis.max === undefined ? 25 : undefined,
       axisLabel: {
         color: theme.secondary,
         fontSize: 11,
-        formatter: (value: number) => fmt.compact(value, axis.decimals),
+        formatter: (value: number) =>
+          shares ? fmt.percent(value / 100) : fmt.compact(value, axis.decimals),
       },
       axisLine: { show: false },
       axisTick: { show: false },
@@ -421,12 +428,53 @@ const alignStacks = (
   return aligned;
 };
 
-export const buildTimeseries = (context: BuildContext): Json => {
+const shareStacks = (
+  stacks: ReadonlyMap<string, Series[]>,
+  pointsOf: (series: Series) => readonly Point[],
+): Map<number, Point[]> => {
+  const shares = new Map<number, Point[]>();
+  for (const members of stacks.values()) {
+    const length = Math.max(...members.map((series) => pointsOf(series).length));
+    const totals = Array.from({ length }, (_, position) =>
+      members.reduce(
+        (sum, series) => sum + Math.abs(pointsOf(series)[position]?.[1] ?? 0),
+        0,
+      ),
+    );
+    for (const series of members) {
+      shares.set(
+        series.index,
+        pointsOf(series).map(([at, value], position): Point => {
+          const total = totals[position] ?? 0;
+          return [at, value === null || total === 0 ? null : (value / total) * 100];
+        }),
+      );
+    }
+  }
+  return shares;
+};
+
+export const buildTimeseries = (source: BuildContext): Json => {
+  const shown = visible(source);
+  const stacks = stackGroups(shown, source.data);
+  const stacked = alignStacks(stacks, source.data);
+  const pointsOf = (series: Series) =>
+    stacked.get(series.index) ?? source.data[series.index]?.points ?? [];
+  const shares =
+    source.config.stackType === "percent"
+      ? shareStacks(stacks, pointsOf)
+      : new Map<number, Point[]>();
+  const context: BuildContext = shares.size
+    ? {
+        ...source,
+        units: source.units.map((unit, index) => (shares.has(index) ? "%" : unit)),
+        decimals: source.decimals.map((decimals, index) =>
+          shares.has(index) ? 0 : decimals,
+        ),
+      }
+    : source;
   const { config, data, colors, names, theme, fmt, t, span, now } = context;
-  const shown = visible(context);
-  const axes = planAxes(context, shown);
-  const stacks = stackGroups(shown, data);
-  const stacked = alignStacks(stacks, data);
+  const axes = planAxes(context, shown, new Set(shares.keys()));
   const glow = config.effects.glow;
   const gradient = config.effects.gradient;
 
@@ -441,10 +489,11 @@ export const buildTimeseries = (context: BuildContext): Json => {
     const index = series.index;
     const computed = data[index];
     if (!computed) continue;
-    const points = stacked.get(index) ?? computed.points;
+    const share = shares.get(index);
+    const points = share ?? stacked.get(index) ?? computed.points;
     const color = colors[index] ?? theme.primary;
     const yAxisIndex = axes.axisOf.get(index) ?? 0;
-    const thresholds = series.thresholds.length > 0;
+    const thresholds = series.thresholds.length > 0 && !share;
     const smooth = series.curve === "smooth" ? 0.35 : false;
     byId.set(series.id, series);
 
@@ -692,7 +741,15 @@ export const buildTimeseries = (context: BuildContext): Json => {
     }
     list.push(item);
     if (series.movingAverageMs !== undefined) averages.set(averageId(series), series);
-    list.push(...overlayItems(context, series, computed, color, yAxisIndex));
+    list.push(
+      ...overlayItems(
+        context,
+        series,
+        share ? { ...computed, points } : computed,
+        color,
+        yAxisIndex,
+      ),
+    );
     if (pulse) (series.stack === undefined ? pulses : list).push(pulse);
   }
 
@@ -730,23 +787,28 @@ export const buildTimeseries = (context: BuildContext): Json => {
   const toolboxRow = showLegend && config.show.toolbox ? TOOLBOX_ROW : 0;
   const slider = config.show.zoom === "slider";
 
+  const realOf = (series: Series, position: number | undefined): number | null =>
+    pointsOf(series)[position ?? -1]?.[1] ?? null;
+
   const stackTotals = (items: TooltipParam[]): string[] =>
     [...stacks].flatMap(([stack, members]) => {
       const [first, ...rest] = members;
       if (!first || rest.length === 0) return [];
-      const unit = context.units[first.index];
-      if (rest.some((series) => context.units[series.index] !== unit)) return [];
+      const unit = source.units[first.index];
+      if (rest.some((series) => source.units[series.index] !== unit)) return [];
       const values = items.flatMap((param) => {
         const series = param.seriesId ? byId.get(param.seriesId) : undefined;
         if (!series || !members.includes(series)) return [];
-        const value = valueOf(param.value);
+        const value = shares.has(series.index)
+          ? realOf(series, param.dataIndex)
+          : valueOf(param.value);
         return value === null ? [] : [value];
       });
       if (values.length === 0) return [];
       const label = stacks.size > 1 ? `${t("total")} · ${stack}` : t("total");
       const sum = values.reduce((all, value) => all + value, 0);
       return [
-        tooltipRow("transparent", label, formatSeriesValue(context, first.index, sum)),
+        tooltipRow("transparent", label, formatSeriesValue(source, first.index, sum)),
       ];
     });
 
@@ -845,6 +907,16 @@ export const buildTimeseries = (context: BuildContext): Json => {
         return rows;
       }
       const value = valueOf(param.value);
+      if (shares.has(index)) {
+        const real = realOf(series, param.dataIndex);
+        return [
+          tooltipRow(
+            color,
+            name,
+            `${value === null ? "—" : fmt.percent(value / 100)} · ${formatSeriesValue(source, index, real)}`,
+          ),
+        ];
+      }
       const dot = series.thresholds.length
         ? thresholdColor(context, series, value, color)
         : color;

@@ -8,6 +8,7 @@ import {
   FUNCS,
   SERIES_TYPES,
   SPAN_UNITS,
+  STACK_TYPES,
   STAT_PERIODS,
   STAT_TYPES,
   type CardConfig,
@@ -461,6 +462,10 @@ export const normalizeConfig = (input: unknown): Config => {
     updateIntervalMs,
     height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
+    stackType:
+      raw.stack_type === "100%"
+        ? "percent"
+        : (oneOf(STACK_TYPES, raw.stack_type, "stack_type") ?? "normal"),
     colors: raw.colors,
     series: [...series, ...areas],
     yaxis: raw.yaxis ?? [],

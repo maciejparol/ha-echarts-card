@@ -112,6 +112,7 @@ export const de: Record<Key, string> = {
   "editor.collection_key": "Schlüssel der Datumsauswahl",
   "editor.advanced": "Erweitert",
   "editor.renderer": "Renderer",
+  "editor.stack_type": "Stapelart",
   "editor.hours_12": "12-Stunden-Format",
   "editor.bin_size": "Balkenbreite im Histogramm",
   "editor.all_series_config": "Optionen für alle Reihen",

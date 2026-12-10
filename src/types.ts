@@ -60,6 +60,8 @@ export const ALIGNS = ["start", "middle", "end"] as const;
 export type Align = (typeof ALIGNS)[number];
 
 export const SPAN_UNITS = ["minute", "hour", "day", "week", "month", "year"] as const;
+export const STACK_TYPES = ["normal", "percent"] as const;
+export type StackType = (typeof STACK_TYPES)[number];
 export type SpanUnit = (typeof SPAN_UNITS)[number];
 
 type ExtendTo = "now" | "end" | false;
@@ -156,6 +158,7 @@ export interface CardConfig extends ActionsConfig {
   update_interval?: string;
   height?: number | string;
   renderer?: "canvas" | "svg";
+  stack_type?: StackType | "100%";
   colors?: string[];
   series?: SeriesConfig[];
   all_series_config?: Partial<SeriesConfig>;
@@ -273,6 +276,7 @@ export interface Config {
   updateIntervalMs: number;
   height: string;
   renderer: "canvas" | "svg";
+  stackType: StackType;
   colors?: string[];
   series: Series[];
   yaxis: YAxisConfig[];

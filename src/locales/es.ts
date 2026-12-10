@@ -111,6 +111,7 @@ export const es: Record<Key, string> = {
   "editor.collection_key": "Clave del selector de fechas",
   "editor.advanced": "Avanzado",
   "editor.renderer": "Renderizador",
+  "editor.stack_type": "Tipo de apilado",
   "editor.hours_12": "Reloj de 12 horas",
   "editor.bin_size": "Ancho de las barras del histograma",
   "editor.all_series_config": "Opciones para todas las series",

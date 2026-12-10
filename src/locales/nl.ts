@@ -111,6 +111,7 @@ export const nl: Record<Key, string> = {
   "editor.collection_key": "Sleutel van de datumkiezer",
   "editor.advanced": "Geavanceerd",
   "editor.renderer": "Renderer",
+  "editor.stack_type": "Stapeltype",
   "editor.hours_12": "12-uursklok",
   "editor.bin_size": "Breedte van de histogrambalken",
   "editor.all_series_config": "Opties voor alle reeksen",

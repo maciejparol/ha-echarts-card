@@ -109,6 +109,7 @@ export const en = {
   "editor.collection_key": "Date picker key",
   "editor.advanced": "Advanced",
   "editor.renderer": "Renderer",
+  "editor.stack_type": "Stacking",
   "editor.hours_12": "12-hour clock",
   "editor.bin_size": "Histogram bar width",
   "editor.all_series_config": "Options for every series",
