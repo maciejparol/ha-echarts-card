@@ -140,6 +140,28 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "shares",
+    title: "Shares of a whole",
+    description:
+      "Each day's average power split by what drew it, as shares of 100%; the tooltip shows each share with its power, and the day's total.",
+    config: {
+      title: "Where the power went",
+      graph_span: "14d",
+      span: { end: "day" },
+      stack_type: "percent",
+      all_series_config: {
+        type: "column",
+        stack: "power",
+        statistics: { type: "mean", period: "day" },
+      },
+      series: [
+        { entity: "sensor.heat_pump_power", name: "Heat pump", color: "#EF4444" },
+        { entity: "sensor.power", name: "Appliances", color: "#F59E0B" },
+        { entity: "sensor.house_power", name: "Rest of the house", color: "#3B82F6" },
+      ],
+    },
+  },
+  {
     id: "donut",
     title: "Donut",
     description: "Current power by room, with the total in the middle.",

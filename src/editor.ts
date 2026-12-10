@@ -1,5 +1,12 @@
 import type { Key, Localize } from "./localize";
-import { CHART_TYPES, CURVES, FUNCS, SERIES_TYPES, SPAN_UNITS } from "./types";
+import {
+  CHART_TYPES,
+  CURVES,
+  FUNCS,
+  SERIES_TYPES,
+  SPAN_UNITS,
+  STACK_TYPES,
+} from "./types";
 
 type Schema = Record<string, unknown>;
 
@@ -146,6 +153,7 @@ export const configForm = (t: Localize) => {
           { name: "now_marker", selector: toggle },
           { name: "toolbox", selector: toggle },
           { name: "grid_lines", selector: toggle },
+          { name: "stack_total", selector: toggle },
         ]),
       ],
       false,
@@ -253,6 +261,7 @@ export const configForm = (t: Localize) => {
       [
         grid([
           { name: "renderer", selector: select(["canvas", "svg"]) },
+          { name: "stack_type", selector: select(STACK_TYPES) },
           { name: "hours_12", selector: toggle },
           {
             name: "bin_size",

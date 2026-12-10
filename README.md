@@ -69,6 +69,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **Moving averages**, **trend lines** and **percentiles** over any series          |       ❌        |      ✅      |
 | A pulse on the latest value, glow, gradients                                      |       ❌        |      ✅      |
 | One axis per unit without configuration                                           |       ❌        |      ✅      |
+| Stacks with their **total** in the tooltip, or as **shares of 100%**              |     partly      |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
 | The chart's **data as a table**, and as **CSV** to download                       | CSV, in a menu  |      ✅      |
 | A **cursor and zoom shared** by the cards of a group                              |       ❌        |      ✅      |
@@ -378,6 +379,7 @@ theme variable such as `var(--red-color)`.
 | `series`                                         | **required**      | The [series](#series).                                                                                                             |
 | `all_series_config`                              |                   | Options applied to every series, unless the series sets its own.                                                                   |
 | `yaxis`                                          | one per unit      | The [y-axes](#y-axes).                                                                                                             |
+| `stack_type`                                     | `normal`          | `percent` (or apexcharts' `100%`): each stack as shares of its whole, on an axis from 0 to 100%.                                   |
 | `mark_areas`                                     |                   | Periods to shade in, from another entity. See [marks](#marked-periods-and-reference-lines).                                        |
 | `mark_lines`                                     |                   | Horizontal lines at a value or at an entity's state. See [marks](#marked-periods-and-reference-lines).                             |
 | `header.show`                                    | auto              | Shown when there is a title or states to show.                                                                                     |
@@ -390,6 +392,7 @@ theme variable such as `var(--red-color)`.
 | `show.now_marker`                                | auto              | A line at the current time; shown when the window reaches into the future.                                                         |
 | `show.toolbox`                                   | `false`           | Buttons to zoom, reset, save the chart as an image, show its data as a table and download it as CSV.                               |
 | `show.grid_lines`                                | `true`            |                                                                                                                                    |
+| `show.stack_total`                               | `true`            | A **Total** row for each stack in the tooltip.                                                                                     |
 | `effects.glow`                                   | `true`            | A soft glow under lines and rings.                                                                                                 |
 | `effects.gradient`                               | `true`            | Gradient fills; flat colors otherwise.                                                                                             |
 | `effects.pulse`                                  | `true`            | A pulse at the latest value of lines; a still dot with reduced motion.                                                             |
@@ -414,7 +417,7 @@ theme variable such as `var(--red-color)`.
 | `color`                                          | palette           | Any CSS color, `var(--…)`, or a Home Assistant color name such as `red` or `primary`, as the color picker gives.                                                                           |
 | `opacity`                                        |                   | Of areas, columns and bands.                                                                                                                                                               |
 | `stroke_width`                                   | `2`               |                                                                                                                                                                                            |
-| `stack`                                          |                   | Series with the same `stack` are stacked.                                                                                                                                                  |
+| `stack`                                          |                   | Series with the same `stack` are stacked, each point on the time it belongs to; see `stack_type`.                                                                                          |
 | `unit`                                           | the entity's      |                                                                                                                                                                                            |
 | `yaxis_id`                                       |                   | The `id` of the y-axis to use.                                                                                                                                                             |
 | `offset`                                         |                   | Shift this series in time, e.g. `-1d` to compare with yesterday.                                                                                                                           |
@@ -631,6 +634,30 @@ series:
     statistics: { type: change, period: day }
     show: { datalabels: true }
 ```
+
+### Where the energy went, day by day
+
+```yaml
+type: custom:echarts-card
+graph_span: 30d
+span: { end: day }
+stack_type: percent
+all_series_config:
+  type: column
+  stack: energy
+  statistics: { type: change, period: day }
+series:
+  - entity: sensor.washer_energy
+    name: Washer
+  - entity: sensor.dryer_energy
+    name: Dryer
+  - entity: sensor.server_rack_energy
+    name: Server rack
+```
+
+Each day's column fills to 100%. The tooltip shows each share with its
+energy, and the day's total underneath. Leave `stack_type` out to stack the
+energy itself.
 
 ### A month of temperature, minimum to maximum
 

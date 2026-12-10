@@ -49,6 +49,8 @@ więc przesiadka zajmuje kilka minut.
 - **Treemap** i **sunburst**: dom → piętro → pokój, z resztą jako „Pozostałe”.
 - Pulsujący ostatni punkt, poświata, gradienty, płynne animacje.
 - Osobna oś dla każdej jednostki, bez konfiguracji.
+- **Stosy** z sumą w dymku, także jako udziały w 100% (`stack_type: percent`):
+  ile prądu poszło na pralkę, a ile na szafę rack, dzień po dniu.
 - Zoom szczypaniem i Ctrl + kółkiem, suwak, zapis do obrazka, **tabela
   danych** i **pobieranie CSV** (`show.toolbox: true`).
 - **Wspólny kursor i zoom** kart z tym samym `group`: najedź na jeden
