@@ -295,25 +295,23 @@ const PERIODS: Record<string, number> = {
   month: 30 * DAY,
 };
 
-const history = (message: Record<string, unknown>) => {
-  const [id = ""] = message.entity_ids as string[];
+const historyOf = (id: string, message: Record<string, unknown>) => {
   const start = Date.parse(message.start_time as string);
   const end = Math.min(Date.parse(message.end_time as string), Date.now());
-  if (TEXTUAL[id]) return { [id]: runs(id, start, end) };
+  if (TEXTUAL[id]) return runs(id, start, end);
   const numeric = NUMERIC[id];
-  if (!numeric) return {};
+  if (!numeric) return undefined;
   const step = end - start > 3 * DAY ? 30 * MINUTE : 5 * MINUTE;
   const states = [];
   for (let at = Math.ceil(start / step) * step; at <= end; at += step) {
     states.push({ s: numeric.value(at).toFixed(2), lu: at / 1000 });
   }
-  return { [id]: states };
+  return states;
 };
 
-const statistics = (message: Record<string, unknown>) => {
-  const [id = ""] = message.statistic_ids as string[];
+const statisticsOf = (id: string, message: Record<string, unknown>) => {
   const numeric = NUMERIC[id];
-  if (!numeric?.stateClass) return {};
+  if (!numeric?.stateClass) return undefined;
   const period = PERIODS[message.period as string] ?? HOUR;
   const start = Date.parse(message.start_time as string);
   const end = Math.min(Date.parse(message.end_time as string), Date.now());
@@ -333,8 +331,20 @@ const statistics = (message: Record<string, unknown>) => {
       state: numeric.value(at + period),
     });
   }
-  return { [id]: rows };
+  return rows;
 };
+
+const each = (
+  ids: unknown,
+  message: Record<string, unknown>,
+  answer: (id: string, message: Record<string, unknown>) => unknown,
+) =>
+  Object.fromEntries(
+    (ids as string[]).flatMap((id) => {
+      const found = answer(id, message);
+      return found === undefined ? [] : [[id, found]];
+    }),
+  );
 
 const entity = (id: string, at: number): HassEntity => {
   const numeric = NUMERIC[id];
@@ -385,9 +395,9 @@ export const mockHass = (
   callWS: (message) => {
     const answer =
       message.type === "history/history_during_period"
-        ? history(message)
+        ? each(message.entity_ids, message, historyOf)
         : message.type === "recorder/statistics_during_period"
-          ? statistics(message)
+          ? each(message.statistic_ids, message, statisticsOf)
           : {};
     return new Promise((resolve) =>
       setTimeout(

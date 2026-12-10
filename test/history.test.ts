@@ -136,3 +136,90 @@ describe("statisticPoints", () => {
     expect(statisticPoints(rows, "mean", "end")[0]).toEqual([2000, 5]);
   });
 });
+
+describe("asking together", () => {
+  it("asks once for the histories wanted at the same moment", async () => {
+    const callWS = vi.fn(() =>
+      Promise.resolve({
+        "sensor.a": [{ s: "1", lu: 1 }],
+        "sensor.b": [{ s: "2", lu: 2 }],
+      }),
+    );
+    const hass = fakeHass([], callWS);
+    const [a, b] = await Promise.all([
+      fetchHistory(hass, "sensor.a", 0, 1000, false),
+      fetchHistory(hass, "sensor.b", 0, 1000, false),
+    ]);
+    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(callWS).toHaveBeenCalledWith(
+      expect.objectContaining({ entity_ids: ["sensor.a", "sensor.b"] }),
+    );
+    expect(a).toEqual([{ t: 1000, s: "1" }]);
+    expect(b).toEqual([{ t: 2000, s: "2" }]);
+  });
+
+  it("asks apart for another window, for attributes, and later", async () => {
+    const callWS = vi.fn(() => Promise.resolve({}));
+    const hass = fakeHass([], callWS);
+    await Promise.all([
+      fetchHistory(hass, "sensor.a", 0, 1000, false),
+      fetchHistory(hass, "sensor.b", 0, 2000, false),
+      fetchHistory(hass, "sensor.c", 0, 1000, true),
+      fetchHistory(hass, "sensor.d", 0, 1000, false, false),
+    ]);
+    await fetchHistory(hass, "sensor.e", 0, 1000, false);
+    expect(callWS).toHaveBeenCalledTimes(5);
+  });
+
+  it("asks once for the statistics of a window, with every type wanted", async () => {
+    const rows = {
+      "sensor.a": [{ start: 0, end: 1000, min: 1, max: 3, mean: 2 }],
+      "sensor.b": [{ start: 0, end: 1000, change: 5 }],
+    };
+    const callWS = vi.fn(() => Promise.resolve(rows));
+    const hass = fakeHass([], callWS);
+    const [band, mean, change] = await Promise.all([
+      fetchStatistics(hass, "sensor.a", 0, 1000, "day", ["min", "max"]),
+      fetchStatistics(hass, "sensor.a", 0, 1000, "day", ["mean"]),
+      fetchStatistics(hass, "sensor.b", 0, 1000, "day", ["change"]),
+    ]);
+    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(callWS).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statistic_ids: ["sensor.a", "sensor.b"],
+        types: ["min", "max", "mean", "change"],
+      }),
+    );
+    expect(band).toBe(rows["sensor.a"]);
+    expect(mean).toBe(rows["sensor.a"]);
+    expect(change).toBe(rows["sensor.b"]);
+  });
+
+  it("keeps a failure to the series that caused it", async () => {
+    const callWS = vi.fn((message: Record<string, unknown>) =>
+      (message.entity_ids as string[]).includes("sensor.Wrong")
+        ? Promise.reject(new Error("Invalid entity_ids"))
+        : Promise.resolve({ "sensor.a": [{ s: "1", lu: 1 }] }),
+    );
+    const hass = fakeHass([], callWS);
+    const [good, bad] = await Promise.allSettled([
+      fetchHistory(hass, "sensor.a", 0, 1000, false),
+      fetchHistory(hass, "sensor.Wrong", 0, 1000, false),
+    ]);
+    expect(good).toEqual({ status: "fulfilled", value: [{ t: 1000, s: "1" }] });
+    expect(bad).toMatchObject({
+      status: "rejected",
+      reason: new Error("Invalid entity_ids"),
+    });
+    expect(callWS).toHaveBeenCalledTimes(3);
+  });
+
+  it("fails every series asked when nothing can be asked", async () => {
+    const hass = fakeHass([], () => Promise.reject(new Error("Offline")));
+    const results = await Promise.allSettled([
+      fetchHistory(hass, "sensor.a", 0, 1000, false),
+      fetchHistory(hass, "sensor.b", 0, 1000, false),
+    ]);
+    expect(results.map((result) => result.status)).toEqual(["rejected", "rejected"]);
+  });
+});
