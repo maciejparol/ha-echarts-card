@@ -145,7 +145,7 @@ rosną na żywo, a okno przesuwa się z zegarem.
 | `histogram`            | Jak często występowała każda wartość    | Historię; `bin_size` to szerokość słupka                                                |
 | `time_in_range`        | Czas między progami                     | Historię; pasek dzielony przez `color_threshold` (z `name`)                             |
 | `wind_rose`            | Skąd i jak mocno wiało                  | Historię; pierwsza seria to kierunek, druga prędkość                                    |
-| `treemap`, `sunburst`  | Części części całości                   | Jedną wartość; `source` to grupa, np. `[Dom, Parter]`                                   |
+| `treemap`, `sunburst`  | Części części całości                   | Jedną wartość; `source` to grupa albo ścieżka grup, np. `[Piętro, Łazienka]`            |
 
 „Jedna wartość” to bieżący stan albo `aggregate` z okna, np. `max` lub
 `delta`.

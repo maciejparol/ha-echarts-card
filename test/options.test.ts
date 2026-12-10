@@ -947,6 +947,47 @@ describe("hierarchies", () => {
     ]);
   });
 
+  it("keeps apart groups of the same name in different places", () => {
+    const tree = hierarchy(
+      buildContext(
+        {
+          chart_type: "sunburst",
+          series: [
+            { entity: "sensor.a", name: "Lamp", source: ["Ground floor", "Bathroom"] },
+            { entity: "sensor.b", name: "Lamp", source: ["First floor", "Bathroom"] },
+            { entity: "sensor.c", name: "Fan", source: ["First floor", "Bathroom"] },
+          ],
+        },
+        [computed([[NOW, 10]]), computed([[NOW, 20]]), computed([[NOW, 5]])],
+      ),
+    );
+    const shape = (node: {
+      name: string;
+      value: number;
+      children: unknown[];
+    }): unknown =>
+      node.children.length
+        ? [node.name, node.value, node.children.map((child) => shape(child as never))]
+        : [node.name, node.value];
+    expect(tree.map(shape)).toEqual([
+      ["Ground floor", 10, [["Bathroom", 10, [["Lamp", 10]]]]],
+      [
+        "First floor",
+        25,
+        [
+          [
+            "Bathroom",
+            25,
+            [
+              ["Lamp", 20],
+              ["Fan", 5],
+            ],
+          ],
+        ],
+      ],
+    ]);
+  });
+
   it("breaks cycles of sources", () => {
     const tree = hierarchy(
       buildContext(

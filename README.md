@@ -333,8 +333,10 @@ series:
 
 `source` names the group a series belongs to: a series' name, or a group of
 its own, such as a floor without a meter. A list names the groups from the
-top down. When a series measures more than the series inside it, the rest
-is shown as **Other**. The sunburst shows the total in the middle.
+top down. The same name can stand in two places, such as a bathroom on each
+floor: `source: [First floor, Bathroom]` says which one. When a series
+measures more than the series inside it, the rest is shown as **Other**.
+The sunburst shows the total in the middle.
 
 ### Wind rose
 

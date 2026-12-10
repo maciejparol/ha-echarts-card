@@ -32,32 +32,78 @@ interface Draft {
 const total = (draft: Draft): number =>
   draft.value ?? draft.children.reduce((sum, child) => sum + total(child), 0);
 
+const SEPARATOR = "\u0000";
+
+const keysOf = (paths: readonly string[][]): string[][] => {
+  let ambiguous = new Set<string>();
+  const keyed = (path: readonly string[]) => {
+    const keys: string[] = [];
+    path.forEach((name, position) => {
+      const parent = keys[position - 1];
+      if (parent === undefined) keys.push(name);
+      else if (path[position - 1] === name) keys.push(parent);
+      else keys.push(ambiguous.has(name) ? `${parent}${SEPARATOR}${name}` : name);
+    });
+    return keys;
+  };
+  for (;;) {
+    const parentsOf = new Map<string, Set<string>>();
+    for (const path of paths) {
+      const keys = keyed(path);
+      path.forEach((name, position) => {
+        const parent = keys[position - 1];
+        if (parent === undefined || path[position - 1] === name) return;
+        const known = parentsOf.get(name) ?? new Set<string>();
+        known.add(parent);
+        parentsOf.set(name, known);
+      });
+    }
+    const next = new Set(
+      [...parentsOf].filter(([, parents]) => parents.size > 1).map(([name]) => name),
+    );
+    if (next.size === ambiguous.size) return paths.map(keyed);
+    ambiguous = next;
+  }
+};
+
 export const hierarchy = (context: BuildContext): TreeNode[] => {
   const { names, colors, theme, t } = context;
   const shown = visible(context);
   const drafts = new Map<string, Draft>();
   const parents = new Map<string, string>();
-  const draftOf = (name: string): Draft => {
-    let draft = drafts.get(name);
+  const draftOf = (key: string): Draft => {
+    let draft = drafts.get(key);
     if (!draft) {
-      draft = { name, own: false, children: [] };
-      drafts.set(name, draft);
+      draft = {
+        name: key.slice(key.lastIndexOf(SEPARATOR) + 1),
+        own: false,
+        children: [],
+      };
+      drafts.set(key, draft);
     }
     return draft;
   };
-  for (const series of shown) {
-    const draft = draftOf(names[series.index] ?? series.entity);
+  const paths = keysOf(
+    shown.map((series) => [
+      ...[...series.ancestors, series.source ?? ""].filter(Boolean),
+      names[series.index] ?? series.entity,
+    ]),
+  );
+  shown.forEach((series, position) => {
+    const path = paths[position] ?? [];
+    const draft = draftOf(path.at(-1) ?? series.entity);
     const value = context.data[series.index]?.value ?? null;
     if (value !== null) draft.value = (draft.value ?? 0) + Math.max(value, 0);
     draft.entity ??= series.entity;
     draft.color ??= colors[series.index];
     draft.own ||= series.color !== undefined;
-    const path = [...series.ancestors, series.source ?? "", draft.name];
-    path.forEach((name, position) => {
-      const parent = path[position - 1];
-      if (parent && parent !== name && !parents.has(name)) parents.set(name, parent);
+    path.forEach((key, step) => {
+      const parent = path[step - 1];
+      if (parent !== undefined && parent !== key && !parents.has(key)) {
+        parents.set(key, parent);
+      }
     });
-  }
+  });
   for (const [child, parent] of parents) {
     let ancestor: string | undefined = parent;
     const seen = new Set([child]);
@@ -68,7 +114,9 @@ export const hierarchy = (context: BuildContext): TreeNode[] => {
     if (ancestor === undefined) draftOf(parent).children.push(draftOf(child));
     else parents.delete(child);
   }
-  const roots = [...drafts.values()].filter((draft) => !parents.has(draft.name));
+  const roots = [...drafts]
+    .filter(([key]) => !parents.has(key))
+    .map(([, draft]) => draft);
 
   let extra = shown.length;
   const finish = (
