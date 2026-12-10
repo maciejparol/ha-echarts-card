@@ -3,6 +3,8 @@ import type { Fill, Func, Point } from "../types";
 import { extent } from "./stats";
 
 const MAX_BUCKETS = 50_000;
+const DAY = 86_400_000;
+const WEEK = 7 * DAY;
 const ADDITIVE: ReadonlySet<Func> = new Set(["sum", "count", "delta", "diff"]);
 
 export const reduce = (
@@ -49,6 +51,30 @@ interface GroupOptions {
   end: number;
 }
 
+const edgesOf = (start: number, end: number, durationMs: number): number[] => {
+  const days = durationMs % DAY === 0 ? durationMs / DAY : 0;
+  const edges = [start];
+  for (let index = 1, at = start; at < end; index++) {
+    at = days ? addUnits(start, "day", index * days) : start + index * durationMs;
+    edges.push(at);
+  }
+  return edges;
+};
+
+const bucketOf = (edges: readonly number[], time: number, hint: number): number => {
+  if ((edges[hint] ?? Infinity) <= time && time < (edges[hint + 1] ?? -Infinity)) {
+    return hint;
+  }
+  let low = 0;
+  let high = edges.length - 2;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if ((edges[middle] ?? Infinity) <= time) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+};
+
 export const groupBy = (points: readonly Point[], options: GroupOptions): Point[] => {
   const { func, durationMs, fill, start, end } = options;
   const count = Math.ceil((end - start) / durationMs);
@@ -57,19 +83,23 @@ export const groupBy = (points: readonly Point[], options: GroupOptions): Point[
       `group_by would make ${count} buckets; use a longer duration or a shorter graph_span`,
     );
   }
-  const buckets: number[][] = Array.from({ length: Math.max(count, 0) }, () => []);
+  const edges = edgesOf(start, end, durationMs);
+  const stop = edges[edges.length - 1] ?? start;
+  const buckets = edges.slice(0, -1).map((time) => ({ time, values: [] as number[] }));
   let before: number | null = null;
+  let bucket = 0;
   for (const [time, value] of points) {
     if (value === null) continue;
     if (time < start) {
       before = value;
       continue;
     }
-    buckets[Math.floor((time - start) / durationMs)]?.push(value);
+    if (time >= stop) continue;
+    bucket = bucketOf(edges, time, bucket);
+    buckets[bucket]?.values.push(value);
   }
   let last = before;
-  return buckets.map((values, index): Point => {
-    const time = start + index * durationMs;
+  return buckets.map(({ time, values }): Point => {
     if (values.length === 0) {
       if (fill === "zero") return [time, 0];
       if (fill === "null") return [time, null];
@@ -86,9 +116,6 @@ export const valuesOf = (points: readonly Point[]): number[] => {
   for (const point of points) if (point[1] !== null) values.push(point[1]);
   return values;
 };
-
-const DAY = 86_400_000;
-const WEEK = 7 * DAY;
 
 export interface Box {
   start: number;

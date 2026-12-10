@@ -100,6 +100,11 @@ describe("groupBy", () => {
     ).toEqual([[0, 2]]);
   });
 
+  it("puts points out of order into their own buckets", () => {
+    const sums = { ...options, func: "sum" } as const;
+    expect(groupBy([...points].reverse(), sums)).toEqual(groupBy(points, sums));
+  });
+
   it("refuses too many buckets", () => {
     expect(() => groupBy(points, { ...options, durationMs: 1, end: 100_000 })).toThrow(
       /buckets/,
