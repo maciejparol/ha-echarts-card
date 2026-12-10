@@ -250,7 +250,8 @@ export const buildCalendar = (context: BuildContext): Json => {
       ...tooltipStyle(theme),
       trigger: "item",
       formatter: (params: { value?: [string, number] }) => {
-        const [day = "", value = null] = params.value ?? [];
+        const [day, value = null] = params.value ?? [];
+        if (!day) return "";
         const at = new Date(`${day}T12:00:00`).getTime();
         return (
           tooltipTitle(`${fmt.weekday(at)} ${fmt.date(at)}`) +
