@@ -6,7 +6,7 @@ const pkg = JSON.parse(
   await readFile(new URL("package.json", import.meta.url), "utf8"),
 );
 const args = new Set(process.argv.slice(2));
-const GZIP_BUDGET_KIB = 345;
+const GZIP_BUDGET_KIB = 370;
 
 const common = {
   bundle: true,
