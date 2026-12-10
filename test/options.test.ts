@@ -132,6 +132,29 @@ describe("time series", () => {
     });
   });
 
+  it("puts the toolbox on a row of its own under a legend", () => {
+    const optionOf = (show: Record<string, unknown>, count: number) =>
+      buildOption(
+        buildContext(
+          {
+            show,
+            series: ["sensor.a", "sensor.b"]
+              .slice(0, count)
+              .map((entity) => ({ entity })),
+          },
+          [line, line].slice(0, count),
+        ),
+      );
+    const top = (option: Json, key: string) => (option[key] as { top: number }).top;
+    const plain = optionOf({}, 2);
+    const both = optionOf({ toolbox: true }, 2);
+    const alone = optionOf({ toolbox: true }, 1);
+    expect(top(both, "toolbox")).toBeGreaterThan(0);
+    expect(top(both, "grid") - top(plain, "grid")).toBe(top(both, "toolbox"));
+    expect(both.legend).toMatchObject({ left: "center", top: 0 });
+    expect(top(alone, "toolbox")).toBe(0);
+  });
+
   it("fills areas and draws columns", () => {
     const option = buildOption(
       buildContext(
@@ -602,6 +625,37 @@ describe("grids", () => {
     );
   });
 
+  it("draws one series in a heatmap or a calendar, and says so of more", () => {
+    for (const chart_type of ["heatmap", "calendar"]) {
+      const two = [computed([[NOW - HOUR, 2]]), computed([[NOW - HOUR, 3]])];
+      expect(() =>
+        buildOption(
+          buildContext(
+            {
+              chart_type,
+              series: [{ entity: "sensor.a" }, { entity: "sensor.b" }],
+            },
+            two,
+          ),
+        ),
+      ).toThrow(`${chart_type} draws one series; give sensor.b a card of its own`);
+      expect(() =>
+        buildOption(
+          buildContext(
+            {
+              chart_type,
+              series: [
+                { entity: "sensor.a" },
+                { entity: "sensor.b", show: { in_chart: false } },
+              ],
+            },
+            two,
+          ),
+        ),
+      ).not.toThrow();
+    }
+  });
+
   it("puts days into a calendar", () => {
     const at = new Date(2026, 11, 4, 9).getTime();
     const option = buildOption(
@@ -890,6 +944,47 @@ describe("hierarchies", () => {
     ]);
     expect(tree[0]?.children[0]?.children.map((node) => node.name)).toEqual([
       "Kitchen",
+    ]);
+  });
+
+  it("keeps apart groups of the same name in different places", () => {
+    const tree = hierarchy(
+      buildContext(
+        {
+          chart_type: "sunburst",
+          series: [
+            { entity: "sensor.a", name: "Lamp", source: ["Ground floor", "Bathroom"] },
+            { entity: "sensor.b", name: "Lamp", source: ["First floor", "Bathroom"] },
+            { entity: "sensor.c", name: "Fan", source: ["First floor", "Bathroom"] },
+          ],
+        },
+        [computed([[NOW, 10]]), computed([[NOW, 20]]), computed([[NOW, 5]])],
+      ),
+    );
+    const shape = (node: {
+      name: string;
+      value: number;
+      children: unknown[];
+    }): unknown =>
+      node.children.length
+        ? [node.name, node.value, node.children.map((child) => shape(child as never))]
+        : [node.name, node.value];
+    expect(tree.map(shape)).toEqual([
+      ["Ground floor", 10, [["Bathroom", 10, [["Lamp", 10]]]]],
+      [
+        "First floor",
+        25,
+        [
+          [
+            "Bathroom",
+            25,
+            [
+              ["Lamp", 20],
+              ["Fan", 5],
+            ],
+          ],
+        ],
+      ],
     ]);
   });
 

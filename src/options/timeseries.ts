@@ -24,6 +24,7 @@ import {
 const DAY = 86_400_000;
 const PULSE_RECENT = 10 * 60_000;
 const AXIS_GAP = 52;
+const TOOLBOX_ROW = 10;
 
 interface Extent {
   min: number;
@@ -718,6 +719,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
       : { name, itemStyle: { opacity: 0.45 } },
   );
   const showLegend = config.show.legend ?? legendNames.length > 1;
+  const toolboxRow = showLegend && config.show.toolbox ? TOOLBOX_ROW : 0;
   const slider = config.show.zoom === "slider";
 
   const tooltip = (params: TooltipParam | TooltipParam[]): string => {
@@ -836,7 +838,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     grid: {
       left: 6,
       right: 6,
-      top: (showLegend ? 32 : 12) + (axes.named ? 16 : 0),
+      top: (showLegend ? 32 : 12) + (axes.named ? 16 : 0) + toolboxRow,
       bottom: slider ? 46 : 4,
     },
     xAxis: timeAxis(context),
@@ -904,7 +906,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
     toolbox: {
       show: config.show.toolbox,
       right: 0,
-      top: 0,
+      top: toolboxRow,
       itemSize: 14,
       iconStyle: { borderColor: theme.secondary },
       emphasis: { iconStyle: { borderColor: theme.primary } },

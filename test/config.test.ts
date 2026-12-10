@@ -85,6 +85,18 @@ describe("normalizeConfig", () => {
     });
   });
 
+  it("leaves a gap for an empty group when fill is null, quoted or not", () => {
+    const fills = [null, "null", "zero", undefined].map(
+      (fill) =>
+        config({
+          series: [
+            { entity: "sensor.a", group_by: { func: "avg", duration: "1h", fill } },
+          ],
+        }).series[0]?.groupBy?.fill,
+    );
+    expect(fills).toEqual(["null", "null", "zero", "last"]);
+  });
+
   it("reads group_by, offsets and statistics", () => {
     const [series] = config({
       series: [

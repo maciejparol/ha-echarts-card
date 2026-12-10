@@ -84,9 +84,19 @@ const visualMap = (
 
 const empty = (context: BuildContext): Json => ({ ...baseOption(context), series: [] });
 
+const onlySeries = (context: BuildContext): Series | undefined => {
+  const [series, ...rest] = visible(context);
+  if (rest.length) {
+    throw new Error(
+      `${context.config.chartType} draws one series; give ${rest.map((other) => other.entity).join(", ")} a card of its own, or leave it out of the chart with show: { in_chart: false }`,
+    );
+  }
+  return series;
+};
+
 export const buildHeatmap = (context: BuildContext): Json => {
   const { data, colors, names, theme, fmt, span } = context;
-  const series = visible(context)[0];
+  const series = onlySeries(context);
   const computed = series && data[series.index];
   if (!series || !computed) return empty(context);
   const color = colors[series.index] ?? theme.primary;
@@ -181,7 +191,7 @@ export const buildHeatmap = (context: BuildContext): Json => {
 
 export const buildCalendar = (context: BuildContext): Json => {
   const { data, colors, names, theme, fmt, span } = context;
-  const series = visible(context)[0];
+  const series = onlySeries(context);
   const computed = series && data[series.index];
   if (!series || !computed) return empty(context);
   const color = colors[series.index] ?? theme.primary;

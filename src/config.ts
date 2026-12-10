@@ -238,7 +238,10 @@ const normalizeSeries = (
   const groupBy = grouped && {
     func: oneOf(FUNCS, grouped.func, `group_by func of ${entity}`) ?? "avg",
     durationMs: parseDuration(grouped.duration ?? "1h"),
-    fill: oneOf(FILLS, grouped.fill, `group_by fill of ${entity}`) ?? "last",
+    fill:
+      grouped.fill === null
+        ? "null"
+        : (oneOf(FILLS, grouped.fill, `group_by fill of ${entity}`) ?? "last"),
   };
   if (groupBy && groupBy.durationMs <= 0) {
     throw new Error(`group_by duration of ${entity} must be positive`);

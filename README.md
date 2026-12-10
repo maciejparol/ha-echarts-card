@@ -234,7 +234,8 @@ series:
 Heatmaps and calendars load long-term statistics by themselves: the hourly
 or daily **change** of totals such as energy meters, and the **mean** of
 measurements such as temperatures. Entities without statistics fall back to
-their history.
+their history. Each draws one series: another series in the same card is an
+error, unless it is only in the header (`show: { in_chart: false }`).
 
 ### State timeline
 
@@ -332,8 +333,10 @@ series:
 
 `source` names the group a series belongs to: a series' name, or a group of
 its own, such as a floor without a meter. A list names the groups from the
-top down. When a series measures more than the series inside it, the rest
-is shown as **Other**. The sunburst shows the total in the middle.
+top down. The same name can stand in two places, such as a bathroom on each
+floor: `source: [First floor, Bathroom]` says which one. When a series
+measures more than the series inside it, the rest is shown as **Other**.
+The sunburst shows the total in the middle.
 
 ### Wind rose
 
@@ -419,7 +422,7 @@ theme variable such as `var(--red-color)`.
 | `tap_action`, `hold_action`, `double_tap_action` | the card's        | [Actions](https://www.home-assistant.io/dashboards/actions/) for the series' value in the header and its data in the chart.                                                                |
 | `group_by.func`                                  | `avg`             | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`.                                                                                                         |
 | `group_by.duration`                              | `1h`              | The length of each group.                                                                                                                                                                  |
-| `group_by.fill`                                  | `last`            | Empty groups: `last` value, `zero` or `null` (a gap). Sums and counts fill with zero.                                                                                                      |
+| `group_by.fill`                                  | `last`            | Empty groups: `last` value, `zero` or `null` (a gap, quoted or not). Sums and counts fill with zero.                                                                                       |
 | `statistics`                                     |                   | Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). |
 | `transform`                                      |                   | JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === "on" ? 1 : 0;`                                                                            |
 | `data_generator`                                 |                   | JavaScript returning the points instead of the history. See [recipes](#a-forecast-with-data_generator).                                                                                    |
