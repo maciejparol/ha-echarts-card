@@ -132,6 +132,29 @@ describe("time series", () => {
     });
   });
 
+  it("puts the toolbox on a row of its own under a legend", () => {
+    const optionOf = (show: Record<string, unknown>, count: number) =>
+      buildOption(
+        buildContext(
+          {
+            show,
+            series: ["sensor.a", "sensor.b"]
+              .slice(0, count)
+              .map((entity) => ({ entity })),
+          },
+          [line, line].slice(0, count),
+        ),
+      );
+    const top = (option: Json, key: string) => (option[key] as { top: number }).top;
+    const plain = optionOf({}, 2);
+    const both = optionOf({ toolbox: true }, 2);
+    const alone = optionOf({ toolbox: true }, 1);
+    expect(top(both, "toolbox")).toBeGreaterThan(0);
+    expect(top(both, "grid") - top(plain, "grid")).toBe(top(both, "toolbox"));
+    expect(both.legend).toMatchObject({ left: "center", top: 0 });
+    expect(top(alone, "toolbox")).toBe(0);
+  });
+
   it("fills areas and draws columns", () => {
     const option = buildOption(
       buildContext(
