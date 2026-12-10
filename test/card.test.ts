@@ -79,6 +79,27 @@ describe("echarts-card", () => {
     vi.useRealTimers();
   });
 
+  it("asks for the history of all its series at once", async () => {
+    const callWS = vi.fn(() => Promise.resolve(history));
+    await mount(
+      {
+        series: [
+          { entity: "sensor.temperature" },
+          { entity: "sensor.humidity" },
+          { entity: "sensor.temperature", attribute: "target" },
+        ],
+      },
+      fakeHass([temperature("21.5", NOW - HOUR)], callWS),
+    );
+    expect(callWS).toHaveBeenCalledTimes(2);
+    expect(callWS).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entity_ids: ["sensor.temperature", "sensor.humidity"],
+        no_attributes: true,
+      }),
+    );
+  });
+
   it("loads the history and draws it, with the latest value in the header", async () => {
     const callWS = vi.fn(() => Promise.resolve(history));
     const card = await mount(

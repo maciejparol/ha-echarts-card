@@ -62,6 +62,83 @@ export const parseHistory = (items: readonly unknown[]): RawState[] => {
   return states.sort((x, y) => x.t - y.t);
 };
 
+type IdList = "entity_ids" | "statistic_ids";
+
+interface Batch {
+  message: Record<string, unknown>;
+  list: IdList;
+  ids: Set<string>;
+  types: Set<string>;
+  waiters: {
+    id: string;
+    resolve: (value: unknown) => void;
+    reject: (error: unknown) => void;
+  }[];
+}
+
+const pending = new WeakMap<HomeAssistant, Map<string, Batch>>();
+
+const ask = async (
+  hass: HomeAssistant,
+  batch: Batch,
+  ids: readonly string[],
+): Promise<Record<string, unknown> | null> =>
+  (await hass.callWS({
+    ...batch.message,
+    [batch.list]: ids,
+    ...(batch.types.size ? { types: [...batch.types] } : {}),
+  })) as Record<string, unknown> | null;
+
+const answer = async (
+  hass: HomeAssistant,
+  batch: Batch,
+  ids: readonly string[],
+): Promise<void> => {
+  const waiters = batch.waiters.filter((waiter) => ids.includes(waiter.id));
+  try {
+    const result = await ask(hass, batch, ids);
+    for (const waiter of waiters) waiter.resolve(result?.[waiter.id]);
+  } catch (error) {
+    if (ids.length > 1) {
+      await Promise.all(ids.map((id) => answer(hass, batch, [id])));
+      return;
+    }
+    for (const waiter of waiters) waiter.reject(error);
+  }
+};
+
+const together = (
+  hass: HomeAssistant,
+  message: Record<string, unknown>,
+  list: IdList,
+  id: string,
+  types: readonly string[] = [],
+): Promise<unknown> =>
+  new Promise((resolve, reject) => {
+    const batches = pending.get(hass) ?? new Map<string, Batch>();
+    pending.set(hass, batches);
+    const key = JSON.stringify(message);
+    let batch = batches.get(key);
+    if (!batch) {
+      const fresh: Batch = {
+        message,
+        list,
+        ids: new Set(),
+        types: new Set(),
+        waiters: [],
+      };
+      batches.set(key, fresh);
+      batch = fresh;
+      void Promise.resolve().then(() => {
+        batches.delete(key);
+        return answer(hass, fresh, [...fresh.ids]);
+      });
+    }
+    batch.ids.add(id);
+    for (const type of types) batch.types.add(type);
+    batch.waiters.push({ id, resolve, reject });
+  });
+
 export const fetchHistory = async (
   hass: HomeAssistant,
   entityId: string,
@@ -70,17 +147,21 @@ export const fetchHistory = async (
   attributes: boolean,
   startState = true,
 ): Promise<RawState[]> => {
-  const result = (await hass.callWS({
-    type: "history/history_during_period",
-    start_time: new Date(start).toISOString(),
-    end_time: new Date(end).toISOString(),
-    entity_ids: [entityId],
-    minimal_response: !attributes,
-    no_attributes: !attributes,
-    significant_changes_only: false,
-    ...(startState ? {} : { include_start_time_state: false }),
-  })) as Record<string, unknown[] | undefined> | null;
-  return parseHistory(result?.[entityId] ?? []);
+  const states = await together(
+    hass,
+    {
+      type: "history/history_during_period",
+      start_time: new Date(start).toISOString(),
+      end_time: new Date(end).toISOString(),
+      minimal_response: !attributes,
+      no_attributes: !attributes,
+      significant_changes_only: false,
+      ...(startState ? {} : { include_start_time_state: false }),
+    },
+    "entity_ids",
+    entityId,
+  );
+  return parseHistory(Array.isArray(states) ? states : []);
 };
 
 export interface StatisticRow {
@@ -113,15 +194,19 @@ export const fetchStatistics = async (
   period: StatPeriod,
   types: readonly StatType[],
 ): Promise<StatisticRow[]> => {
-  const result = (await hass.callWS({
-    type: "recorder/statistics_during_period",
-    start_time: new Date(start).toISOString(),
-    end_time: new Date(end).toISOString(),
-    statistic_ids: [statisticId],
-    period,
+  const rows = await together(
+    hass,
+    {
+      type: "recorder/statistics_during_period",
+      start_time: new Date(start).toISOString(),
+      end_time: new Date(end).toISOString(),
+      period,
+    },
+    "statistic_ids",
+    statisticId,
     types,
-  })) as Record<string, StatisticRow[] | undefined> | null;
-  return result?.[statisticId] ?? [];
+  );
+  return Array.isArray(rows) ? (rows as StatisticRow[]) : [];
 };
 
 export const statisticPoints = (
