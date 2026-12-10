@@ -34,6 +34,7 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm run lint
       - run: pnpm run typecheck
+      - run: pnpm run tools:check
 
   test:
     name: Tests
@@ -84,6 +85,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - run: pnpm run demo:build
+      - run: node bin/echarts-card-check.mjs dev/dashboards
       - name: Bundle size on the run page
         run: |
           raw=$(stat --format=%s dist/echarts-card.js)

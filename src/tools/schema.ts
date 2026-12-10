@@ -1,0 +1,373 @@
+import { CHART_ALIASES } from "../config";
+import { UNIT_MS } from "../duration";
+import {
+  ALIGNS,
+  CHART_TYPES,
+  CURVES,
+  FILLS,
+  FUNCS,
+  SERIES_TYPES,
+  SPAN_UNITS,
+  STACK_TYPES,
+  STAT_PERIODS,
+  STAT_TYPES,
+  type CardConfig,
+  type SeriesConfig,
+  type Threshold,
+  type YAxisConfig,
+} from "../types";
+
+export type JsonType =
+  "string" | "number" | "integer" | "boolean" | "object" | "array" | "null";
+
+export interface Schema {
+  $schema?: string;
+  $id?: string;
+  $ref?: string;
+  title?: string;
+  description?: string;
+  markdownDescription?: string;
+  default?: unknown;
+  examples?: unknown[];
+  type?: JsonType | JsonType[];
+  enum?: unknown[];
+  const?: unknown;
+  pattern?: string;
+  minimum?: number;
+  maximum?: number;
+  exclusiveMinimum?: number;
+  items?: Schema;
+  properties?: Record<string, Schema>;
+  required?: string[];
+  additionalProperties?: boolean | Schema;
+  anyOf?: Schema[];
+  allOf?: Schema[];
+  if?: Schema;
+  then?: Schema;
+  else?: Schema;
+  definitions?: Record<string, Schema>;
+  errorMessage?: string;
+  patternErrorMessage?: string;
+  deprecationMessage?: string;
+}
+
+type Props<T> = { [K in keyof Required<T>]: Schema };
+
+export const CARD_TYPE = "custom:echarts-card";
+
+const anyCase = (word: string): string =>
+  word.replace(
+    /[a-z]/gi,
+    (letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`,
+  );
+
+const UNITS = Object.keys(UNIT_MS)
+  .sort((a, b) => b.length - a.length)
+  .map(anyCase)
+  .join("|");
+
+const NUMBER = String.raw`-?\d+(?:\.\d+)?`;
+
+const object = (properties: Record<string, Schema>, required?: string[]): Schema => ({
+  type: "object",
+  properties,
+  ...(required ? { required } : {}),
+  additionalProperties: false,
+});
+
+const list = (items: Schema): Schema => ({ type: "array", items });
+
+const ref = (name: string): Schema => ({ $ref: `#/definitions/${name}` });
+
+const flag: Schema = { type: "boolean" };
+const text: Schema = { type: ["string", "number"] };
+const number: Schema = { type: "number" };
+const color: Schema = { title: "color", type: "string" };
+const code: Schema = { title: "JavaScript", type: "string" };
+const anything: Schema = { type: "object", additionalProperties: true };
+
+const duration: Schema = {
+  title: "duration",
+  anyOf: [
+    {
+      type: "string",
+      pattern: String.raw`^\s*[+-]?\s*(?:\d+(?:\.\d+)?\s*(?:${UNITS})\s*)+$`,
+    },
+    { type: "number" },
+  ],
+  errorMessage: "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+};
+
+const entity: Schema = {
+  title: "entity id",
+  type: "string",
+  pattern: "^[a-z0-9_]+\\.[a-z0-9_]+$",
+  patternErrorMessage: "Use an entity id such as sensor.power.",
+};
+
+const action: Schema = {
+  title: "action",
+  type: "object",
+  required: ["action"],
+  properties: {
+    action: {
+      type: "string",
+      examples: [
+        "more-info",
+        "toggle",
+        "navigate",
+        "url",
+        "perform-action",
+        "assist",
+        "fire-dom-event",
+        "none",
+      ],
+    },
+  },
+  additionalProperties: true,
+  errorMessage: "Use an action, such as { action: more-info }.",
+};
+
+const bound: Schema = {
+  anyOf: [
+    { type: "number" },
+    {
+      type: "string",
+      pattern: String.raw`^\s*(?:auto|~\s*${NUMBER}|\|\s*[+-]\s*\d+(?:\.\d+)?\s*\||${NUMBER})\s*$`,
+    },
+  ],
+  errorMessage: 'Use a number, "~10", "|+2|" or auto.',
+};
+
+const func: Schema = { enum: [...FUNCS] };
+
+const threshold = object(
+  {
+    value: number,
+    color,
+    name: text,
+  } satisfies Props<Threshold>,
+  ["value", "color"],
+);
+
+const groupBy = object({
+  func: { enum: [...FUNCS, "raw"] },
+  duration,
+  fill: { enum: [...FILLS, null] },
+} satisfies Props<NonNullable<SeriesConfig["group_by"]>>);
+
+const statistics = object({
+  type: { enum: [...STAT_TYPES] },
+  period: { enum: [...STAT_PERIODS] },
+  align: { enum: [...ALIGNS] },
+} satisfies Props<Exclude<SeriesConfig["statistics"], boolean | undefined>>);
+
+const compare = object({
+  offset: duration,
+  name: text,
+  color,
+} satisfies Props<Exclude<SeriesConfig["compare"], string | undefined>>);
+
+const seriesShow = object({
+  in_header: {
+    type: "boolean",
+    errorMessage:
+      "Use true or false. For apexcharts-card's before_now, after_now or raw, set aggregate instead.",
+  },
+  in_chart: flag,
+  in_legend: flag,
+  legend_value: flag,
+  extremas: flag,
+  datalabels: flag,
+  pulse: flag,
+} satisfies Props<NonNullable<SeriesConfig["show"]>>);
+
+const SERIES = {
+  entity,
+  name: text,
+  attribute: { type: "string" },
+  type: { enum: [...SERIES_TYPES] },
+  curve: { enum: [...CURVES, "monotoneCubic"] },
+  color,
+  opacity: { type: "number", minimum: 0, maximum: 1 },
+  stroke_width: { type: "number", minimum: 0 },
+  stack: text,
+  unit: { type: "string" },
+  yaxis_id: text,
+  offset: duration,
+  compare: { anyOf: [duration, compare], errorMessage: duration.errorMessage },
+  group_by: groupBy,
+  statistics: { anyOf: [flag, statistics] },
+  transform: code,
+  data_generator: code,
+  data_attribute: { anyOf: [{ type: "string" }, list({ type: "string" })] },
+  data_keys: object({ time: { type: "string" }, value: { type: "string" } }),
+  invert: flag,
+  float_precision: { type: "integer", minimum: 0 },
+  color_threshold: list(threshold),
+  aggregate: func,
+  min: number,
+  max: number,
+  source: { anyOf: [text, list(text)] },
+  state_colors: { type: "object", additionalProperties: color },
+  extend_to: { enum: ["now", "end", false] },
+  trendline: flag,
+  moving_average: duration,
+  percentiles: {
+    anyOf: [
+      { type: "number", minimum: 0, maximum: 100 },
+      list({ type: "number", minimum: 0, maximum: 100 }),
+    ],
+  },
+  show: seriesShow,
+  echarts: anything,
+  tap_action: action,
+  hold_action: action,
+  double_tap_action: action,
+} satisfies Props<SeriesConfig>;
+
+const yaxis = object({
+  id: text,
+  name: text,
+  unit: { type: "string" },
+  min: bound,
+  max: bound,
+  decimals: { type: "integer", minimum: 0 },
+  opposite: flag,
+  show: flag,
+  log: flag,
+} satisfies Props<YAxisConfig>);
+
+const markArea = object(
+  {
+    entity,
+    attribute: { type: "string" },
+    name: text,
+    color,
+    state: {
+      anyOf: [
+        { type: ["string", "number", "boolean"] },
+        list({ type: ["string", "number", "boolean"] }),
+      ],
+    },
+    above: number,
+    below: number,
+  } satisfies Props<NonNullable<CardConfig["mark_areas"]>[number]>,
+  ["entity"],
+);
+
+const markLine: Schema = {
+  ...object({
+    entity,
+    attribute: { type: "string" },
+    value: number,
+    name: text,
+    color,
+    yaxis_id: text,
+  } satisfies Props<NonNullable<CardConfig["mark_lines"]>[number]>),
+  anyOf: [{ required: ["entity"] }, { required: ["value"] }],
+  errorMessage: "Give each mark line an entity or a value.",
+};
+
+const spanUnit: Schema = { enum: [...SPAN_UNITS, "isoWeek"] };
+
+const CARD = {
+  type: { const: CARD_TYPE },
+  title: text,
+  chart_type: {
+    title: "chart type",
+    enum: [...new Set([...CHART_TYPES, ...Object.keys(CHART_ALIASES), "radialBar"])],
+  },
+  graph_span: duration,
+  span: object({
+    start: spanUnit,
+    end: spanUnit,
+    offset: duration,
+  } satisfies Props<NonNullable<CardConfig["span"]>>),
+  update_interval: duration,
+  height: { title: "CSS length", type: ["number", "string"] },
+  renderer: { enum: ["canvas", "svg"] },
+  stack_type: { enum: [...STACK_TYPES, "100%"] },
+  colors: list(color),
+  series: list(ref("series")),
+  all_series_config: { allOf: [ref("series_options")] },
+  yaxis: list(ref("yaxis")),
+  mark_areas: list(ref("mark_area")),
+  mark_lines: list(ref("mark_line")),
+  header: object({
+    show: flag,
+    title: text,
+    show_states: flag,
+    colorize_states: flag,
+    show_trend: flag,
+  } satisfies Props<NonNullable<CardConfig["header"]>>),
+  show: object({
+    legend: flag,
+    zoom: { enum: [true, false, "on", "off", "slider"] },
+    now_marker: flag,
+    toolbox: flag,
+    grid_lines: flag,
+    stack_total: flag,
+  } satisfies Props<NonNullable<CardConfig["show"]>>),
+  effects: object({
+    glow: flag,
+    gradient: flag,
+    pulse: flag,
+    animation: flag,
+  } satisfies Props<NonNullable<CardConfig["effects"]>>),
+  hours_12: flag,
+  group: text,
+  energy_date_selection: flag,
+  collection_key: text,
+  bin_size: { type: "number", exclusiveMinimum: 0 },
+  echarts_options: anything,
+  tap_action: action,
+  hold_action: action,
+  double_tap_action: action,
+} satisfies Props<CardConfig>;
+
+export const HOST_OPTIONS: Readonly<Record<string, Schema>> = {
+  grid_options: {
+    type: "object",
+    description: "The card's size in a sections view, as Home Assistant sets it.",
+  },
+  layout_options: {
+    type: "object",
+    description: "The card's size in a sections view, from Home Assistant 2024.",
+  },
+  view_layout: { type: "object", description: "Where layout-card places the card." },
+  visibility: { type: "array", description: "When Home Assistant shows the card." },
+  card_mod: { type: "object", description: "Styles for card-mod." },
+};
+
+const leftover = (deprecationMessage: string): Schema => ({ deprecationMessage });
+
+export const LEFTOVERS: Readonly<Record<string, Schema>> = {
+  apex_config: leftover(
+    "From apexcharts-card: rename it to echarts_options, with ECharts' option names.",
+  ),
+  now: leftover("From apexcharts-card: use show.now_marker instead."),
+  brush: leftover("From apexcharts-card: use show.zoom: slider instead."),
+  experimental: leftover(
+    "From apexcharts-card: leave it out; color_threshold works without it.",
+  ),
+  stacked: leftover("From apexcharts-card: give the series to stack the same stack."),
+  cache: leftover("Not needed: the card keeps what it has loaded."),
+  locale: leftover("Not needed: the language comes from your profile."),
+};
+
+export const SCHEMA: Schema = {
+  definitions: {
+    card: object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type", "series"]),
+    series_options: object(SERIES),
+    series: { allOf: [ref("series_options")], required: ["entity"] },
+    yaxis,
+    mark_area: markArea,
+    mark_line: markLine,
+  },
+};
+
+export const CARD_REF = ref("card");
+
+export const SERIES_OPTIONS: readonly string[] = Object.keys(SERIES);
+export const CARD_OPTIONS: readonly string[] = Object.keys(CARD);

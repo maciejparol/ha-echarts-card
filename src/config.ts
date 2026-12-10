@@ -22,7 +22,7 @@ import {
   type Transform,
 } from "./types";
 
-const ALIASES: Readonly<Record<string, ChartType>> = {
+export const CHART_ALIASES: Readonly<Record<string, ChartType>> = {
   timeseries: "line",
   scatter: "line",
   doughnut: "donut",
@@ -364,7 +364,8 @@ export const normalizeConfig = (input: unknown): Config => {
   if (!input || typeof input !== "object") throw new Error("Invalid configuration");
   const raw = withoutBlanks(input) as CardConfig;
   const named = raw.chart_type ?? "line";
-  const alias = typeof named === "string" ? ALIASES[named.toLowerCase()] : undefined;
+  const alias =
+    typeof named === "string" ? CHART_ALIASES[named.toLowerCase()] : undefined;
   const chartType = alias ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
   const defaultType: SeriesType =
     raw.chart_type === "scatter" || chartType === "xy" ? "scatter" : "line";

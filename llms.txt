@@ -1,0 +1,25 @@
+# ECharts Card for Home Assistant
+
+> A Home Assistant dashboard card that draws history and long-term statistics with Apache ECharts: lines, areas, columns, bands, donuts, gauges, radars, heatmaps, calendars, state timelines, sankeys, histograms, wind roses, treemaps and sunbursts. It is configured in YAML as `type: custom:echarts-card`.
+
+Things to know when writing a configuration:
+
+- A card is `type: custom:echarts-card` with a list of `series`, each with an `entity`.
+- `chart_type` picks the chart; the default, `line`, draws values over time.
+- Durations are written as `90s`, `30min`, `6h`, `2d`, `1w`, `1month` or `1y`, or combined, as in `1h30min`.
+- The recorder keeps about 10 days of history: for a longer window, give each series `statistics: true` to read long-term statistics.
+- `all_series_config` sets options for every series; a series' own options win.
+- What the card has no option for goes in `echarts_options`, with ECharts' option names.
+- A configuration from apexcharts-card mostly works once its `type` is changed; `apex_config` becomes `echarts_options`.
+- `bin/echarts-card-check.mjs` in the repository checks every card in YAML files, and the JSON schema below describes every option.
+
+## Docs
+
+- [Full reference](https://maciejparol.github.io/ha-echarts-card/llms-full.txt): every option with its type, default and meaning, every chart type, and recipes
+- [README](https://github.com/maciejparol/ha-echarts-card/blob/main/README.md): installation, the configuration reference and recipes, for people
+- [JSON schema](https://maciejparol.github.io/ha-echarts-card/echarts-card.schema.json): every option as JSON Schema, draft-07
+
+## Optional
+
+- [Live demo](https://maciejparol.github.io/ha-echarts-card/): every chart type, with its YAML
+- [Releases](https://github.com/maciejparol/ha-echarts-card/releases): what changed in each version

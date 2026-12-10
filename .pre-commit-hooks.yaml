@@ -1,0 +1,6 @@
+- id: echarts-card-check
+  name: Check the ECharts Card configurations
+  description: Finds every custom:echarts-card in the YAML and JSON files given and checks its options as the card reads them.
+  entry: bin/echarts-card-check.mjs
+  language: script
+  types_or: [yaml, json]

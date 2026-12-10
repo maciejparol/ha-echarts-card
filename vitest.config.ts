@@ -12,6 +12,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**"],
+      exclude: ["src/tools/bin.ts"],
       reporter: ["text-summary", ["text", { file: "coverage.txt" }]],
     },
   },

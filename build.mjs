@@ -1,4 +1,5 @@
-import { copyFile, mkdir, readFile, readdir } from "node:fs/promises";
+import { chmod, copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import * as esbuild from "esbuild";
 
@@ -65,11 +66,94 @@ async function licenseFiles(dir) {
   ];
 }
 
-if (args.has("--demo")) {
+const CHECK = "bin/echarts-card-check.mjs";
+const TOOL_FILES = ["echarts-card.schema.json", "llms.txt", "llms-full.txt"];
+
+async function checkOptions() {
+  const options = await withLicenses({
+    ...common,
+    entryPoints: ["src/tools/bin.ts"],
+    outfile: CHECK,
+    platform: "node",
+    target: "node20",
+  });
+  const { metafile } = await esbuild.build({
+    ...options,
+    write: false,
+    metafile: true,
+    logLevel: "error",
+  });
+  const hash = createHash("sha256");
+  const sources = Object.keys(metafile.inputs)
+    .filter((input) => !input.includes("node_modules"))
+    .sort();
+  for (const source of sources) hash.update(`${source}\0${await readFile(source)}\0`);
+  const stamp = `// Built by pnpm run tools from sources ${hash.digest("hex").slice(0, 16)}`;
+  const banner = [
+    "#!/usr/bin/env node",
+    stamp,
+    'import { createRequire } from "node:module";',
+    "const require = createRequire(import.meta.url);",
+  ].join("\n");
+  return { options: { ...options, banner: { js: banner } }, stamp };
+}
+
+async function toolTexts() {
+  const { outputFiles } = await esbuild.build({
+    ...common,
+    entryPoints: ["src/tools/docs.ts"],
+    platform: "node",
+    write: false,
+    logLevel: "error",
+  });
+  const code = outputFiles[0]?.text ?? "";
+  const docs = await import(
+    `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`
+  );
+  const readme = await readFile("README.md", "utf8");
+  return [
+    `${JSON.stringify(docs.jsonSchema(readme), null, 2)}\n`,
+    docs.llmsIndex(),
+    docs.llmsFull(readme),
+  ];
+}
+
+async function buildTools() {
+  const { options } = await checkOptions();
+  await esbuild.build(options);
+  await chmod(CHECK, 0o755);
+  const texts = await toolTexts();
+  await Promise.all(TOOL_FILES.map((file, index) => writeFile(file, texts[index])));
+  console.info(`Wrote ${[CHECK, ...TOOL_FILES].join(", ")}`);
+}
+
+async function checkTools() {
+  const { stamp } = await checkOptions();
+  const built = await readFile(CHECK, "utf8").catch(() => "");
+  const stale = built.split("\n", 2).includes(stamp) ? [] : [CHECK];
+  const texts = await toolTexts();
+  for (const [index, file] of TOOL_FILES.entries()) {
+    const committed = await readFile(file, "utf8").catch(() => "");
+    if (committed !== texts[index]) stale.push(file);
+  }
+  if (stale.length > 0) {
+    console.error(
+      `Out of date: ${stale.join(", ")}. Run pnpm run tools and commit them.`,
+    );
+    process.exitCode = 1;
+  } else {
+    console.info(`Up to date: ${[CHECK, ...TOOL_FILES].join(", ")}`);
+  }
+}
+
+if (args.has("--tools")) {
+  await (args.has("--check") ? checkTools() : buildTools());
+} else if (args.has("--demo")) {
   await mkdir("site", { recursive: true });
   await copyFile("demo/index.html", "site/index.html");
   await copyFile("docs/images/logo.svg", "site/logo.svg");
   await copyFile("docs/images/hero.svg", "site/hero.svg");
+  for (const file of TOOL_FILES) await copyFile(file, `site/${file}`);
   const options = await withLicenses({
     ...common,
     entryPoints: { demo: "demo/main.ts" },
