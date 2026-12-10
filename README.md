@@ -234,7 +234,8 @@ series:
 Heatmaps and calendars load long-term statistics by themselves: the hourly
 or daily **change** of totals such as energy meters, and the **mean** of
 measurements such as temperatures. Entities without statistics fall back to
-their history.
+their history. Each draws one series: another series in the same card is an
+error, unless it is only in the header (`show: { in_chart: false }`).
 
 ### State timeline
 

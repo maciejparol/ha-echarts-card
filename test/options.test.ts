@@ -625,6 +625,37 @@ describe("grids", () => {
     );
   });
 
+  it("draws one series in a heatmap or a calendar, and says so of more", () => {
+    for (const chart_type of ["heatmap", "calendar"]) {
+      const two = [computed([[NOW - HOUR, 2]]), computed([[NOW - HOUR, 3]])];
+      expect(() =>
+        buildOption(
+          buildContext(
+            {
+              chart_type,
+              series: [{ entity: "sensor.a" }, { entity: "sensor.b" }],
+            },
+            two,
+          ),
+        ),
+      ).toThrow(`${chart_type} draws one series; give sensor.b a card of its own`);
+      expect(() =>
+        buildOption(
+          buildContext(
+            {
+              chart_type,
+              series: [
+                { entity: "sensor.a" },
+                { entity: "sensor.b", show: { in_chart: false } },
+              ],
+            },
+            two,
+          ),
+        ),
+      ).not.toThrow();
+    }
+  });
+
   it("puts days into a calendar", () => {
     const at = new Date(2026, 11, 4, 9).getTime();
     const option = buildOption(

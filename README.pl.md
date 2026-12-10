@@ -137,8 +137,8 @@ rosną na żywo, a okno przesuwa się z zegarem.
 | `donut`, `pie`, `rose` | Udziały w całości                       | Jedną wartość                                                                           |
 | `gauge`                | Wskaźnik albo pierścienie               | Jedną wartość; `min`, `max`, `color_threshold`                                          |
 | `radar`                | Wartości dookoła koła                   | Jedną wartość                                                                           |
-| `heatmap`              | Wartość dla każdej godziny każdego dnia | Statystyki godzinowe                                                                    |
-| `calendar`             | Wartość dla każdego dnia                | Statystyki dzienne                                                                      |
+| `heatmap`              | Wartość dla każdej godziny każdego dnia | Statystyki godzinowe; jedna seria                                                       |
+| `calendar`             | Wartość dla każdego dnia                | Statystyki dzienne; jedna seria                                                         |
 | `timeline`             | Stany jako kolorowe paski               | Historię stanów                                                                         |
 | `sankey`               | Przepływy między węzłami                | Jedną wartość; `source` to węzeł, z którego płynie                                      |
 | `xy`                   | Jedną wartość względem drugiej          | Statystyki godzinowe; pierwsza seria to oś X, reszta dostaje linię trendu               |
