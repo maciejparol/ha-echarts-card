@@ -146,6 +146,7 @@ export const configForm = (t: Localize) => {
           { name: "now_marker", selector: toggle },
           { name: "toolbox", selector: toggle },
           { name: "grid_lines", selector: toggle },
+          { name: "stack_total", selector: toggle },
         ]),
       ],
       false,

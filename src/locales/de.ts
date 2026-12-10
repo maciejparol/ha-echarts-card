@@ -81,6 +81,7 @@ export const de: Record<Key, string> = {
   "editor.now_marker": "Linie zur aktuellen Zeit",
   "editor.toolbox": "Werkzeugleiste",
   "editor.grid_lines": "Gitterlinien",
+  "editor.stack_total": "Summe eines Stapels",
   "editor.effects": "Effekte",
   "editor.glow": "Leuchten",
   "editor.gradient": "Farbverläufe",

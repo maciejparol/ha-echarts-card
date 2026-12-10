@@ -378,10 +378,10 @@ const onTimes = (points: readonly Point[], times: readonly number[], hold: boole
   });
 };
 
-export const alignStacks = (
+const stackGroups = (
   shown: readonly Series[],
   data: readonly (Computed | undefined)[],
-): Map<number, Point[]> => {
+): Map<string, Series[]> => {
   const stacks = new Map<string, Series[]>();
   for (const series of shown) {
     if (series.stack === undefined || series.compareOf !== undefined) continue;
@@ -390,6 +390,13 @@ export const alignStacks = (
     if (members) members.push(series);
     else stacks.set(series.stack, [series]);
   }
+  return stacks;
+};
+
+const alignStacks = (
+  stacks: ReadonlyMap<string, Series[]>,
+  data: readonly (Computed | undefined)[],
+): Map<number, Point[]> => {
   const aligned = new Map<number, Point[]>();
   for (const members of stacks.values()) {
     if (members.length < 2) continue;
@@ -418,7 +425,8 @@ export const buildTimeseries = (context: BuildContext): Json => {
   const { config, data, colors, names, theme, fmt, t, span, now } = context;
   const shown = visible(context);
   const axes = planAxes(context, shown);
-  const stacked = alignStacks(shown, data);
+  const stacks = stackGroups(shown, data);
+  const stacked = alignStacks(stacks, data);
   const glow = config.effects.glow;
   const gradient = config.effects.gradient;
 
@@ -722,6 +730,26 @@ export const buildTimeseries = (context: BuildContext): Json => {
   const toolboxRow = showLegend && config.show.toolbox ? TOOLBOX_ROW : 0;
   const slider = config.show.zoom === "slider";
 
+  const stackTotals = (items: TooltipParam[]): string[] =>
+    [...stacks].flatMap(([stack, members]) => {
+      const [first, ...rest] = members;
+      if (!first || rest.length === 0) return [];
+      const unit = context.units[first.index];
+      if (rest.some((series) => context.units[series.index] !== unit)) return [];
+      const values = items.flatMap((param) => {
+        const series = param.seriesId ? byId.get(param.seriesId) : undefined;
+        if (!series || !members.includes(series)) return [];
+        const value = valueOf(param.value);
+        return value === null ? [] : [value];
+      });
+      if (values.length === 0) return [];
+      const label = stacks.size > 1 ? `${t("total")} · ${stack}` : t("total");
+      const sum = values.reduce((all, value) => all + value, 0);
+      return [
+        tooltipRow("transparent", label, formatSeriesValue(context, first.index, sum)),
+      ];
+    });
+
   const tooltip = (params: TooltipParam | TooltipParam[]): string => {
     const items = Array.isArray(params) ? params : [params];
     const at = items[0]?.axisValue;
@@ -822,6 +850,7 @@ export const buildTimeseries = (context: BuildContext): Json => {
         : color;
       return [tooltipRow(dot, name, formatSeriesValue(context, index, value))];
     });
+    const totals = config.show.stackTotal ? stackTotals(items) : [];
     const title = period
       ? period.end - period.start >= DAY
         ? `${fmt.weekday(period.start)} ${fmt.date(period.start)}`
@@ -830,7 +859,15 @@ export const buildTimeseries = (context: BuildContext): Json => {
         ? ""
         : fmt.dateTime(at);
     const areas = at === undefined ? [] : areaRows(context, at);
-    return (title ? tooltipTitle(title) : "") + rows.join("") + areas.join("");
+    return (
+      (title ? tooltipTitle(title) : "") +
+      rows.join("") +
+      (totals.length
+        ? `<div style="border-top:1px solid ${alpha(theme.secondary, 0.25)};margin-top:4px"></div>` +
+          totals.join("")
+        : "") +
+      areas.join("")
+    );
   };
 
   return {

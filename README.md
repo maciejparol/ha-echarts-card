@@ -69,6 +69,7 @@ ECharts Card keeps its configuration and adds what ECharts does best:
 | **Moving averages**, **trend lines** and **percentiles** over any series          |       ❌        |      ✅      |
 | A pulse on the latest value, glow, gradients                                      |       ❌        |      ✅      |
 | One axis per unit without configuration                                           |       ❌        |      ✅      |
+| Stacks with their **total** in the tooltip                                        |     partly      |      ✅      |
 | Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
 | The chart's **data as a table**, and as **CSV** to download                       | CSV, in a menu  |      ✅      |
 | A **cursor and zoom shared** by the cards of a group                              |       ❌        |      ✅      |
@@ -390,6 +391,7 @@ theme variable such as `var(--red-color)`.
 | `show.now_marker`                                | auto              | A line at the current time; shown when the window reaches into the future.                                                         |
 | `show.toolbox`                                   | `false`           | Buttons to zoom, reset, save the chart as an image, show its data as a table and download it as CSV.                               |
 | `show.grid_lines`                                | `true`            |                                                                                                                                    |
+| `show.stack_total`                               | `true`            | A **Total** row for each stack in the tooltip.                                                                                     |
 | `effects.glow`                                   | `true`            | A soft glow under lines and rings.                                                                                                 |
 | `effects.gradient`                               | `true`            | Gradient fills; flat colors otherwise.                                                                                             |
 | `effects.pulse`                                  | `true`            | A pulse at the latest value of lines; a still dot with reduced motion.                                                             |

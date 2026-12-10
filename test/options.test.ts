@@ -340,6 +340,89 @@ describe("time series", () => {
       }
     });
 
+    describe("in the tooltip", () => {
+      const tip = (raw: Record<string, unknown>, values: number[][]) => {
+        const option = buildOption(
+          buildContext(
+            raw,
+            values.map((list) =>
+              computed(
+                list.map((value, position): [number, number] => [
+                  START + position * HOUR,
+                  value,
+                ]),
+              ),
+            ),
+          ),
+        );
+        const tooltip = (option.tooltip as Json).formatter as (
+          params: Json[],
+        ) => string;
+        return (position: number) =>
+          tooltip(
+            seriesOf(option)
+              .filter((item) => item.type !== "effectScatter")
+              .map((item) => ({
+                seriesId: item.id,
+                dataIndex: position,
+                axisValue: START + position * HOUR,
+                value: (item.data as Json[])[position],
+              })),
+          );
+      };
+      const energy = (extra: Record<string, unknown> = {}) => ({
+        ...extra,
+        series: [
+          { entity: "sensor.a", type: "column", stack: "total", unit: "kWh" },
+          { entity: "sensor.b", type: "column", stack: "total", unit: "kWh" },
+        ],
+      });
+
+      it("adds up a stack", () => {
+        const text = tip(energy(), [
+          [2, 1],
+          [5, 3],
+        ])(0);
+        expect(text).toContain("Total");
+        expect(text).toContain("7 kWh");
+      });
+
+      it("leaves the total out when asked, or when the units differ", () => {
+        expect(
+          tip(energy({ show: { stack_total: false } }), [[2], [5]])(0),
+        ).not.toContain("Total");
+        expect(
+          tip(
+            {
+              series: [
+                { entity: "sensor.a", stack: "total", unit: "kWh" },
+                { entity: "sensor.b", stack: "total", unit: "W" },
+              ],
+            },
+            [[2], [5]],
+          )(0),
+        ).not.toContain("Total");
+      });
+
+      it("names each stack's total when there are several", () => {
+        const text = tip(
+          {
+            series: [
+              { entity: "sensor.a", stack: "up", unit: "W" },
+              { entity: "sensor.b", stack: "up", unit: "W" },
+              { entity: "sensor.c", stack: "down", unit: "W" },
+              { entity: "sensor.d", stack: "down", unit: "W" },
+            ],
+          },
+          [[1], [2], [3], [4]],
+        )(0);
+        expect(text).toContain("Total · up");
+        expect(text).toContain("3 W");
+        expect(text).toContain("Total · down");
+        expect(text).toContain("7 W");
+      });
+    });
+
     it("aligns each stack on its own", () => {
       const option = buildOption(
         buildContext(

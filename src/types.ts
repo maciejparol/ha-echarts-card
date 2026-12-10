@@ -175,6 +175,7 @@ export interface CardConfig extends ActionsConfig {
     now_marker?: boolean;
     toolbox?: boolean;
     grid_lines?: boolean;
+    stack_total?: boolean;
   };
   effects?: {
     glow?: boolean;
@@ -290,6 +291,7 @@ export interface Config {
     nowMarker?: boolean;
     toolbox: boolean;
     gridLines: boolean;
+    stackTotal: boolean;
   };
   effects: { glow: boolean; gradient: boolean; pulse: boolean; animation: boolean };
   hours12?: boolean;

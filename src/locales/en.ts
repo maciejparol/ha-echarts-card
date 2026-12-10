@@ -78,6 +78,7 @@ export const en = {
   "editor.now_marker": "Line at now",
   "editor.toolbox": "Toolbox",
   "editor.grid_lines": "Grid lines",
+  "editor.stack_total": "Total of a stack",
   "editor.effects": "Effects",
   "editor.glow": "Glow",
   "editor.gradient": "Gradients",

@@ -80,6 +80,7 @@ export const pl: Record<Key, string> = {
   "editor.now_marker": "Linia „teraz”",
   "editor.toolbox": "Przyciski narzędzi",
   "editor.grid_lines": "Linie siatki",
+  "editor.stack_total": "Suma stosu",
   "editor.effects": "Efekty",
   "editor.glow": "Poświata",
   "editor.gradient": "Gradienty",

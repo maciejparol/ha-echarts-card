@@ -80,6 +80,7 @@ export const nl: Record<Key, string> = {
   "editor.now_marker": "Lijn op het huidige moment",
   "editor.toolbox": "Werkbalk",
   "editor.grid_lines": "Rasterlijnen",
+  "editor.stack_total": "Totaal van een stapel",
   "editor.effects": "Effecten",
   "editor.glow": "Gloed",
   "editor.gradient": "Kleurverlopen",

@@ -97,6 +97,11 @@ describe("normalizeConfig", () => {
     expect(fills).toEqual(["null", "null", "zero", "last"]);
   });
 
+  it("adds up each stack in the tooltip unless told not to", () => {
+    expect(config().show.stackTotal).toBe(true);
+    expect(config({ show: { stack_total: false } }).show.stackTotal).toBe(false);
+  });
+
   it("reads group_by, offsets and statistics", () => {
     const [series] = config({
       series: [

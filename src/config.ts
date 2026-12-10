@@ -479,6 +479,7 @@ export const normalizeConfig = (input: unknown): Config => {
       nowMarker: raw.show?.now_marker,
       toolbox: raw.show?.toolbox ?? false,
       gridLines: raw.show?.grid_lines ?? true,
+      stackTotal: raw.show?.stack_total ?? true,
     },
     effects,
     hours12: raw.hours_12,
