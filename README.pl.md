@@ -252,7 +252,7 @@ później:
 
 - szablony decluttering-card (`[[nazwa]]`) i config-template-card (`${…}`);
 - `!include` i `!secret` z Home Assistant;
-- fragmenty dołączane przez `<<:`;
+- fragmenty dołączane przez `<<:` albo powtarzane przez `*`;
 - serie, które wstawia auto-entities.
 
 Dashboardy z edytora w przeglądarce leżą w `.storage/lovelace*`; żeby je

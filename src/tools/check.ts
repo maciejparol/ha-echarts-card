@@ -9,6 +9,8 @@ import {
   visit,
   type Document,
   type Node,
+  type Pair,
+  type YAMLMap,
 } from "yaml";
 import { normalizeConfig } from "../config";
 import { CARD_OPTIONS, CARD_REF, CARD_TYPE, SCHEMA, SERIES_OPTIONS } from "./schema";
@@ -62,12 +64,13 @@ const findCards = (
   found: Found[],
   seen: Set<unknown>,
 ): void => {
-  if (typeof value !== "object" || value === null || seen.has(value)) return;
-  seen.add(value);
+  if (typeof value !== "object" || value === null) return;
   if (isCard(value)) {
     found.push({ path, config: value, parent });
     return;
   }
+  if (seen.has(value)) return;
+  seen.add(value);
   const entries: [string | number, unknown][] = Array.isArray(value)
     ? value.map((item, index) => [index, item])
     : Object.entries(value);
@@ -168,14 +171,30 @@ export const checkCard = (config: Record<string, unknown>): Issue[] => {
 const unwrap = (node: unknown, doc: Document): unknown =>
   isAlias(node) ? node.resolve(doc) : node;
 
+const isMerge = (pair: Pair): boolean => isScalar(pair.key) && pair.key.source === "<<";
+
+const mergedInto = (pair: Pair): unknown[] =>
+  isSeq(pair.value) ? pair.value.items : [pair.value];
+
+const pairAt = (map: YAMLMap, step: string, doc: Document): Pair | undefined => {
+  const own = map.items.find(
+    (item) => isScalar(item.key) && String(item.key.value) === step,
+  );
+  if (own) return own;
+  for (const source of map.items.filter(isMerge).flatMap(mergedInto)) {
+    const node = unwrap(source, doc);
+    const pair = isMap(node) ? pairAt(node, step, doc) : undefined;
+    if (pair) return pair;
+  }
+  return undefined;
+};
+
 const nodeAt = (doc: Document, path: Path, atKey: boolean): Node | null => {
   let node = unwrap(doc.contents, doc) as Node | null;
   for (const [index, step] of path.entries()) {
     const last = index === path.length - 1;
     if (isMap(node)) {
-      const pair = node.items.find(
-        (item) => isScalar(item.key) && String(item.key.value) === String(step),
-      );
+      const pair = pairAt(node, String(step), doc);
       if (!pair) return node;
       if (last && atKey) return pair.key as Node;
       const next = unwrap(pair.value, doc) as Node | null;
@@ -219,9 +238,8 @@ const mergedFrom = (doc: Document): Set<unknown> => {
   const sources = new Set<unknown>();
   visit(doc, {
     Pair(_, pair) {
-      if (!isScalar(pair.key) || pair.key.source !== "<<") return;
-      const values = isSeq(pair.value) ? pair.value.items : [pair.value];
-      for (const value of values) {
+      if (!isMerge(pair)) return;
+      for (const value of mergedInto(pair)) {
         if (isAlias(value)) sources.add(value.resolve(doc));
       }
     },
@@ -258,22 +276,33 @@ export const checkText = (text: string): Checked => {
     const fragments = mergedFrom(doc);
     const found: Found[] = [];
     findCards(doc.toJS({ maxAliasCount: -1 }), [], null, found, new Set());
-    for (const card of found) {
-      if (fragments.has(nodeAt(doc, card.path, false))) continue;
-      cards += 1;
+    const nodes = found.map((card) => nodeAt(doc, card.path, false));
+    const checked = new Set<Node | null>();
+    const told = new Set<string>();
+    for (const [index, card] of found.entries()) {
+      const node = nodes[index] ?? null;
       const fill = filled(card);
+      const first = nodes.indexOf(node) === index;
+      const reused = fragments.has(node) || nodes.includes(node, index + 1);
+      if (first && reused && fill.config.series === undefined) continue;
+      checked.add(node);
       for (const issue of checkCard(fill.config).map((item) => fillIssue(item, fill))) {
         const node = nodeAt(doc, [...card.path, ...issue.path], issue.atKey ?? false);
         const { line, col } = at(node?.range?.[0]);
+        const path = pathText(issue.path);
+        const key = [line, col, path, issue.message].join("|");
+        if (told.has(key)) continue;
+        told.add(key);
         problems.push({
           line,
           column: col,
           card: pathText(card.path),
-          path: pathText(issue.path),
+          path,
           message: issue.message,
         });
       }
     }
+    cards += checked.size;
   }
   return { cards, problems };
 };
