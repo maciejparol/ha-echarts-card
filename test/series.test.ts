@@ -465,6 +465,98 @@ describe("loadSeries", () => {
     expect(source).toEqual({ kind: "points", points: [[START, 9]] });
   });
 
+  describe("5-minute statistics", () => {
+    const MINUTE = 60_000;
+    const row = (start: number, length: number, value: number) => ({
+      start,
+      end: start + length,
+      mean: value,
+      change: value,
+    });
+    const load = async (
+      kept: number,
+      type: string,
+      hourly = [0, 1, 2, 3].map((hour) => row(START + hour * HOUR, HOUR, hour)),
+    ) => {
+      const callWS = vi.fn((message: Record<string, unknown>) => {
+        const start = Date.parse(message.start_time as string);
+        const end = Date.parse(message.end_time as string);
+        const rows =
+          message.period === "hour"
+            ? hourly
+            : [0, 5]
+                .map((minute) => row(START + kept + minute * MINUTE, 5 * MINUTE, 9))
+                .filter((item) => item.start < NOW);
+        return Promise.resolve({
+          "sensor.a": rows.filter((item) => item.start >= start && item.start <= end),
+        });
+      });
+      const source = await loadSeries(
+        fakeHass([], callWS),
+        seriesOf({ entity: "sensor.a", statistics: { type, period: "5minute" } }),
+        span,
+        "line",
+      );
+      const points = source.kind === "points" ? source.points : [];
+      return {
+        asked: callWS.mock.calls.map(([message]) => message.period),
+        points: points.map(([at, value]) => [(at - START) / MINUTE, value]),
+      };
+    };
+
+    it("asks for nothing more when they cover the window", async () => {
+      expect(await load(5 * MINUTE, "mean")).toEqual({
+        asked: ["5minute"],
+        points: [
+          [5, 9],
+          [10, 9],
+        ],
+      });
+    });
+
+    it("puts hourly ones before those that are gone", async () => {
+      expect(await load(2 * HOUR + 10 * MINUTE, "mean")).toEqual({
+        asked: ["5minute", "hour"],
+        points: [
+          [0, 0],
+          [60, 1],
+          [130, 9],
+          [135, 9],
+        ],
+      });
+    });
+
+    it("are hourly in a window older than all of them", async () => {
+      const { points } = await load(2 * DAY, "mean");
+      expect(points).toEqual([
+        [0, 0],
+        [60, 1],
+        [120, 2],
+        [180, 3],
+      ]);
+    });
+
+    it("do not mix changes over 5 minutes with changes over an hour", async () => {
+      const { points } = await load(2 * HOUR + 10 * MINUTE, "change");
+      expect(points).toEqual([
+        [0, 0],
+        [60, 1],
+        [120, 2],
+        [180, 3],
+      ]);
+    });
+
+    it("stay as they are for a sensor that is new", async () => {
+      const { points } = await load(3 * HOUR + 10 * MINUTE, "change", [
+        row(START + 3 * HOUR, HOUR, 3),
+      ]);
+      expect(points).toEqual([
+        [190, 9],
+        [195, 9],
+      ]);
+    });
+  });
+
   it("loads the minimum, mean and maximum for boxes", async () => {
     const callWS = vi.fn(() =>
       Promise.resolve({

@@ -7,7 +7,7 @@ import { addUnits, move, offsetSpan, shift, startOf } from "../span";
 import { valueAt } from "./stats";
 import {
   fetchHistory,
-  fetchStatistics,
+  loadStatistics,
   statisticPoints,
   statisticTime,
   toNumber,
@@ -221,7 +221,7 @@ export const loadSeries = async (
   if (statistics) {
     const shown = shownAt(series, span, statistics.period);
     if (series.type === "band") {
-      const rows = await fetchStatistics(
+      const rows = await loadStatistics(
         hass,
         series.entity,
         from,
@@ -236,7 +236,7 @@ export const loadSeries = async (
       };
     }
     if (series.type === "boxplot") {
-      const rows = await fetchStatistics(
+      const rows = await loadStatistics(
         hass,
         series.entity,
         from,
@@ -246,7 +246,7 @@ export const loadSeries = async (
       );
       return { kind: "boxes", boxes: statisticBoxes(rows, shown) };
     }
-    const rows = await fetchStatistics(
+    const rows = await loadStatistics(
       hass,
       series.entity,
       from,
