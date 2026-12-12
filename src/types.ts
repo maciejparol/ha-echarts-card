@@ -68,6 +68,17 @@ export type SpanUnit = (typeof SPAN_UNITS)[number];
 
 type ExtendTo = "now" | "end" | false;
 
+export const EXTREMAS = [
+  "on",
+  "off",
+  "min",
+  "max",
+  "time",
+  "min+time",
+  "max+time",
+] as const;
+export type Extremas = boolean | Exclude<(typeof EXTREMAS)[number], "on" | "off">;
+
 export const LINE_ENDS = ["end", "now"] as const;
 type LineEnd = (typeof LINE_ENDS)[number];
 
@@ -84,7 +95,7 @@ interface SeriesShowConfig {
   in_chart?: boolean;
   in_legend?: boolean;
   legend_value?: boolean;
-  extremas?: boolean;
+  extremas?: boolean | (typeof EXTREMAS)[number];
   datalabels?: boolean;
   pulse?: boolean;
 }
@@ -264,7 +275,7 @@ export interface Series {
   trendline: boolean;
   movingAverageMs?: number;
   percentiles: number[];
-  show: Required<SeriesShowConfig>;
+  show: Required<Omit<SeriesShowConfig, "extremas">> & { extremas: Extremas };
   actions: Actions;
   echarts?: Record<string, unknown>;
   role?: "mark_area" | "compare";

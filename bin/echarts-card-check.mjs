@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources c4db6f853bcbd8cd
+// Built by pnpm run tools from sources 4a44da2c78863177
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7522,6 +7522,15 @@ var STAT_PERIODS = ["5minute", "hour", "day", "week", "month"];
 var ALIGNS = ["start", "middle", "end"];
 var SPAN_UNITS = ["minute", "hour", "day", "week", "month", "year"];
 var STACK_TYPES = ["normal", "percent"];
+var EXTREMAS = [
+  "on",
+  "off",
+  "min",
+  "max",
+  "time",
+  "min+time",
+  "max+time"
+];
 var LINE_ENDS = ["end", "now"];
 
 // src/config.ts
@@ -7716,6 +7725,11 @@ var comparisons = (series, chartType) => {
 var needsEntity = (what, id) => {
   throw new Error(`${what} needs an entity; ${id} is a statistic without one`);
 };
+var extremasOf = (value, entity2) => {
+  if (typeof value === "boolean") return value;
+  const chosen = oneOf(EXTREMAS, value, `show.extremas of ${entity2}`) ?? "off";
+  return chosen === "on" ? true : chosen === "off" ? false : chosen;
+};
 var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
   const named2 = raw.entity;
   if (typeof named2 !== "string" || !/[.:]/.test(named2)) {
@@ -7799,7 +7813,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
       in_chart: show2.in_chart ?? true,
       in_legend: show2.in_legend ?? true,
       legend_value: show2.legend_value ?? false,
-      extremas: show2.extremas ?? false,
+      extremas: extremasOf(show2.extremas, entity2),
       datalabels: show2.datalabels ?? false,
       pulse: show2.pulse ?? (pulse && line)
     },
@@ -8079,7 +8093,7 @@ var seriesShow = object({
   in_chart: flag,
   in_legend: flag,
   legend_value: flag,
-  extremas: flag,
+  extremas: { enum: [true, false, ...EXTREMAS] },
   datalabels: flag,
   pulse: flag
 });

@@ -1041,9 +1041,19 @@
               "default": false
             },
             "extremas": {
-              "type": "boolean",
-              "description": "Mark the minimum and the maximum, with their values kept inside the plot. Default: false.",
-              "markdownDescription": "Mark the minimum and the maximum, with their values kept inside the plot.\n\nDefault: `false`.",
+              "enum": [
+                true,
+                false,
+                "on",
+                "off",
+                "min",
+                "max",
+                "time",
+                "min+time",
+                "max+time"
+              ],
+              "description": "Mark the minimum and the maximum, with their values kept inside the plot. min or max marks only that one; time, min+time and max+time add when it was. Default: false.",
+              "markdownDescription": "Mark the minimum and the maximum, with their values kept inside the plot. `min` or `max` marks only that one; `time`, `min+time` and `max+time` add when it was.\n\nDefault: `false`.",
               "default": false
             },
             "datalabels": {

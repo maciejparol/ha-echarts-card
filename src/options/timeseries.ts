@@ -1,5 +1,6 @@
 import type { Box } from "../data/aggregate";
 import type { Computed } from "../data/series";
+import { lengthOf } from "../duration";
 import { LINE_FONT, textWidth, type FitNow } from "../labels";
 import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
 import { alpha, fade, type Theme } from "../theme";
@@ -168,6 +169,81 @@ const extremesOf = (points: readonly Point[]): [Extreme, number, number][] => {
         ["min", ...min],
       ]
     : [];
+};
+
+const DAILY = 23 * 3_600_000;
+
+const extremeTime = (
+  { fmt, span }: BuildContext,
+  series: Series,
+  points: Point[],
+): ((at: number) => string) => {
+  const every = series.groupBy
+    ? lengthOf(series.groupBy.duration)
+    : series.statistics
+      ? (spacing(points) ?? 0)
+      : 0;
+  if (every >= DAILY) return (at) => fmt.date(at);
+  if (span.end - span.start <= DAY) return (at) => fmt.time(at);
+  return (at) => `${fmt.date(at)} ${fmt.time(at)}`;
+};
+
+const extremesMark = (
+  context: BuildContext,
+  series: Series,
+  computed: Computed,
+  color: string,
+): Json => {
+  const { theme, t } = context;
+  const { extremas } = series.show;
+  const chosen = typeof extremas === "string" ? extremas : "";
+  const wanted = (extreme: Extreme) =>
+    chosen === "" || chosen === "time" || chosen.startsWith(extreme);
+  const time = chosen.endsWith("time")
+    ? extremeTime(context, series, computed.points)
+    : undefined;
+  const textOf = (value: number | null, at: number | undefined) => {
+    const text = formatSeriesValue(context, series.index, value);
+    return time && at !== undefined ? `${text} · ${time(at)}` : text;
+  };
+  const centered =
+    series.stack && series.type === "column" ? (computed.step ?? 0) / 2 : 0;
+  return {
+    symbol: "circle",
+    symbolSize: PILL_SYMBOL,
+    itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
+    label: {
+      show: true,
+      formatter: (params: { value?: unknown; data?: { coord?: number[] } }) => {
+        const at = params.data?.coord?.[0];
+        return textOf(
+          valueOf(params.value),
+          at === undefined ? undefined : at - centered,
+        );
+      },
+      color: theme.text,
+      fontSize: 11,
+      fontWeight: 600,
+      backgroundColor: alpha(theme.background, 0.85),
+      borderColor: alpha(color, 0.6),
+      borderWidth: 1,
+      borderRadius: 8,
+      padding: [3, 7],
+    },
+    data: series.stack
+      ? (["max", "min"] as const)
+          .filter(wanted)
+          .map((type) => ({ type, name: t(type), label: pillLabel(type) }))
+      : extremesOf(computed.points)
+          .filter(([extreme]) => wanted(extreme))
+          .map(([extreme, at, value]) => ({
+            name: t(extreme),
+            coord: [at, value],
+            value,
+            pill: pillOf(extreme, textOf(value, at), theme.font),
+            label: pillLabel(extreme),
+          })),
+  };
 };
 
 const bandHeights = (lower: readonly Point[], upper: readonly Point[]): Point[] =>
@@ -714,40 +790,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
     }
 
     if (series.show.extremas && series.type !== "band" && series.type !== "boxplot") {
-      item.markPoint = {
-        symbol: "circle",
-        symbolSize: PILL_SYMBOL,
-        itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
-        label: {
-          show: true,
-          formatter: (params: { value?: unknown }) =>
-            formatSeriesValue(context, index, valueOf(params.value)),
-          color: theme.text,
-          fontSize: 11,
-          fontWeight: 600,
-          backgroundColor: alpha(theme.background, 0.85),
-          borderColor: alpha(color, 0.6),
-          borderWidth: 1,
-          borderRadius: 8,
-          padding: [3, 7],
-        },
-        data: series.stack
-          ? [
-              { type: "max", name: t("max"), label: pillLabel("max") },
-              { type: "min", name: t("min"), label: pillLabel("min") },
-            ]
-          : extremesOf(computed.points).map(([extreme, at, value]) => ({
-              name: t(extreme),
-              coord: [at, value],
-              value,
-              pill: pillOf(
-                extreme,
-                formatSeriesValue(context, index, value),
-                theme.font,
-              ),
-              label: pillLabel(extreme),
-            })),
-      };
+      item.markPoint = extremesMark(context, series, computed, color);
     }
 
     if (marker) {

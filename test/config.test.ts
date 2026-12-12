@@ -105,6 +105,21 @@ describe("normalizeConfig", () => {
     expect(() => config({ show: { zoom: "wheel" } })).toThrow(/show.zoom "wheel"/);
   });
 
+  it("reads which extremes to mark, and whether with their time", () => {
+    const extremas = (value: unknown) =>
+      config({ series: [{ entity: "sensor.a", show: { extremas: value } }] }).series[0]
+        ?.show.extremas;
+    for (const value of [true, false, "min", "max", "time", "min+time", "max+time"]) {
+      expect(extremas(value)).toBe(value);
+    }
+    expect(extremas("on")).toBe(true);
+    expect(extremas("off")).toBe(false);
+    expect(extremas(null)).toBe(false);
+    expect(() => extremas("highest")).toThrow(
+      /show\.extremas of sensor\.a "highest"; use one of: on, off, min/,
+    );
+  });
+
   it("merges all_series_config into each series", () => {
     const normalized = config({
       all_series_config: { type: "column", show: { extremas: true } },

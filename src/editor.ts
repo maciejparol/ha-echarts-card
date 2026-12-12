@@ -2,6 +2,7 @@ import type { Key, Localize } from "./localize";
 import {
   CHART_TYPES,
   CURVES,
+  EXTREMAS,
   FUNCS,
   LINE_ENDS,
   SERIES_TYPES,
@@ -82,7 +83,7 @@ export const configForm = (t: Localize) => {
             ["in_legend", toggle],
             ["in_chart", toggle],
             ["legend_value", toggle],
-            ["extremas", toggle],
+            ["extremas", select(EXTREMAS)],
             ["datalabels", toggle],
             ["pulse", toggle],
           ]),
