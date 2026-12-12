@@ -20,7 +20,7 @@ import {
 import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
 import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
 import { configForm } from "./editor";
-import { energyCollection, energySpan, periodFor } from "./energy";
+import { DEFAULT_COLLECTION, energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
 import type { HomeAssistant, LovelaceCardConfig } from "./ha";
 import { localizer, type Localize } from "./localize";
@@ -97,6 +97,7 @@ export class EChartsCard extends LitElement {
   private fetched: Span | undefined;
   private energyPeriod: Span | undefined;
   private energyKey: string | undefined;
+  private energyPanel: string | undefined;
   private energyStop: (() => void) | undefined;
   private energyWait: number | undefined;
   private energyTries = 0;
@@ -217,6 +218,7 @@ export class EChartsCard extends LitElement {
     return (
       old.themes !== hass.themes ||
       old.locale !== hass.locale ||
+      old.panelUrl !== hass.panelUrl ||
       this.watched().some((entity) => old.states[entity] !== hass.states[entity])
     );
   }
@@ -408,28 +410,32 @@ export class EChartsCard extends LitElement {
     const shown = config.header.showStates
       ? config.series.filter((series) => series.show.in_header)
       : [];
+    const states =
+      shown.length && context
+        ? html`<div class="states">
+            ${shown.map((series) => this.renderState(series, context))}
+          </div>`
+        : nothing;
+    const title = config.header.title;
+    if (title && config.header.standard) {
+      return html`${this.renderTitle(title, "card-header")}
+        <div class="header below">${states}</div>`;
+    }
     return html`<div class="header">
-      ${config.header.title ? this.renderTitle(config.header.title) : nothing}
-      ${
-        shown.length && context
-          ? html`<div class="states">
-              ${shown.map((series) => this.renderState(series, context))}
-            </div>`
-          : nothing
-      }
+      ${title ? this.renderTitle(title, "title") : nothing} ${states}
     </div>`;
   }
 
-  private renderTitle(title: string): TemplateResult {
+  private renderTitle(title: string, look: "title" | "card-header"): TemplateResult {
     const config = this.config;
     if (!config || Object.keys(config.actions).length === 0) {
-      return html`<div class="title">${title}</div>`;
+      return html`<div class=${look}>${title}</div>`;
     }
     const press = this.pressable(
       this.target("title", config.series[0]?.entity, config.actions),
     );
     return html`<div
-      class="title action"
+      class="${look} action"
       role="button"
       tabindex="0"
       @pointerdown=${press.down}
@@ -532,9 +538,13 @@ export class EChartsCard extends LitElement {
 
   private watchEnergy(): void {
     const key = this.config?.energy?.key;
-    if (!this.isConnected || !this.hass || !key || key === this.energyKey) return;
+    if (!this.isConnected || !this.hass || !key) return;
+    const panel = key === DEFAULT_COLLECTION ? this.hass.panelUrl : undefined;
+    if (key === this.energyKey && panel === this.energyPanel) return;
     this.stopEnergy();
+    if (panel !== this.energyPanel) this.energyPeriod = undefined;
     this.energyKey = key;
+    this.energyPanel = panel;
     this.energyTries = 0;
     this.findEnergy();
   }

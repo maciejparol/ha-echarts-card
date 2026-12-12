@@ -1,3 +1,4 @@
+import * as echarts from "echarts";
 import { describe, expect, it } from "vitest";
 import type { Json } from "../src/options/common";
 import { buildOption } from "../src/options";
@@ -171,6 +172,27 @@ describe("time series", () => {
     expect(area?.areaStyle).toBeDefined();
     expect(column?.type).toBe("bar");
     expect((option.legend as Json).show).toBe(true);
+  });
+
+  it("dashes lines and the edges of areas, with ends that leave the gaps open", () => {
+    const series = buildOption(
+      buildContext(
+        {
+          series: [
+            { entity: "sensor.a" },
+            { entity: "sensor.b", stroke_dash: 5, stroke_width: 4 },
+            { entity: "sensor.c", type: "area", stroke_dash: [8, 4] },
+          ],
+          effects: { pulse: false },
+        },
+        [line, line, line],
+      ),
+    ).series as Json[];
+    expect(series.map((item) => item.lineStyle)).toMatchObject([
+      { type: "solid", cap: "round" },
+      { type: 5, cap: "butt", width: 4 },
+      { type: [8, 4], cap: "butt", width: 2 },
+    ]);
   });
 
   it("marks the first highest and lowest values with pills sized to their text", () => {
@@ -588,10 +610,46 @@ describe("time series", () => {
         seriesIndex: 0,
         pieces: [
           { color: "blue", lt: 20 },
-          { color: "red", gte: 20 },
+          { color: "red", gte: 20, lt: 21 },
+          { color: "red", gte: 21 },
         ],
       }),
     ]);
+  });
+
+  describe("colors a line by", () => {
+    const colorsOf = (type: string, thresholds: Json[]): string[] => {
+      const chart = echarts.init(null, undefined, {
+        renderer: "svg",
+        ssr: true,
+        width: 480,
+        height: 220,
+      });
+      const context = buildContext(
+        {
+          series: [{ entity: "sensor.a", type, color_threshold: thresholds }],
+          effects: { pulse: false },
+        },
+        [line],
+      );
+      chart.setOption({ ...buildOption(context), animation: false });
+      const stops = chart.renderToSVGString().matchAll(/stop-color="([^"]+)"/g);
+      chart.dispose();
+      return [...new Set([...stops].map(([, color]) => color ?? ""))].sort();
+    };
+    const steps = [
+      { value: 0, color: "#0000ff" },
+      { value: 2, color: "#00ff00" },
+      { value: 2.5, color: "#ff0000" },
+    ];
+
+    for (const type of ["line", "area"]) {
+      it(`one, two or three thresholds, as ${type}`, () => {
+        expect(colorsOf(type, steps.slice(0, 1))).toEqual(["#0000ff"]);
+        expect(colorsOf(type, steps.slice(0, 2))).toEqual(["#0000ff", "#00ff00"]);
+        expect(colorsOf(type, steps)).toEqual(["#0000ff", "#00ff00", "#ff0000"]);
+      });
+    }
   });
 
   it("gives each unit its own axis", () => {

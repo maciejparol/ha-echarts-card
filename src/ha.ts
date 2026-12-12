@@ -28,6 +28,7 @@ export interface HomeAssistant {
     time_zone?: "local" | "server";
   };
   config: { time_zone: string };
+  panelUrl?: string;
   themes?: { darkMode?: boolean; theme?: string };
   callWS(message: Record<string, unknown>): Promise<unknown>;
   formatEntityState?: (stateObj: HassEntity, state?: string) => string;

@@ -310,6 +310,51 @@ describe("attributePoints", () => {
   });
 });
 
+describe("statistics of a past period", () => {
+  const midnight = new Date(2026, 11, 4).getTime();
+  const recorder = vi.fn((message: Record<string, unknown>) => {
+    const rows = [];
+    const end = Date.parse(message.end_time as string);
+    for (let at = midnight; at <= end; at += DAY) {
+      const day = (at - midnight) / DAY + 1;
+      rows.push({ start: at, end: at + DAY, change: day, min: day, max: day + 1 });
+    }
+    return Promise.resolve({ "sensor.energy": rows });
+  });
+  const span = { start: midnight, end: midnight + 2 * DAY };
+  const shown = async (options: Record<string, unknown>) => {
+    const series = seriesOf({ entity: "sensor.energy", ...options });
+    const hass = fakeHass([], recorder);
+    const source = await loadSeries(hass, series, span, "line");
+    return computeSeries(series, source, { ...context("line", hass), ...span });
+  };
+
+  it("leaves out the day that begins where the period ends", async () => {
+    const statistics = { period: "day", type: "change" };
+    const result = await shown({ type: "column", statistics, aggregate: "sum" });
+    expect(result.points).toEqual([
+      [midnight, 1],
+      [midnight + DAY, 2],
+    ]);
+    expect(result.value).toBe(3);
+  });
+
+  it("ends a band with the period", async () => {
+    const result = await shown({ type: "band", statistics: { period: "day" } });
+    expect(result.points).toHaveLength(2);
+    expect(result.upper).toHaveLength(2);
+  });
+
+  it("keeps the last day when its value is placed at its end", async () => {
+    const statistics = { period: "day", type: "change", align: "end" };
+    const result = await shown({ statistics });
+    expect(result.points).toEqual([
+      [midnight + DAY, 1],
+      [midnight + 2 * DAY, 2],
+    ]);
+  });
+});
+
 describe("clip", () => {
   const points: Point[] = [
     [0, 1],

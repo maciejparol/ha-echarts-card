@@ -101,6 +101,8 @@ describe("fetching", () => {
     expect(callWS).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "recorder/statistics_during_period",
+        start_time: new Date(0).toISOString(),
+        end_time: new Date(999).toISOString(),
         statistic_ids: ["sensor.a"],
         period: "hour",
         types: ["mean"],

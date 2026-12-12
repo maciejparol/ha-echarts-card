@@ -91,6 +91,7 @@ export interface SeriesConfig extends ActionsConfig {
   color?: string;
   opacity?: number;
   stroke_width?: number;
+  stroke_dash?: number | number[];
   stack?: string;
   unit?: string;
   yaxis_id?: string;
@@ -168,6 +169,7 @@ export interface CardConfig extends ActionsConfig {
   header?: {
     show?: boolean;
     title?: string;
+    standard_format?: boolean;
     show_states?: boolean;
     colorize_states?: boolean;
     show_trend?: boolean;
@@ -226,6 +228,7 @@ export interface Series {
   color?: string;
   opacity?: number;
   strokeWidth: number;
+  strokeDash?: number | number[];
   stack?: string;
   unit?: string;
   yaxisId?: string;
@@ -285,6 +288,7 @@ export interface Config {
   header: {
     show: boolean;
     title?: string;
+    standard: boolean;
     showStates: boolean;
     colorize: boolean;
     showTrend: boolean;
