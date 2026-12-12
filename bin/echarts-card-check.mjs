@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources a45ede1dde01a735
+// Built by pnpm run tools from sources 2db1abd2e443ecbd
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7448,6 +7448,9 @@ var parseDuration = (value) => {
 };
 var optionalDuration = (value) => value === void 0 ? void 0 : parseDuration(value);
 
+// src/energy.ts
+var DEFAULT_COLLECTION = "energy";
+
 // src/types.ts
 var CHART_TYPES = [
   "line",
@@ -7620,6 +7623,19 @@ var percentilesOf = (raw, entity2) => {
     return value;
   });
 };
+var dashOf = (raw, entity2) => {
+  if (raw === void 0 || raw === null || raw === 0) return void 0;
+  const list2 = Array.isArray(raw) ? raw : [raw];
+  const lengths = list2.filter(
+    (item) => typeof item === "number" && Number.isFinite(item) && item > 0
+  );
+  if (lengths.length === 0 || lengths.length < list2.length) {
+    throw new Error(
+      `stroke_dash of ${entity2} must be a length such as 5, or a list of them such as [8, 4]`
+    );
+  }
+  return Array.isArray(raw) ? lengths : lengths[0];
+};
 var compareOf = (raw, entity2) => {
   if (raw === void 0) return void 0;
   const { offset, name, color: color2 } = typeof raw === "object" ? raw : { offset: raw };
@@ -7705,6 +7721,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     color: raw.color,
     opacity: finite(raw.opacity, `opacity of ${entity2}`),
     strokeWidth: finite(raw.stroke_width, `stroke_width of ${entity2}`) ?? 2,
+    strokeDash: dashOf(raw.stroke_dash, entity2),
     stack: raw.stack,
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
@@ -7840,6 +7857,7 @@ var normalizeConfig = (input) => {
   const header = raw.header ?? {};
   const showStates = header.show_states ?? chartType === "line";
   const title = raw.title;
+  const heading = header.title ?? title;
   const rowsHeight = chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
   const binSize = finite(raw.bin_size, "bin_size");
   if (binSize !== void 0 && binSize <= 0)
@@ -7864,8 +7882,9 @@ var normalizeConfig = (input) => {
     markLines,
     actions,
     header: {
-      show: header.show ?? (title !== void 0 || showStates),
-      title: header.title ?? title,
+      show: header.show ?? (heading !== void 0 || showStates),
+      title: heading,
+      standard: header.standard_format ?? false,
       showStates,
       colorize: header.colorize_states ?? true,
       showTrend: header.show_trend ?? true
@@ -7882,7 +7901,7 @@ var normalizeConfig = (input) => {
     hours12: raw.hours_12,
     group: raw.group === void 0 ? void 0 : show(raw.group),
     energy: raw.energy_date_selection === true ? {
-      key: raw.collection_key === void 0 ? "energy" : show(raw.collection_key)
+      key: raw.collection_key === void 0 ? DEFAULT_COLLECTION : show(raw.collection_key)
     } : void 0,
     binSize,
     echartsOptions: raw.echarts_options
@@ -8005,6 +8024,13 @@ var SERIES = {
   color,
   opacity: { type: "number", minimum: 0, maximum: 1 },
   stroke_width: { type: "number", minimum: 0 },
+  stroke_dash: {
+    anyOf: [
+      { type: "number", minimum: 0 },
+      { ...list({ type: "number", exclusiveMinimum: 0 }), minItems: 1 }
+    ],
+    errorMessage: "Use a length such as 5, or a list of them such as [8, 4]."
+  },
   stack: text,
   unit: { type: "string" },
   yaxis_id: text,
@@ -8106,6 +8132,7 @@ var CARD = {
   header: object({
     show: flag,
     title: text,
+    standard_format: flag,
     show_states: flag,
     colorize_states: flag,
     show_trend: flag
@@ -8351,6 +8378,9 @@ var Validator = class {
       }
     }
     if (typeof value === "number") return this.range(value, schema, path);
+    if (Array.isArray(value) && value.length < (schema.minItems ?? 0)) {
+      return [{ path, message: "should not be empty" }];
+    }
     if (Array.isArray(value) && schema.items) {
       const items = schema.items;
       return value.flatMap(

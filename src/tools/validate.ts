@@ -222,6 +222,9 @@ export class Validator {
       }
     }
     if (typeof value === "number") return this.range(value, schema, path);
+    if (Array.isArray(value) && value.length < (schema.minItems ?? 0)) {
+      return [{ path, message: "should not be empty" }];
+    }
     if (Array.isArray(value) && schema.items) {
       const items = schema.items;
       return value.flatMap((item, index) =>

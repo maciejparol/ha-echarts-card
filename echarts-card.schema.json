@@ -226,6 +226,12 @@
               "description": "Default: title.",
               "markdownDescription": "Default: `title`."
             },
+            "standard_format": {
+              "type": "boolean",
+              "description": "The title as on Home Assistant's own cards: larger, and as your theme styles it. Default: false.",
+              "markdownDescription": "The title as on Home Assistant's own cards: larger, and as your theme styles it.\n\nDefault: `false`.",
+              "default": false
+            },
             "show_states": {
               "type": "boolean",
               "description": "Each series' value in the header. Default: true for line.",
@@ -346,8 +352,8 @@
             "string",
             "number"
           ],
-          "description": "The date picker to follow, when the dashboard has several, as set on the picker. Default: energy.",
-          "markdownDescription": "The date picker to follow, when the dashboard has several, as set on the picker.\n\nDefault: `energy`."
+          "description": "The date picker to follow, when it has a collection_key of its own: the same one as on the picker. Default: the dashboard's.",
+          "markdownDescription": "The date picker to follow, when it has a `collection_key` of its own: the same one as on the picker.\n\nDefault: the dashboard's."
         },
         "bin_size": {
           "type": "number",
@@ -554,6 +560,26 @@
           "description": "Default: 2.",
           "markdownDescription": "Default: `2`.",
           "default": 2
+        },
+        "stroke_dash": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1
+            }
+          ],
+          "errorMessage": "Use a length such as 5, or a list of them such as [8, 4].",
+          "description": "Dash a line or the edge of an area: how long the dashes and the gaps are, e.g. 5, or a list of both, e.g. [8, 4]. See recipes. Default: 0.",
+          "markdownDescription": "Dash a line or the edge of an area: how long the dashes and the gaps are, e.g. `5`, or a list of both, e.g. `[8, 4]`. See [recipes](https://github.com/maciejparol/ha-echarts-card#dashed-and-dotted-lines).\n\nDefault: `0`.",
+          "default": 0
         },
         "stack": {
           "type": [

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { normalizeConfig } from "../src/config";
 import { parseDuration } from "../src/duration";
 import { CARD_REF, SCHEMA } from "../src/tools/schema";
 import { closest, Unresolved, Validator } from "../src/tools/validate";
@@ -53,6 +54,40 @@ describe("the options' schema", () => {
 
   it.each(["~", "|5|", "big", "~abc"])("turns down %j as an axis bound", (value) => {
     expect(issues({ yaxis: [{ max: value }] })[0]?.path).toEqual(["yaxis", 0, "max"]);
+  });
+
+  it.each([0, 5, 2.5, [8, 4], [6]])("takes %j as dashes, as the card does", (value) => {
+    const series = [{ entity: "sensor.a", stroke_dash: value }];
+    expect(issues({ series })).toEqual([]);
+    expect(() => normalizeConfig(card({ series }))).not.toThrow();
+  });
+
+  it.each([
+    [-5, [], "-5: Use a length such as 5, or a list of them such as [8, 4]."],
+    [
+      "dashed",
+      [],
+      '"dashed": Use a length such as 5, or a list of them such as [8, 4].',
+    ],
+    [[], [], "Use a length such as 5, or a list of them such as [8, 4]."],
+    [[8, -4], [1], "should be more than 0, not -4"],
+    [[0, 6], [0], "should be more than 0, not 0"],
+  ])("turns down %j as dashes, as the card does", (value, at, message) => {
+    const series = [{ entity: "sensor.a", stroke_dash: value }];
+    expect(issues({ series })).toEqual([
+      { path: ["series", 0, "stroke_dash", ...at], message },
+    ]);
+    expect(() => normalizeConfig(card({ series }))).toThrow(/stroke_dash/);
+  });
+
+  it("takes a title in Home Assistant's own format", () => {
+    expect(issues({ header: { standard_format: true } })).toEqual([]);
+    expect(issues({ header: { standard_format: "yes" } })).toEqual([
+      {
+        path: ["header", "standard_format"],
+        message: 'should be true or false, not "yes"',
+      },
+    ]);
   });
 
   it("takes the names apexcharts-card uses", () => {

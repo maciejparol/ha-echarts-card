@@ -37,6 +37,7 @@ export interface Schema {
   maximum?: number;
   exclusiveMinimum?: number;
   items?: Schema;
+  minItems?: number;
   properties?: Record<string, Schema>;
   required?: string[];
   additionalProperties?: boolean | Schema;
@@ -191,6 +192,13 @@ const SERIES = {
   color,
   opacity: { type: "number", minimum: 0, maximum: 1 },
   stroke_width: { type: "number", minimum: 0 },
+  stroke_dash: {
+    anyOf: [
+      { type: "number", minimum: 0 },
+      { ...list({ type: "number", exclusiveMinimum: 0 }), minItems: 1 },
+    ],
+    errorMessage: "Use a length such as 5, or a list of them such as [8, 4].",
+  },
   stack: text,
   unit: { type: "string" },
   yaxis_id: text,
@@ -297,6 +305,7 @@ const CARD = {
   header: object({
     show: flag,
     title: text,
+    standard_format: flag,
     show_states: flag,
     colorize_states: flag,
     show_trend: flag,
