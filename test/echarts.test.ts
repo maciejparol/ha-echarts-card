@@ -12,6 +12,8 @@ interface Fake {
   getWidth: () => number;
   getOption: () => Record<string, unknown>;
   zoom: { startValue?: number; endValue?: number };
+  mouse: Map<string, (event: { offsetX: number; offsetY: number }) => void>;
+  setCursorStyle: ReturnType<typeof vi.fn>;
 }
 
 const fakes = vi.hoisted(() => [] as Fake[]);
@@ -35,6 +37,8 @@ vi.mock("echarts/core", async (original) => ({
       getWidth: () => 400,
       getOption: () => ({ dataZoom: [fake.zoom] }),
       zoom: {},
+      mouse: new Map(),
+      setCursorStyle: vi.fn(),
     };
     fakes.push(fake);
     return {
@@ -42,6 +46,15 @@ vi.mock("echarts/core", async (original) => ({
       on: (event: string, handler: (event: unknown) => void) => {
         fake.handlers.set(event, handler);
       },
+      getZr: () => ({
+        on: (
+          event: string,
+          handler: (event: { offsetX: number; offsetY: number }) => void,
+        ) => {
+          fake.mouse.set(event, handler);
+        },
+        setCursorStyle: fake.setCursorStyle,
+      }),
       dispose: vi.fn(),
     };
   },
@@ -109,6 +122,140 @@ describe("groups of charts", () => {
     expect(second?.dispatchAction).not.toHaveBeenCalled();
     expect(garden?.dispatchAction).not.toHaveBeenCalled();
     expect(dial?.dispatchAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("the layer over the chart", () => {
+  beforeEach(() => {
+    fakes.length = 0;
+  });
+
+  const track = { color: () => "red", border: "white", size: 10, beat: "red" };
+  const lineOption = (extra: Record<string, unknown> = {}) => ({
+    ...timeOption,
+    animation: true,
+    animationDuration: 900,
+    animationDurationUpdate: 450,
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "line", lineStyle: { color: "gray", type: [4, 4] } },
+    },
+    series: [
+      {
+        id: "s0",
+        name: "Power",
+        data: [
+          [1000, 1],
+          [2000, 2],
+        ],
+        track,
+      },
+    ],
+    ...extra,
+  });
+  const draw = (option: Record<string, unknown> = lineOption()) => {
+    const host = document.createElement("div");
+    const chart = createChart(host, "canvas");
+    const [fake] = fakes;
+    if (!fake) throw new Error("no chart");
+    fake.pixel = [100, 50];
+    chart.setOption(option);
+    const point = (value?: number) => {
+      fake.handlers.get("updateAxisPointer")?.({
+        axesInfo: value === undefined ? [] : [{ axisDim: "x", value }],
+      });
+    };
+    const count = (name: string) => host.querySelectorAll(name).length;
+    const cursor = () => host.querySelector<HTMLElement>(".cursor");
+    return { chart, fake, host, point, count, cursor };
+  };
+
+  it("draws the pointer line and the dots instead of the chart", () => {
+    const { fake, point, count, cursor } = draw();
+    expect(fake.setOption.mock.calls[0]?.[0]).toMatchObject({
+      axisPointer: { triggerEmphasis: false },
+      tooltip: { trigger: "axis", axisPointer: { type: "none" } },
+    });
+    expect(cursor()?.hidden).toBe(true);
+    point(2000);
+    expect(cursor()?.hidden).toBe(false);
+    expect(cursor()?.style.height).toBe("200px");
+    expect(count(".spot")).toBe(1);
+    point(1500);
+    expect(count(".spot")).toBe(0);
+    point();
+    expect(cursor()?.hidden).toBe(true);
+  });
+
+  it("leaves another kind of pointer to the chart", () => {
+    const { fake, point, count, cursor } = draw(
+      lineOption({ tooltip: { axisPointer: { type: "cross" } } }),
+    );
+    expect(fake.setOption.mock.calls[0]?.[0]).toMatchObject({
+      tooltip: { axisPointer: { type: "cross" } },
+    });
+    point(2000);
+    expect(cursor()?.hidden).toBe(true);
+    expect(count(".spot")).toBe(1);
+  });
+
+  it("lets a chart of columns highlight what is under the pointer", () => {
+    const { fake } = draw(
+      lineOption({ series: [{ id: "s0", type: "bar", data: [] }] }),
+    );
+    expect(fake.setOption.mock.calls[0]?.[0]).toMatchObject({
+      axisPointer: { triggerEmphasis: true },
+    });
+  });
+
+  it("pulses at the latest point until the series is hidden in the legend", () => {
+    const { fake, point, count } = draw();
+    point(2000);
+    expect(count(".beat")).toBe(1);
+    fake.handlers.get("legendselectchanged")?.({ selected: { Power: false } });
+    expect(count(".beat")).toBe(0);
+    expect(count(".spot")).toBe(0);
+    fake.handlers.get("legendselectchanged")?.({ selected: { Power: true } });
+    expect(count(".beat")).toBe(1);
+  });
+
+  it("drops what is outside the plot", () => {
+    const { chart, fake, count } = draw();
+    fake.pixel = [500, 50];
+    chart.resize();
+    expect(count(".beat")).toBe(0);
+  });
+
+  it("moves the pulse together with the line", () => {
+    const { chart, host } = draw();
+    const glide = () =>
+      host.querySelector<HTMLElement>(".live")?.style.getPropertyValue("--glide");
+    expect(glide()).toBe("0ms");
+    chart.setOption(lineOption());
+    expect(glide()).toBe("450ms");
+    chart.resize();
+    expect(glide()).toBe("0ms");
+  });
+
+  it("takes a click on a dot for its series, and any other for what is there", () => {
+    const { chart, fake, point } = draw();
+    const clicks: unknown[] = [];
+    chart.on("click", (params) => clicks.push(params));
+    chart.onMove(() => undefined);
+    const click = (offsetX: number, offsetY: number) => {
+      fake.handlers.get("click")?.({ seriesId: "bar", event: { offsetX, offsetY } });
+      fake.mouse.get("click")?.({ offsetX, offsetY });
+    };
+    point(2000);
+    click(103, 52);
+    expect(clicks).toEqual([{ seriesId: "s0", at: [103, 52] }]);
+    click(140, 52);
+    expect(clicks[1]).toMatchObject({ seriesId: "bar", at: [140, 52] });
+    expect(clicks).toHaveLength(2);
+    fake.mouse.get("mousemove")?.({ offsetX: 140, offsetY: 52 });
+    expect(fake.setCursorStyle).not.toHaveBeenCalled();
+    fake.mouse.get("mousemove")?.({ offsetX: 103, offsetY: 52 });
+    expect(fake.setCursorStyle).toHaveBeenCalledWith("pointer");
   });
 });
 

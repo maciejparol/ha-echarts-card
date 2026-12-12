@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildOption } from "../src/options";
 import type { Json } from "../src/options/common";
+import { tracksOf } from "../src/tracks";
 import { DAY, NOW, buildContext, computed } from "./fixtures";
 
 const recent = computed([
@@ -17,13 +18,12 @@ describe("reduced motion", () => {
       ...buildContext({ series: [{ entity: "sensor.a" }] }, [recent]),
       still: true,
     });
-    const pulse = (option: Json) =>
-      (option.series as Json[]).find((item) => item.id === "s0-pulse");
+    const beat = (option: Json) => tracksOf(option)[0]?.track.beat;
 
     expect(moving.animation).toBe(true);
-    expect(pulse(moving)?.type).toBe("effectScatter");
+    expect(beat(moving)).toBeDefined();
     expect(still.animation).toBe(false);
-    expect(pulse(still)).toMatchObject({ type: "scatter", rippleEffect: undefined });
+    expect(beat(still)).toBeUndefined();
     expect((still.tooltip as Json).transitionDuration).toBe(0);
   });
 });

@@ -3,6 +3,7 @@ import type { Computed } from "../data/series";
 import { LINE_FONT, textWidth, type FitNow } from "../labels";
 import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
 import { alpha, fade, type Theme } from "../theme";
+import type { Track } from "../tracks";
 import type { MarkLine, Point, Series, YAxisConfig } from "../types";
 import { convert } from "../units";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
@@ -351,6 +352,7 @@ const ghostItem = (
       join: "round",
     },
     itemStyle: { color, borderColor: theme.background, borderWidth: 2 },
+    track: { color: () => color, border: theme.background, size: 9 } satisfies Track,
   };
 };
 
@@ -509,6 +511,8 @@ export const buildTimeseries = (source: BuildContext): Json => {
   const averages = new Map<string, Series>();
   let marker = config.show.nowMarker ?? span.end > now + 60_000;
 
+  const lines = shown.some(({ type }) => type === "line" || type === "area");
+
   for (const series of shown) {
     const index = series.index;
     const computed = data[index];
@@ -537,7 +541,8 @@ export const buildTimeseries = (source: BuildContext): Json => {
       yAxisIndex,
       z: 3,
       label,
-      emphasis: { focus: "series" },
+      silent: series.type === "line" || series.type === "area",
+      emphasis: { focus: "series", disabled: lines && series.type === "column" },
       blur: {
         lineStyle: { opacity: 0.2 },
         areaStyle: { opacity: 0.05 },
@@ -664,6 +669,15 @@ export const buildTimeseries = (source: BuildContext): Json => {
           : undefined,
       };
 
+      const track: Track = {
+        color: thresholds
+          ? (value) => thresholdColor(context, series, value, color)
+          : () => color,
+        border: theme.background,
+        size: 10,
+      };
+      item.track = track;
+
       const lastIndex = points.findLastIndex(([, value]) => value !== null);
       const last = points[lastIndex];
       if (
@@ -675,12 +689,12 @@ export const buildTimeseries = (source: BuildContext): Json => {
         const pulseColor = thresholds
           ? thresholdColor(context, series, last[1], color)
           : color;
+        if (!context.still) track.beat = pulseColor;
         pulse = {
           id: `${series.id}-pulse`,
           name: names[index],
-          type: context.still ? "scatter" : "effectScatter",
+          type: "scatter",
           yAxisIndex,
-          zlevel: 1,
           data:
             series.stack === undefined
               ? [last]
@@ -689,13 +703,10 @@ export const buildTimeseries = (source: BuildContext): Json => {
                   .map(([at], position) => [at, position === lastIndex ? 0 : null]),
           stack: series.stack,
           symbolSize: 8,
-          z: 5,
+          z: 6,
           silent: true,
           tooltip: { show: false },
           legendHoverLink: false,
-          rippleEffect: context.still
-            ? undefined
-            : { brushType: "stroke", scale: 3.6, period: 3.2, number: 2 },
           itemStyle: { color: pulseColor, shadowBlur: 12, shadowColor: pulseColor },
         };
       }
