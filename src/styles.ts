@@ -120,6 +120,12 @@ export const cardStyles = css`
     position: absolute;
     inset: 6px 8px 8px;
   }
+  .curtain {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
   .live {
     position: absolute;
     inset: 0;

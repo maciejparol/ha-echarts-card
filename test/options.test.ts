@@ -72,6 +72,19 @@ describe("time series", () => {
     expect(option.animationDurationUpdate).toBe(450);
   });
 
+  it("unrolls lines, areas and bands, and lets the rest grow its own way", () => {
+    const entrance = (...types: string[]) =>
+      buildOption(
+        buildContext(
+          { series: types.map((type) => ({ entity: "sensor.a", type })) },
+          types.map(() => line),
+        ),
+      ).entrance;
+    expect(entrance("line", "area")).toBe("curtain");
+    expect(entrance("line", "column")).toBeUndefined();
+    expect(entrance("scatter")).toBeUndefined();
+  });
+
   it("keeps the highlight of columns unless lines would be drawn again with it", () => {
     const emphasis = (...types: string[]) =>
       seriesOf(

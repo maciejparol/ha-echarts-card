@@ -64,6 +64,7 @@ statistics.
 | `src/theme.ts`, `src/format.ts` | Colors from the Home Assistant theme; numbers and dates in the user's language.    |
 | `src/echarts.ts`                | The parts of ECharts that are bundled.                                             |
 | `src/layer.ts`                  | The pointer, its dots and the pulse, over the chart so that it is not drawn again. |
+| `src/curtain.ts`                | Uncovers lines and areas when a card opens, so that they are drawn only once.      |
 | `demo/`                         | The live demo, on a mocked Home Assistant.                                         |
 | `src/tools/`                    | The configuration check, the JSON schema and `llms.txt`, none of it in the card.   |
 
