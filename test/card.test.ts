@@ -332,7 +332,7 @@ describe("echarts-card", () => {
       expect(callWS).toHaveBeenCalledTimes(1);
       expect(windowOf(callWS.mock.lastCall)).toEqual([
         new Date(NOW - 7 * DAY).toISOString(),
-        new Date(NOW).toISOString(),
+        new Date(NOW - 1).toISOString(),
         "day",
       ]);
       energy.select(NOW - DAY, NOW);
@@ -340,7 +340,7 @@ describe("echarts-card", () => {
       expect(callWS).toHaveBeenCalledTimes(2);
       expect(windowOf(callWS.mock.lastCall)).toEqual([
         new Date(NOW - DAY).toISOString(),
-        new Date(NOW).toISOString(),
+        new Date(NOW - 1).toISOString(),
         "hour",
       ]);
     });
@@ -387,7 +387,7 @@ describe("echarts-card", () => {
       await settle(card);
       expect(windowOf(callWS.mock.lastCall)).toEqual([
         new Date(NOW - 2 * DAY).toISOString(),
-        new Date(NOW - DAY).toISOString(),
+        new Date(NOW - DAY - 1).toISOString(),
         "hour",
       ]);
     });
@@ -413,7 +413,7 @@ describe("echarts-card", () => {
       await settle(card);
       expect(windowOf(callWS.mock.lastCall)).toEqual([
         new Date(NOW - 7 * DAY).toISOString(),
-        new Date(NOW).toISOString(),
+        new Date(NOW - 1).toISOString(),
         "day",
       ]);
       expect(other.subscribe.mock.results[0]?.value).toHaveBeenCalledTimes(1);
@@ -434,7 +434,7 @@ describe("echarts-card", () => {
       await settle(card);
       await vi.advanceTimersByTimeAsync(10_000);
       const [start, end] = windowOf(callWS.mock.lastCall);
-      expect(Date.parse(String(end)) - Date.parse(String(start))).toBe(DAY);
+      expect(Date.parse(String(end)) - Date.parse(String(start))).toBe(DAY - 1);
     });
   });
 

@@ -314,9 +314,14 @@ const statisticsOf = (id: string, message: Record<string, unknown>) => {
   if (!numeric?.stateClass) return undefined;
   const period = PERIODS[message.period as string] ?? HOUR;
   const start = Date.parse(message.start_time as string);
-  const end = Math.min(Date.parse(message.end_time as string), Date.now());
+  const end = Date.parse(message.end_time as string);
+  const now = Date.now();
   const rows = [];
-  for (let at = Math.floor(start / period) * period; at + period <= end; at += period) {
+  for (
+    let at = Math.floor(start / period) * period;
+    at < end && at + period <= now;
+    at += period
+  ) {
     const samples = Array.from({ length: 12 }, (_, index) =>
       (id === "sensor.energy" ? power : numeric.value)(at + (index * period) / 12),
     );
