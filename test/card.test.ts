@@ -186,6 +186,19 @@ describe("echarts-card", () => {
       ]);
     });
 
+    it("loads all of an earlier month, whose days can move", async () => {
+      const callWS = vi.fn<CallWS>(() => Promise.resolve(history));
+      await mount(
+        { series: [{ entity: "sensor.temperature", offset: "-1month" }] },
+        fakeHass([temperature("21.5", NOW - HOUR)], callWS),
+      );
+      await vi.advanceTimersByTimeAsync(15 * MINUTE);
+      expect(callWS).toHaveBeenCalledTimes(2);
+      const again = request(callWS.mock.lastCall);
+      expect(again?.include_start_time_state).toBeUndefined();
+      expect(again?.start_time).toBe(new Date(2026, 10, 4, 12, 15).toISOString());
+    });
+
     it("loads the whole window again after an error", async () => {
       let fail = true;
       const callWS = vi.fn<CallWS>(() =>

@@ -1,8 +1,9 @@
 import type { HassEntity, HomeAssistant } from "../ha";
+import { isZero } from "../duration";
 import type { Span } from "../span";
 import type { ChartType, Point, Series, StatPeriod, Statistics } from "../types";
 import { boxesOf, groupBy, reduce, valuesOf, type Box } from "./aggregate";
-import { startOf } from "../span";
+import { addUnits, move, offsetSpan, shift, startOf } from "../span";
 import { valueAt } from "./stats";
 import {
   fetchHistory,
@@ -15,10 +16,12 @@ import {
 } from "./history";
 
 const DAY = 86_400_000;
+const A_DAY = { months: 0, ms: DAY };
 
 export interface HistorySource {
   kind: "history";
   states: RawState[];
+  until?: number;
   points?: Point[];
   pointsOf?: Series;
 }
@@ -110,8 +113,27 @@ export const generatedPoints = (output: unknown): Point[] => {
   return points.sort((a, b) => a[0] - b[0]);
 };
 
-const shiftPoints = (points: Point[], by: number): Point[] =>
-  by ? points.map(([at, value]): Point => [at + by, value]) : points;
+type Shown = (at: number) => number;
+
+const shiftPoints = (points: Point[], shown: Shown | undefined): Point[] =>
+  shown ? points.map(([at, value]): Point => [shown(at), value]) : points;
+
+const shownAt = (
+  { offset }: Series,
+  span: Span,
+  period?: StatPeriod,
+): Shown | undefined => {
+  if (isZero(offset)) return undefined;
+  const by = span.start - shift(span.start, offset);
+  if (offset.ms % DAY === 0) {
+    if (period === "month") return (at) => move(at, offset, -1);
+    if (period === "day" || period === "week") {
+      const days = Math.round(by / DAY);
+      return (at) => addUnits(at, "day", days);
+    }
+  }
+  return (at) => at + by;
+};
 
 const TIME_KEYS = [
   "start",
@@ -179,9 +201,8 @@ export const loadSeries = async (
   chartType: ChartType,
   suited?: StatPeriod,
 ): Promise<Source> => {
-  const from = span.start + series.offsetMs;
-  const to = span.end + series.offsetMs;
-  const shift = -series.offsetMs;
+  const { start: from, end: to } = offsetSpan(span, series.offset);
+  const shown = shownAt(series, span);
 
   if (series.dataAttribute) return { kind: "attribute" };
 
@@ -193,11 +214,12 @@ export const loadSeries = async (
       hass,
       series,
     );
-    return { kind: "points", points: shiftPoints(generatedPoints(output), shift) };
+    return { kind: "points", points: shiftPoints(generatedPoints(output), shown) };
   }
 
   const statistics = statisticsFor(series, hass, chartType, suited);
   if (statistics) {
+    const shown = shownAt(series, span, statistics.period);
     if (series.type === "band") {
       const rows = await fetchStatistics(
         hass,
@@ -209,8 +231,8 @@ export const loadSeries = async (
       );
       return {
         kind: "band",
-        lower: shiftPoints(statisticPoints(rows, "min", statistics.align), shift),
-        upper: shiftPoints(statisticPoints(rows, "max", statistics.align), shift),
+        lower: shiftPoints(statisticPoints(rows, "min", statistics.align), shown),
+        upper: shiftPoints(statisticPoints(rows, "max", statistics.align), shown),
       };
     }
     if (series.type === "boxplot") {
@@ -222,7 +244,7 @@ export const loadSeries = async (
         statistics.period,
         ["min", "mean", "max"],
       );
-      return { kind: "boxes", boxes: statisticBoxes(rows, shift) };
+      return { kind: "boxes", boxes: statisticBoxes(rows, shown) };
     }
     const rows = await fetchStatistics(
       hass,
@@ -234,7 +256,7 @@ export const loadSeries = async (
     );
     if (rows.length > 0 || series.statistics) {
       const points = statisticPoints(rows, statistics.type, statistics.align);
-      return { kind: "points", points: shiftPoints(points, shift) };
+      return { kind: "points", points: shiftPoints(points, shown) };
     }
   }
 
@@ -242,7 +264,7 @@ export const loadSeries = async (
     SINGLE_VALUE.has(chartType) &&
     (series.aggregate ?? "last") === "last" &&
     !series.groupBy &&
-    series.offsetMs === 0
+    isZero(series.offset)
   ) {
     return { kind: "state" };
   }
@@ -256,7 +278,8 @@ export const loadSeries = async (
   );
   return {
     kind: "history",
-    states: shift ? states.map((state) => ({ ...state, t: state.t + shift })) : states,
+    states: shown ? states.map((state) => ({ ...state, t: shown(state.t) })) : states,
+    ...(to < span.end + from - span.start ? { until: shown ? shown(to) : to } : {}),
   };
 };
 
@@ -346,16 +369,16 @@ export const extendHistory = async (
   const fresh = await fetchHistory(
     hass,
     series.entity,
-    since + series.offsetMs,
-    span.end + series.offsetMs,
+    since + series.offset.ms,
+    span.end + series.offset.ms,
     series.attribute !== undefined,
     false,
   );
   const kept = search(source.states, (state) => state.t, since, true);
   const states = source.states.slice(0, kept);
   for (const state of fresh) {
-    const t = state.t - series.offsetMs;
-    if (t > since) states.push(series.offsetMs ? { ...state, t } : state);
+    const t = state.t - series.offset.ms;
+    if (t > since) states.push(series.offset.ms ? { ...state, t } : state);
   }
   const next: HistorySource = { kind: "history", states };
   trim(next, span.start);
@@ -429,22 +452,23 @@ export const computeSeries = (
 
   if (source.kind === "attribute") {
     const attributes = entity?.attributes ?? {};
+    const shown = shownAt(series, context);
     const seen = new Set<number>();
     const points = (series.dataAttribute ?? [])
       .flatMap((name) => attributePoints(attributes[name], series.dataKeys))
       .sort((a, b) => a[0] - b[0])
       .filter(([at]) => !seen.has(at) && seen.add(at))
       .map(([at, raw]): Point => [
-        at - series.offsetMs,
+        shown ? shown(at) : at,
         raw === null ? null : finalValue(series, raw, hass, entity),
       ]);
     const step = stepOf(points);
-    const shown = points.filter(([at]) => at + (step ?? 0) > start && at <= end);
-    const current = valueAt(shown, now);
+    const inside = points.filter(([at]) => at + (step ?? 0) > start && at <= end);
+    const current = valueAt(inside, now);
     const value = series.aggregate
-      ? reduce(valuesOf(shown), series.aggregate)
-      : (current ?? lastValue(shown));
-    return { points: shown, step, value, first: firstValue(shown) };
+      ? reduce(valuesOf(inside), series.aggregate)
+      : (current ?? lastValue(inside));
+    return { points: inside, step, value, first: firstValue(inside) };
   }
 
   if (source.kind === "boxes") {
@@ -475,7 +499,7 @@ export const computeSeries = (
     const anchor = startOf(start, "day");
     return boxSeries(
       series,
-      boxesOf(clip(points, start, end), series.groupBy?.durationMs ?? DAY, anchor),
+      boxesOf(clip(points, start, end), series.groupBy?.duration ?? A_DAY, anchor),
     );
   }
 
@@ -484,7 +508,8 @@ export const computeSeries = (
   } else {
     points = clip(points, start, end);
     const line = series.type === "line" || series.type === "area";
-    const target = series.extendTo === "end" ? end : Math.min(now, end);
+    const until = source.kind === "history" ? (source.until ?? end) : end;
+    const target = Math.min(series.extendTo === "end" ? end : now, end, until);
     const last = points[points.length - 1];
     if (
       source.kind === "history" &&
@@ -519,14 +544,17 @@ const boxSeries = (series: Series, boxes: Box[]): Computed => {
   return { points, boxes, value, first: firstValue(points) };
 };
 
-const statisticBoxes = (rows: readonly StatisticRow[], shift: number): Box[] =>
+const statisticBoxes = (
+  rows: readonly StatisticRow[],
+  shown: Shown = (at) => at,
+): Box[] =>
   rows.flatMap((row): Box[] => {
     const { min, mean, max } = row;
     if (typeof min !== "number" || typeof max !== "number") return [];
     return [
       {
-        start: statisticTime(row, "start") + shift,
-        end: statisticTime(row, "end") + shift,
+        start: shown(statisticTime(row, "start")),
+        end: shown(statisticTime(row, "end")),
         min,
         q1: null,
         median: typeof mean === "number" ? mean : (min + max) / 2,

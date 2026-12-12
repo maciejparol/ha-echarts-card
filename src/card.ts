@@ -17,6 +17,7 @@ import {
   type Computed,
   type Source,
 } from "./data/series";
+import { isZero, NO_TIME } from "./duration";
 import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
 import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
 import { configForm } from "./editor";
@@ -545,7 +546,11 @@ export class EChartsCard extends LitElement {
   private window(now: number): Span {
     const config = this.config;
     if (config?.energy && this.energyPeriod) return this.energyPeriod;
-    return computeSpan(now, config?.graphSpanMs ?? 0, config?.span ?? { offsetMs: 0 });
+    return computeSpan(
+      now,
+      config?.graphSpan ?? NO_TIME,
+      config?.span ?? { offset: NO_TIME },
+    );
   }
 
   private watchEnergy(): void {
@@ -632,7 +637,9 @@ export class EChartsCard extends LitElement {
       const sources = await Promise.all(
         config.series.map((series, index) => {
           const source = previous[index];
-          return since !== undefined && source?.kind === "history"
+          return since !== undefined &&
+            source?.kind === "history" &&
+            series.offset.months === 0
             ? extendHistory(hass, series, source, since, span)
             : loadSeries(hass, series, span, config.chartType, suited);
         }),
@@ -671,7 +678,7 @@ export class EChartsCard extends LitElement {
       if (!entity) continue;
       this.seen.set(series.index, entity.last_updated);
       const source = this.sources[series.index];
-      if (source?.kind !== "history" || series.offsetMs !== 0) continue;
+      if (source?.kind !== "history" || !isZero(series.offset)) continue;
       const at = stateTime(entity);
       if (at > (source.states.at(-1)?.t ?? -Infinity)) {
         addState(source, { t: at, s: entity.state, a: entity.attributes }, start);
@@ -698,7 +705,7 @@ export class EChartsCard extends LitElement {
         continue;
       }
       const source = this.sources[series.index];
-      if (source?.kind === "history" && series.offsetMs === 0) {
+      if (source?.kind === "history" && isZero(series.offset)) {
         addState(
           source,
           { t: stateTime(entity), s: entity.state, a: entity.attributes },
@@ -789,7 +796,7 @@ export class EChartsCard extends LitElement {
         names.push(
           original === undefined
             ? own
-            : `${original} (${fmt.ago(series.compare?.ms ?? 0)})`,
+            : `${original} (${fmt.ago(series.compare?.duration ?? NO_TIME)})`,
         );
         return names;
       }, []),

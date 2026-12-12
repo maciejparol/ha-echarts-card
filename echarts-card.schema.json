@@ -768,8 +768,8 @@
                 }
               ],
               "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
-              "description": "The length of each group. Whole days follow the calendar, so a day stays midnight to midnight when the clocks change. Default: 1h.",
-              "markdownDescription": "The length of each group. Whole days follow the calendar, so a day stays midnight to midnight when the clocks change.\n\nDefault: `1h`.",
+              "description": "The length of each group. Whole days, months and years follow the calendar, so a day stays midnight to midnight when the clocks change. Default: 1h.",
+              "markdownDescription": "The length of each group. Whole days, months and years follow the calendar, so a day stays midnight to midnight when the clocks change.\n\nDefault: `1h`.",
               "default": "1h"
             },
             "fill": {

@@ -67,10 +67,13 @@ describe("the visual editor", () => {
       yaxis: [{ id: "a", min: "", max: "~10" }],
     });
     expect(config.title).toBeUndefined();
-    expect(config.graphSpanMs).toBe(24 * 3_600_000);
+    expect(config.graphSpan).toEqual({ months: 0, ms: 24 * 3_600_000 });
     expect(config.show.zoom).toBe(true);
     expect(config.series).toHaveLength(1);
-    expect(config.series[0]).toMatchObject({ offsetMs: 0, name: undefined });
+    expect(config.series[0]).toMatchObject({
+      offset: { months: 0, ms: 0 },
+      name: undefined,
+    });
     expect(config.yaxis[0]).toEqual({ id: "a", max: "~10" });
     expect(
       normalizeConfig({

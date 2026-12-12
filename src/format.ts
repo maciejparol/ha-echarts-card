@@ -1,3 +1,4 @@
+import { lengthOf, type Duration } from "./duration";
 import type { HomeAssistant } from "./ha";
 
 const NUMBER_LOCALES: Readonly<Record<string, string | undefined>> = {
@@ -45,12 +46,10 @@ export interface Formatter {
   month(at: number): string;
   duration(ms: number): string;
   percent(value: number): string;
-  ago(ms: number): string;
+  ago(duration: Duration): string;
 }
 
 const AGO: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 365 * 86_400_000],
-  ["month", 30 * 86_400_000],
   ["week", 7 * 86_400_000],
   ["day", 86_400_000],
   ["hour", 3_600_000],
@@ -120,8 +119,14 @@ export const formatter = (
     date: (at) => date.format(at),
     dateTime: (at) => dateTime.format(at),
     weekday: (at) => weekday.format(at),
-    ago: (ms) => {
-      const size = Math.abs(ms);
+    ago: (duration) => {
+      const { months, ms } = duration;
+      if (months !== 0 && ms === 0) {
+        return months % 12 === 0
+          ? relative.format(-Math.abs(months / 12), "year")
+          : relative.format(-Math.abs(months), "month");
+      }
+      const size = Math.abs(lengthOf(duration));
       const [unit, length] = AGO.find(
         ([, length]) => size >= length && size % length === 0,
       ) ?? ["minute", 60_000];

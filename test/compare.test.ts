@@ -34,18 +34,30 @@ describe("compare", () => {
       ["s4", "sensor.energy", "compare", 2],
     ]);
     const [, , , power, energy] = series;
-    expect(power).toMatchObject({ offsetMs: -DAY, stack: undefined, name: undefined });
+    expect(power).toMatchObject({
+      offset: { months: 0, ms: -DAY },
+      stack: undefined,
+      name: undefined,
+    });
     expect(power?.show).toMatchObject({
       in_header: false,
       pulse: false,
       extremas: false,
     });
     expect(energy).toMatchObject({
-      offsetMs: -7 * DAY,
+      offset: { months: 0, ms: -7 * DAY },
       name: "Last week",
       color: "red",
     });
     expect(power && statisticsFor(power, fakeHass(), "line")).toBeUndefined();
+  });
+
+  it("goes back by whole months, on top of an offset", () => {
+    const { series } = config({
+      series: [{ entity: "sensor.power", offset: "-1d", compare: "1month" }],
+    });
+    expect(series[1]?.offset).toEqual({ months: -1, ms: -DAY });
+    expect(series[1]?.compare?.duration).toEqual({ months: 1, ms: 0 });
   });
 
   it("keeps to charts over time, and needs a length", () => {
@@ -63,12 +75,16 @@ describe("compare", () => {
 
   it("says how long ago in the user's language", () => {
     const en = formatter(fakeHass());
-    expect(en.ago(DAY)).toBe("yesterday");
-    expect(en.ago(7 * DAY)).toBe("last week");
-    expect(en.ago(2 * HOUR)).toBe("2 hours ago");
-    expect(en.ago(36 * HOUR)).toBe("36 hours ago");
+    expect(en.ago({ months: 0, ms: DAY })).toBe("yesterday");
+    expect(en.ago({ months: 0, ms: 7 * DAY })).toBe("last week");
+    expect(en.ago({ months: 0, ms: 2 * HOUR })).toBe("2 hours ago");
+    expect(en.ago({ months: 0, ms: 36 * HOUR })).toBe("36 hours ago");
+    expect(en.ago({ months: 1, ms: 0 })).toBe("last month");
+    expect(en.ago({ months: 18, ms: 0 })).toBe("18 months ago");
+    expect(en.ago({ months: 24, ms: 0 })).toBe("2 years ago");
+    expect(en.ago({ months: 0, ms: 30 * DAY })).toBe("30 days ago");
     const pl = formatter({ ...fakeHass(), locale: { language: "pl" } });
-    expect(pl.ago(DAY)).toBe("wczoraj");
+    expect(pl.ago({ months: 0, ms: DAY })).toBe("wczoraj");
   });
 
   it("writes durations with the user's language's units", () => {
