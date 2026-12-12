@@ -130,6 +130,7 @@ export const lineItems = (
         data: [[null, value]],
         symbol: "none",
         yAxisIndex: axis,
+        fitLine: value,
         silent: true,
         tooltip: { show: false },
         markLine: {

@@ -42,3 +42,32 @@ export const fitLabels = (
   }
   return patch;
 };
+
+const LINE_LABEL = 16;
+
+export const fitLineLabels = (
+  option: Record<string, unknown>,
+  hasRoom: (axis: number, value: number, above: number) => boolean | undefined,
+): Record<string, unknown>[] => {
+  const patch: Record<string, unknown>[] = [];
+  const list = Array.isArray(option.series) ? (option.series as unknown[]) : [];
+  for (const series of list) {
+    if (!series || typeof series !== "object") continue;
+    const { id, fitLine, yAxisIndex, markLine } = series as {
+      id?: unknown;
+      fitLine?: number;
+      yAxisIndex?: number;
+      markLine?: { label?: { position?: string } };
+    };
+    const label = markLine?.label;
+    if (typeof id !== "string" || fitLine === undefined || !label) continue;
+    const room = hasRoom(yAxisIndex ?? 0, fitLine, LINE_LABEL);
+    if (room === undefined) continue;
+    const position = room ? "insideEndTop" : "insideEndBottom";
+    if (label.position !== position) {
+      label.position = position;
+      patch.push({ id, markLine: { label: { position } } });
+    }
+  }
+  return patch;
+};

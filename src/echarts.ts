@@ -31,7 +31,7 @@ import {
 } from "echarts/components";
 import { init, use, type EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
-import { fitLabels } from "./labels";
+import { fitLabels, fitLineLabels } from "./labels";
 import { fitPills, type PillGeometry } from "./pills";
 
 use([
@@ -192,9 +192,16 @@ export const createChart = (
     const pixel = chart.convertToPixel({ xAxisIndex: 0 }, value) as unknown;
     return typeof pixel === "number" && Number.isFinite(pixel) ? pixel : undefined;
   };
+  const hasRoom = (yAxisIndex: number, value: number, above: number) => {
+    const y = chart.convertToPixel({ yAxisIndex }, value) as unknown;
+    return typeof y === "number" && Number.isFinite(y)
+      ? chart.containPixel({ gridIndex: 0 }, [chart.getWidth() / 2, y - above])
+      : undefined;
+  };
   const fit = (option: Option) => [
     ...fitPills(option, geometry),
     ...fitLabels(option, axisPixel),
+    ...fitLineLabels(option, hasRoom),
   ];
   let painted: Option | undefined;
 
