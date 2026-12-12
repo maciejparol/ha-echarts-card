@@ -50,7 +50,7 @@ describe("groupBy", () => {
   ];
   const options = {
     func: "avg",
-    durationMs: 20,
+    duration: { months: 0, ms: 20 },
     fill: "last",
     start: 0,
     end: 60,
@@ -106,9 +106,9 @@ describe("groupBy", () => {
   });
 
   it("refuses too many buckets", () => {
-    expect(() => groupBy(points, { ...options, durationMs: 1, end: 100_000 })).toThrow(
-      /buckets/,
-    );
+    expect(() =>
+      groupBy(points, { ...options, duration: { months: 0, ms: 1 }, end: 100_000 }),
+    ).toThrow(/buckets/);
   });
 });
 
@@ -134,17 +134,30 @@ describe("boxes", () => {
   it("puts days and weeks on the calendar, and other periods from the anchor", () => {
     const at = new Date(2026, 11, 3, 15).getTime();
     const day = new Date(2026, 11, 3).getTime();
-    expect(periodOf(at, 86_400_000, 0)).toEqual({
+    expect(periodOf(at, { months: 0, ms: 86_400_000 }, 0)).toEqual({
       start: day,
       end: new Date(2026, 11, 4).getTime(),
     });
-    expect(periodOf(at, 7 * 86_400_000, 0).start).toBe(
+    expect(periodOf(at, { months: 0, ms: 7 * 86_400_000 }, 0).start).toBe(
       new Date(2026, 10, 30).getTime(),
     );
-    expect(periodOf(at, 6 * 3_600_000, day)).toEqual({
+    expect(periodOf(at, { months: 0, ms: 6 * 3_600_000 }, day)).toEqual({
       start: day + 12 * 3_600_000,
       end: day + 18 * 3_600_000,
     });
+  });
+
+  it("puts months, quarters and years on the calendar", () => {
+    const at = new Date(2026, 10, 12, 15).getTime();
+    const periods = [1, 3, 12].map((months) => periodOf(at, { months, ms: 0 }, 0));
+    expect(periods).toEqual([
+      {
+        start: new Date(2026, 10, 1).getTime(),
+        end: new Date(2026, 11, 1).getTime(),
+      },
+      { start: new Date(2026, 9, 1).getTime(), end: new Date(2027, 0, 1).getTime() },
+      { start: new Date(2026, 0, 1).getTime(), end: new Date(2027, 0, 1).getTime() },
+    ]);
   });
 
   it("summarizes the values of each period", () => {
@@ -156,7 +169,7 @@ describe("boxes", () => {
           [2, null],
           [10, 5],
         ],
-        10,
+        { months: 0, ms: 10 },
         0,
       ),
     ).toEqual([

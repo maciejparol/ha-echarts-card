@@ -1,4 +1,5 @@
-import { addUnits, startOf } from "../span";
+import { lengthOf, type Duration } from "../duration";
+import { addUnits, move, startOf } from "../span";
 import type { Fill, Func, Point } from "../types";
 import { extent } from "./stats";
 
@@ -45,17 +46,16 @@ export const reduce = (
 
 interface GroupOptions {
   func: Func;
-  durationMs: number;
+  duration: Duration;
   fill: Fill;
   start: number;
   end: number;
 }
 
-const edgesOf = (start: number, end: number, durationMs: number): number[] => {
-  const days = durationMs % DAY === 0 ? durationMs / DAY : 0;
+const edgesOf = (start: number, end: number, duration: Duration): number[] => {
   const edges = [start];
   for (let index = 1, at = start; at < end; index++) {
-    at = days ? addUnits(start, "day", index * days) : start + index * durationMs;
+    at = move(start, duration, index);
     edges.push(at);
   }
   return edges;
@@ -76,14 +76,14 @@ const bucketOf = (edges: readonly number[], time: number, hint: number): number 
 };
 
 export const groupBy = (points: readonly Point[], options: GroupOptions): Point[] => {
-  const { func, durationMs, fill, start, end } = options;
-  const count = Math.ceil((end - start) / durationMs);
+  const { func, duration, fill, start, end } = options;
+  const count = Math.ceil((end - start) / lengthOf(duration));
   if (count > MAX_BUCKETS) {
     throw new Error(
       `group_by would make ${count} buckets; use a longer duration or a shorter graph_span`,
     );
   }
-  const edges = edgesOf(start, end, durationMs);
+  const edges = edgesOf(start, end, duration);
   const stop = edges[edges.length - 1] ?? start;
   const buckets = edges.slice(0, -1).map((time) => ({ time, values: [] as number[] }));
   let before: number | null = null;
@@ -136,9 +136,17 @@ export const quantile = (sorted: readonly number[], share: number): number => {
 
 export const periodOf = (
   at: number,
-  durationMs: number,
+  duration: Duration,
   anchor: number,
 ): { start: number; end: number } => {
+  if (duration.months > 0 && duration.ms === 0) {
+    const date = new Date(at);
+    const months = date.getFullYear() * 12 + date.getMonth();
+    const past = months % duration.months;
+    const start = addUnits(startOf(at, "month"), "month", -past);
+    return { start, end: addUnits(start, "month", duration.months) };
+  }
+  const durationMs = lengthOf(duration);
   if (durationMs === DAY || durationMs === WEEK) {
     const unit = durationMs === DAY ? "day" : "week";
     const start = startOf(at, unit);
@@ -150,13 +158,13 @@ export const periodOf = (
 
 export const boxesOf = (
   points: readonly Point[],
-  durationMs: number,
+  duration: Duration,
   anchor: number,
 ): Box[] => {
   const groups = new Map<number, { end: number; values: number[] }>();
   for (const [at, value] of points) {
     if (value === null) continue;
-    const period = periodOf(at, durationMs, anchor);
+    const period = periodOf(at, duration, anchor);
     const group = groups.get(period.start);
     if (group) group.values.push(value);
     else groups.set(period.start, { end: period.end, values: [value] });

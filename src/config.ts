@@ -1,5 +1,12 @@
 import { parseActions } from "./actions";
-import { optionalDuration, parseDuration } from "./duration";
+import {
+  calendarDuration,
+  lengthOf,
+  minus,
+  NO_TIME,
+  optionalDuration,
+  parseDuration,
+} from "./duration";
 import { DEFAULT_COLLECTION } from "./energy";
 import type { EntityName, NamePart } from "./ha";
 import {
@@ -211,9 +218,10 @@ const compareOf = (raw: SeriesConfig["compare"], entity: string): Series["compar
   if (offset === undefined) {
     throw new Error(`compare of ${entity} needs an offset, such as 1d`);
   }
-  const ms = Math.abs(parseDuration(offset));
-  if (ms === 0) throw new Error(`compare of ${entity} must not be zero`);
-  return { ms, name, color };
+  const given = calendarDuration(offset);
+  const length = lengthOf(given);
+  if (length === 0) throw new Error(`compare of ${entity} must not be zero`);
+  return { duration: length < 0 ? minus(NO_TIME, given) : given, name, color };
 };
 
 const COMPARABLE = new Set<SeriesType>(["line", "area", "column", "scatter"]);
@@ -224,7 +232,7 @@ const comparisons = (series: Series[], chartType: ChartType): Series[] => {
     .filter((item) => item.compare && COMPARABLE.has(item.type))
     .map((item, position): Series => {
       const index = series.length + position;
-      const compare = item.compare ?? { ms: 0 };
+      const compare = item.compare ?? { duration: NO_TIME };
       return {
         ...item,
         index,
@@ -232,7 +240,7 @@ const comparisons = (series: Series[], chartType: ChartType): Series[] => {
         name: compare.name,
         color: compare.color ?? item.color,
         stack: undefined,
-        offsetMs: item.offsetMs - compare.ms,
+        offset: minus(item.offset, compare.duration),
         thresholds: [],
         trendline: false,
         role: "compare",
@@ -267,13 +275,13 @@ const normalizeSeries = (
     (raw.group_by?.func as string | undefined) === "raw" ? undefined : raw.group_by;
   const groupBy = grouped && {
     func: oneOf(FUNCS, grouped.func, `group_by func of ${entity}`) ?? "avg",
-    durationMs: parseDuration(grouped.duration ?? "1h"),
+    duration: calendarDuration(grouped.duration ?? "1h"),
     fill:
       grouped.fill === null
         ? "null"
         : (oneOf(FILLS, grouped.fill, `group_by fill of ${entity}`) ?? "last"),
   };
-  if (groupBy && groupBy.durationMs <= 0) {
+  if (groupBy && lengthOf(groupBy.duration) <= 0) {
     throw new Error(`group_by duration of ${entity} must be positive`);
   }
   const statistics =
@@ -317,7 +325,7 @@ const normalizeSeries = (
     stack: raw.stack ?? raw.stack_group,
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
-    offsetMs: optionalDuration(raw.offset) ?? 0,
+    offset: optionalDuration(raw.offset),
     compare: compareOf(raw.compare, entity),
     groupBy,
     statistics,
@@ -462,8 +470,8 @@ export const normalizeConfig = (input: unknown): Config => {
     };
   });
 
-  const graphSpanMs = parseDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
-  if (graphSpanMs <= 0) throw new Error("graph_span must be positive");
+  const graphSpan = calendarDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
+  if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
   const span = raw.span ?? {};
   if (span.start && span.end) throw new Error("Use either span.start or span.end");
   const updateIntervalMs = Math.max(
@@ -485,11 +493,11 @@ export const normalizeConfig = (input: unknown): Config => {
     raw,
     title,
     chartType,
-    graphSpanMs,
+    graphSpan,
     span: {
       start: oneOf(SPAN_UNITS, spanUnit(span.start), "span.start"),
       end: oneOf(SPAN_UNITS, spanUnit(span.end), "span.end"),
-      offsetMs: optionalDuration(span.offset) ?? 0,
+      offset: optionalDuration(span.offset),
     },
     updateIntervalMs,
     height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),

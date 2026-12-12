@@ -1,4 +1,5 @@
 import type { Actions, ActionsConfig } from "./actions";
+import type { Duration } from "./duration";
 import type { EntityName, NamePart } from "./ha";
 
 export const CHART_TYPES = [
@@ -203,7 +204,7 @@ export interface CardConfig extends ActionsConfig {
 
 interface GroupBy {
   func: Func;
-  durationMs: number;
+  duration: Duration;
   fill: Fill;
 }
 
@@ -237,8 +238,8 @@ export interface Series {
   stack?: string;
   unit?: string;
   yaxisId?: string;
-  offsetMs: number;
-  compare?: { ms: number; name?: string; color?: string };
+  offset: Duration;
+  compare?: { duration: Duration; name?: string; color?: string };
   compareOf?: number;
   groupBy?: GroupBy;
   statistics?: Partial<Statistics>;
@@ -279,8 +280,8 @@ export interface Config {
   raw: CardConfig;
   title?: string;
   chartType: ChartType;
-  graphSpanMs: number;
-  span: { start?: SpanUnit; end?: SpanUnit; offsetMs: number };
+  graphSpan: Duration;
+  span: { start?: SpanUnit; end?: SpanUnit; offset: Duration };
   updateIntervalMs: number;
   height: string;
   renderer: "canvas" | "svg";

@@ -1,3 +1,4 @@
+import type { Duration } from "./duration";
 import type { SpanUnit } from "./types";
 
 export interface Span {
@@ -33,14 +34,20 @@ export const startOf = (time: number, unit: SpanUnit): number => {
   return date.getTime();
 };
 
+const addMonths = (date: Date, amount: number): void => {
+  const day = date.getDate();
+  date.setMonth(date.getMonth() + amount);
+  if (date.getDate() !== day) date.setDate(0);
+};
+
 export const addUnits = (time: number, unit: SpanUnit, amount: number): number => {
   const date = new Date(time);
   switch (unit) {
     case "year":
-      date.setFullYear(date.getFullYear() + amount);
+      addMonths(date, 12 * amount);
       break;
     case "month":
-      date.setMonth(date.getMonth() + amount);
+      addMonths(date, amount);
       break;
     case "week":
       date.setDate(date.getDate() + 7 * amount);
@@ -60,21 +67,37 @@ export const addUnits = (time: number, unit: SpanUnit, amount: number): number =
 
 const DAY = 86_400_000;
 
-const move = (time: number, ms: number): number =>
-  ms % DAY === 0 ? addUnits(time, "day", ms / DAY) : time + ms;
+export const shift = (time: number, { months, ms }: Duration, times = 1): number =>
+  (months ? addUnits(time, "month", months * times) : time) + ms * times;
+
+export const move = (time: number, duration: Duration, times = 1): number => {
+  if (duration.ms % DAY !== 0) return shift(time, duration, times);
+  const at = shift(time, { months: duration.months, ms: 0 }, times);
+  return addUnits(at, "day", (duration.ms / DAY) * times);
+};
 
 export const computeSpan = (
   now: number,
-  graphSpanMs: number,
-  span: { start?: SpanUnit; end?: SpanUnit; offsetMs: number },
+  graphSpan: Duration,
+  span: { start?: SpanUnit; end?: SpanUnit; offset: Duration },
 ): Span => {
   if (span.start) {
-    const start = move(startOf(now, span.start), span.offsetMs);
-    return { start, end: move(start, graphSpanMs) };
+    const start = move(startOf(now, span.start), span.offset);
+    return { start, end: move(start, graphSpan) };
   }
   if (span.end) {
-    const end = move(addUnits(startOf(now, span.end), span.end, 1), span.offsetMs);
-    return { start: move(end, -graphSpanMs), end };
+    const end = move(addUnits(startOf(now, span.end), span.end, 1), span.offset);
+    return { start: move(end, graphSpan, -1), end };
   }
-  return { start: now - graphSpanMs + span.offsetMs, end: now + span.offsetMs };
+  const end = shift(now, span.offset);
+  return { start: shift(end, graphSpan, -1), end };
+};
+
+export const offsetSpan = (span: Span, offset: Duration): Span => {
+  const start = shift(span.start, offset);
+  const end = span.end + start - span.start;
+  const whole =
+    offset.months !== 0 &&
+    [span.start, span.end].every((at) => at === startOf(at, "month"));
+  return { start, end: whole ? Math.min(end, shift(span.end, offset)) : end };
 };

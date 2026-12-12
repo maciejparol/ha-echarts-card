@@ -12,7 +12,7 @@ describe("normalizeConfig", () => {
   it("fills in the defaults", () => {
     const normalized = config();
     expect(normalized.chartType).toBe("line");
-    expect(normalized.graphSpanMs).toBe(86_400_000);
+    expect(normalized.graphSpan).toEqual({ months: 0, ms: 86_400_000 });
     expect(normalized.updateIntervalMs).toBe(900_000);
     expect(normalized.height).toBe("220px");
     expect(normalized.header).toMatchObject({ show: true, showStates: true });
@@ -21,7 +21,7 @@ describe("normalizeConfig", () => {
       type: "line",
       curve: "smooth",
       strokeWidth: 2,
-      offsetMs: 0,
+      offset: { months: 0, ms: 0 },
       extendTo: "now",
       show: { in_header: true, in_chart: true, pulse: true, extremas: false },
     });
@@ -54,7 +54,10 @@ describe("normalizeConfig", () => {
   });
 
   it("uses a longer span for calendars", () => {
-    expect(config({ chart_type: "calendar" }).graphSpanMs).toBe(365 * 86_400_000);
+    expect(config({ chart_type: "calendar" }).graphSpan).toEqual({
+      months: 0,
+      ms: 365 * 86_400_000,
+    });
   });
 
   it("does not show states in the header of a donut", () => {
@@ -148,10 +151,10 @@ describe("normalizeConfig", () => {
         },
       ],
     }).series;
-    expect(series?.offsetMs).toBe(-86_400_000);
+    expect(series?.offset).toEqual({ months: 0, ms: -86_400_000 });
     expect(series?.groupBy).toEqual({
       func: "max",
-      durationMs: 1_800_000,
+      duration: { months: 0, ms: 1_800_000 },
       fill: "last",
     });
     expect(series?.statistics).toEqual({

@@ -360,8 +360,10 @@ weather entity, use `attribute: wind_bearing` and `attribute: wind_speed`.
 ## Configuration reference
 
 Durations are written as `90s`, `30min` (or `30m`), `6h`, `2d`, `1w`,
-`1month`, `1y`, and combined, as in `1h30min`. Colors are any CSS color or a
-theme variable such as `var(--red-color)`.
+`1month`, `1y`, and combined, as in `1h30min`. Months and years are those of
+the calendar: `1month` from 1 February ends on 1 March, and `1y` covers a
+leap year too. For a fixed length, write days, such as `30d`. Colors are any
+CSS color or a theme variable such as `var(--red-color)`.
 
 ### Card
 
@@ -428,7 +430,7 @@ theme variable such as `var(--red-color)`.
 | `compare`                                        |                   | Add this series from earlier, dashed, e.g. `1d` or `1w`; the tooltip tells the change. Or `{ offset, name, color }`. Charts over time only.                                                |
 | `tap_action`, `hold_action`, `double_tap_action` | the card's        | [Actions](https://www.home-assistant.io/dashboards/actions/) for the series' value in the header and its data in the chart.                                                                |
 | `group_by.func`                                  | `avg`             | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`.                                                                                                         |
-| `group_by.duration`                              | `1h`              | The length of each group. Whole days follow the calendar, so a day stays midnight to midnight when the clocks change.                                                                      |
+| `group_by.duration`                              | `1h`              | The length of each group. Whole days, months and years follow the calendar, so a day stays midnight to midnight when the clocks change.                                                    |
 | `group_by.fill`                                  | `last`            | Empty groups: `last` value, `zero` or `null` (a gap, quoted or not). Sums and counts fill with zero.                                                                                       |
 | `statistics`                                     |                   | Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). |
 | `transform`                                      |                   | JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === "on" ? 1 : 0;`                                                                            |

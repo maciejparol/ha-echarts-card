@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 868c063e6cb48efd
+// Built by pnpm run tools from sources 5114a2466d4ee55d
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7423,12 +7423,26 @@ var UNIT_MS = {
   year: 365 * DAY,
   years: 365 * DAY
 };
+var MONTHS_IN = {
+  mo: 1,
+  month: 1,
+  months: 1,
+  y: 12,
+  year: 12,
+  years: 12
+};
+var NO_TIME = { months: 0, ms: 0 };
+var minus = (a, b) => ({
+  months: a.months - b.months,
+  ms: a.ms - b.ms
+});
+var lengthOf = ({ months, ms }) => Math.trunc(months / 12) * 365 * DAY + months % 12 * 30 * DAY + ms;
 var WHOLE = /^([+-]?)\s*((?:\d+(?:\.\d+)?\s*[a-z]+\s*)+)$/i;
 var PART = /(\d+(?:\.\d+)?)\s*([a-z]+)/gi;
-var parseDuration = (value) => {
+var calendarDuration = (value) => {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new Error(`Invalid duration: ${value}`);
-    return value;
+    return { months: 0, ms: value };
   }
   if (typeof value !== "string") {
     throw new Error(
@@ -7438,15 +7452,23 @@ var parseDuration = (value) => {
   const match = WHOLE.exec(value.trim());
   if (!match) throw new Error(`Invalid duration: "${value}"`);
   const [, sign = "", body = ""] = match;
-  let total = 0;
+  const total = { months: 0, ms: 0 };
   for (const [, amount = "0", unit = ""] of body.matchAll(PART)) {
     const ms = UNIT_MS[unit.toLowerCase()];
     if (ms === void 0) throw new Error(`Unknown unit "${unit}" in "${value}"`);
-    total += Number(amount) * ms;
+    const months = Number(amount) * (MONTHS_IN[unit.toLowerCase()] ?? 0);
+    if (months === 0) {
+      total.ms += Number(amount) * ms;
+    } else {
+      const whole = Math.trunc(months);
+      total.months += whole;
+      total.ms += Math.round((months - whole) * 30 * DAY);
+    }
   }
-  return sign === "-" ? -total : total;
+  return sign === "-" ? minus(NO_TIME, total) : total;
 };
-var optionalDuration = (value) => value === void 0 ? void 0 : parseDuration(value);
+var parseDuration = (value) => lengthOf(calendarDuration(value));
+var optionalDuration = (value) => value === void 0 ? NO_TIME : calendarDuration(value);
 
 // src/energy.ts
 var DEFAULT_COLLECTION = "energy";
@@ -7653,16 +7675,17 @@ var compareOf = (raw, entity2) => {
   if (offset === void 0) {
     throw new Error(`compare of ${entity2} needs an offset, such as 1d`);
   }
-  const ms = Math.abs(parseDuration(offset));
-  if (ms === 0) throw new Error(`compare of ${entity2} must not be zero`);
-  return { ms, name, color: color2 };
+  const given = calendarDuration(offset);
+  const length = lengthOf(given);
+  if (length === 0) throw new Error(`compare of ${entity2} must not be zero`);
+  return { duration: length < 0 ? minus(NO_TIME, given) : given, name, color: color2 };
 };
 var COMPARABLE = /* @__PURE__ */ new Set(["line", "area", "column", "scatter"]);
 var comparisons = (series, chartType) => {
   if (chartType !== "line") return [];
   return series.filter((item) => item.compare && COMPARABLE.has(item.type)).map((item, position) => {
     const index = series.length + position;
-    const compare2 = item.compare ?? { ms: 0 };
+    const compare2 = item.compare ?? { duration: NO_TIME };
     return {
       ...item,
       index,
@@ -7670,7 +7693,7 @@ var comparisons = (series, chartType) => {
       name: compare2.name,
       color: compare2.color ?? item.color,
       stack: void 0,
-      offsetMs: item.offsetMs - compare2.ms,
+      offset: minus(item.offset, compare2.duration),
       thresholds: [],
       trendline: false,
       role: "compare",
@@ -7697,10 +7720,10 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
   const grouped = raw.group_by?.func === "raw" ? void 0 : raw.group_by;
   const groupBy2 = grouped && {
     func: oneOf(FUNCS, grouped.func, `group_by func of ${entity2}`) ?? "avg",
-    durationMs: parseDuration(grouped.duration ?? "1h"),
+    duration: calendarDuration(grouped.duration ?? "1h"),
     fill: grouped.fill === null ? "null" : oneOf(FILLS, grouped.fill, `group_by fill of ${entity2}`) ?? "last"
   };
-  if (groupBy2 && groupBy2.durationMs <= 0) {
+  if (groupBy2 && lengthOf(groupBy2.duration) <= 0) {
     throw new Error(`group_by duration of ${entity2} must be positive`);
   }
   const statistics2 = raw.statistics === true ? {} : raw.statistics ? {
@@ -7736,7 +7759,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     stack: raw.stack ?? raw.stack_group,
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
-    offsetMs: optionalDuration(raw.offset) ?? 0,
+    offset: optionalDuration(raw.offset),
     compare: compareOf(raw.compare, entity2),
     groupBy: groupBy2,
     statistics: statistics2,
@@ -7857,8 +7880,8 @@ var normalizeConfig = (input) => {
       yaxisId: line.yaxis_id
     };
   });
-  const graphSpanMs = parseDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
-  if (graphSpanMs <= 0) throw new Error("graph_span must be positive");
+  const graphSpan = calendarDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
+  if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
   const span = raw.span ?? {};
   if (span.start && span.end) throw new Error("Use either span.start or span.end");
   const updateIntervalMs = Math.max(
@@ -7877,11 +7900,11 @@ var normalizeConfig = (input) => {
     raw,
     title,
     chartType,
-    graphSpanMs,
+    graphSpan,
     span: {
       start: oneOf(SPAN_UNITS, spanUnit(span.start), "span.start"),
       end: oneOf(SPAN_UNITS, spanUnit(span.end), "span.end"),
-      offsetMs: optionalDuration(span.offset) ?? 0
+      offset: optionalDuration(span.offset)
     },
     updateIntervalMs,
     height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
