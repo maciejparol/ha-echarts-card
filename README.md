@@ -1009,7 +1009,7 @@ fills them.
 **Can I see older data than the recorder keeps?** Yes: use `statistics`,
 which are kept forever.
 
-**Is it heavy?** About 340 KiB gzipped, all chart types included: the card
+**Is it heavy?** About 350 KiB gzipped, all chart types included: the card
 bundles only the parts of ECharts it uses, and the build fails if it grows
 past its budget. The history is loaded once and then kept up to date from
 the states Home Assistant already sends to the browser, with only what is new
@@ -1019,7 +1019,8 @@ second looks as it would with all of them, every peak included, and is drawn
 again in about 25 ms. The pulse and the pointer are on a light layer over the
 chart, which stays as it is under them, so moving the pointer is as smooth
 without a graphics card, and cards out of view wait with drawing until you
-scroll to them. The pulse takes about 2% of one processor core; a chart
+scroll to them. When a card opens, its lines are drawn once and then
+uncovered from left to right. The pulse takes about 2% of one processor core; a chart
 without it (`effects: { pulse: false }`) takes nothing at rest.
 
 **Can I get the numbers behind a chart?** Turn on `show.toolbox`. Its table

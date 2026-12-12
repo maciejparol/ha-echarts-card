@@ -30,6 +30,7 @@ import {
 } from "echarts/components";
 import { init, use, type EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
+import { drawCurtain } from "./curtain";
 import { fitLabels, fitLineLabels } from "./labels";
 import { createLayer, strokeOf, type Mark } from "./layer";
 import { fitPills, type PillGeometry } from "./pills";
@@ -152,6 +153,15 @@ interface Pointer {
   lineStyle?: Record<string, unknown>;
 }
 
+const hasData = (series: unknown): boolean =>
+  Array.isArray(series) &&
+  (series as { data?: unknown }[]).some(
+    ({ data }) => Array.isArray(data) && data.length > 0,
+  );
+
+const UPPER = { zlevel: 1 };
+const AT_ONCE = { animationDuration: 0, animationDurationUpdate: 0 };
+const MARKS = ["markPoint", "markLine", "markArea"] as const;
 const EDGE_STEPS = 12;
 const REACH = 8;
 
@@ -313,6 +323,29 @@ export const createChart = (
     };
   };
   let painted: Option | undefined;
+  let entered = false;
+  let openCurtain: (() => void) | undefined;
+
+  const onUpperLayer = (option: Option): Option => ({
+    ...option,
+    ...(entered ? {} : AT_ONCE),
+    series: (option.series as Record<string, unknown>[]).map((item) => ({
+      ...UPPER,
+      ...item,
+      ...Object.fromEntries(
+        MARKS.filter((mark) => item[mark]).map((mark) => [
+          mark,
+          { ...UPPER, ...(item[mark] as object) },
+        ]),
+      ),
+    })),
+  });
+  const enter = (option: Option, duration: number) => {
+    const upper = element.querySelectorAll("canvas")[1];
+    if (!upper) return;
+    const left = axisPixel(Number(firstOf(option.xAxis)?.min)) ?? 0;
+    openCurtain = drawCurtain(upper, duration, left / chart.getWidth());
+  };
 
   const refit = () => {
     if (!painted) return;
@@ -329,17 +362,30 @@ export const createChart = (
         const legend = option.legend as
           { selected?: Record<string, boolean> } | undefined;
         selected = legend?.selected ?? {};
+        entered = false;
       }
-      const { animation, animationDuration, animationDurationUpdate } =
-        option as Motion;
-      const first = !painted;
-      chart.setOption(lighten(option), settings);
+      const {
+        animation,
+        animationDuration = 0,
+        animationDurationUpdate,
+      } = option as Motion;
+      const { entrance, ...given } = lighten(option);
+      const curtain =
+        entrance === "curtain" &&
+        animation &&
+        renderer === "canvas" &&
+        Array.isArray(option.series);
+      const entering = !entered && hasData(option.series);
+      if (entering) openCurtain?.();
+      chart.setOption(curtain ? onUpperLayer(given) : given, settings);
       painted = option;
       refit();
+      if (entering && curtain) enter(option, animationDuration);
       settle(
-        animation && !first ? animationDurationUpdate : 0,
-        animation && first ? animationDuration : 0,
+        animation && !entering ? animationDurationUpdate : 0,
+        animation && entering ? animationDuration : 0,
       );
+      entered ||= entering;
     },
     resize: () => {
       chart.resize();
@@ -348,6 +394,7 @@ export const createChart = (
     },
     dispose: () => {
       leave();
+      openCurtain?.();
       chart.dispose();
     },
     setGroup: (next) => {
