@@ -232,7 +232,7 @@ describe("labels of reference lines", () => {
       series: [
         {
           id: "mark-line-0",
-          fitLine: 3,
+          fitLine: { value: 3, width: 60 },
           markLine: { label: { position: "insideEndTop" } },
         },
       ],

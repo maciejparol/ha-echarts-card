@@ -201,7 +201,7 @@ export const createChart = (
   const fit = (option: Option) => [
     ...fitPills(option, geometry),
     ...fitLabels(option, axisPixel),
-    ...fitLineLabels(option, hasRoom),
+    ...fitLineLabels(option, { hasRoom, toPixel: axisPixel }),
   ];
   let painted: Option | undefined;
 

@@ -51,7 +51,7 @@ describe("labels of reference lines", () => {
       {
         id: "mark-line-0",
         yAxisIndex: 1,
-        fitLine: 1.2,
+        fitLine: { value: 1.2, width: 120 },
         markLine: { label: { position: "insideEndTop" } },
       },
       { id: "now", markLine: { label: { position: "insideEndTop" } } },
@@ -65,25 +65,57 @@ describe("labels of reference lines", () => {
     { id: "mark-line-0", markLine: { label: { position: "insideEndTop" } } },
   ];
 
+  const plot = (fromTop: number, pixels = 1) => ({
+    hasRoom: (_axis: number, _value: number, above: number) => fromTop >= above,
+    toPixel: (time: number) => time * pixels,
+  });
+
   it("go below a line at the top of the plot, and back when there is room", () => {
     const fitted = lines();
-    expect(fitLineLabels(fitted, () => false)).toEqual(below);
-    expect(fitLineLabels(fitted, () => false)).toEqual([]);
-    expect(fitLineLabels(fitted, () => true)).toEqual(above);
+    expect(fitLineLabels(fitted, plot(0))).toEqual(below);
+    expect(fitLineLabels(fitted, plot(0))).toEqual([]);
+    expect(fitLineLabels(fitted, plot(100))).toEqual(above);
   });
 
   it("look for room on the axis of the line", () => {
     const asked: number[][] = [];
-    fitLineLabels(lines(), (...question) => {
-      asked.push(question);
-      return true;
+    fitLineLabels(lines(), {
+      ...plot(100),
+      hasRoom: (...question) => {
+        asked.push(question);
+        return true;
+      },
     });
     expect(asked).toEqual([[1, 1.2, 16]]);
   });
 
   it("stay while the chart has no axis to measure", () => {
     const fitted = lines();
-    expect(fitLineLabels(fitted, () => undefined)).toEqual([]);
+    const unknown = { hasRoom: () => undefined, toPixel: () => undefined };
+    expect(fitLineLabels(fitted, unknown)).toEqual([]);
     expect(fitted).toEqual(lines());
+  });
+
+  it("go to the other end of the line when the label of now is there", () => {
+    const placed = (at: number, fromTop: number, pixels = 1) => {
+      const { series } = lines();
+      const fitNow = { at, from: 0, to: 400, width: 25 };
+      const fitted = { series: [{ id: "s0", fitNow }, ...series] };
+      fitLineLabels(fitted, plot(fromTop, pixels));
+      return series[0]?.markLine?.label.position;
+    };
+    expect(placed(300, 0)).toBe("insideStartBottom");
+    expect(placed(300, 30)).toBe("insideStartTop");
+    expect(placed(300, 50)).toBe("insideEndTop");
+    expect(placed(200, 0)).toBe("insideEndBottom");
+    expect(placed(150, 0, 0.5)).toBe("insideEndBottom");
+  });
+
+  it("stay at the end while the time axis cannot be measured", () => {
+    const fitNow = { at: 300, from: 0, to: 400, width: 25 };
+    const fitted = { series: [{ id: "s0", fitNow }, ...lines().series] };
+    expect(fitLineLabels(fitted, { ...plot(0), toPixel: () => undefined })).toEqual(
+      below,
+    );
   });
 });
