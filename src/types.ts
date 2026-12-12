@@ -1,4 +1,5 @@
 import type { Actions, ActionsConfig } from "./actions";
+import type { EntityName, NamePart } from "./ha";
 
 export const CHART_TYPES = [
   "line",
@@ -72,6 +73,8 @@ export interface Threshold {
   name?: string;
 }
 
+type NameConfig = string | NamePart | NamePart[];
+
 interface SeriesShowConfig {
   in_header?: boolean;
   in_chart?: boolean;
@@ -84,7 +87,7 @@ interface SeriesShowConfig {
 
 export interface SeriesConfig extends ActionsConfig {
   entity: string;
-  name?: string;
+  name?: NameConfig;
   attribute?: string;
   type?: SeriesType;
   curve?: Curve;
@@ -122,7 +125,7 @@ export interface SeriesConfig extends ActionsConfig {
 interface MarkAreaConfig {
   entity: string;
   attribute?: string;
-  name?: string;
+  name?: NameConfig;
   color?: string;
   state?: string | string[];
   above?: number;
@@ -133,7 +136,7 @@ interface MarkLineConfig {
   entity?: string;
   attribute?: string;
   value?: number;
-  name?: string;
+  name?: NameConfig;
   color?: string;
   yaxis_id?: string;
 }
@@ -221,7 +224,7 @@ export interface Series {
   index: number;
   id: string;
   entity: string;
-  name?: string;
+  name?: EntityName;
   attribute?: string;
   type: SeriesType;
   curve: Curve;
@@ -265,7 +268,7 @@ export interface MarkLine {
   entity?: string;
   attribute?: string;
   value?: number;
-  name?: string;
+  name?: EntityName;
   color?: string;
   yaxisId?: string;
 }

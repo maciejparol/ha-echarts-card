@@ -1,5 +1,6 @@
 import { CHART_ALIASES } from "../config";
 import { UNIT_MS } from "../duration";
+import type { NamePart } from "../ha";
 import {
   ALIGNS,
   CHART_TYPES,
@@ -106,6 +107,20 @@ const entity: Schema = {
   patternErrorMessage: "Use an entity id such as sensor.power.",
 };
 
+const namePart = object(
+  {
+    type: { enum: ["entity", "device", "parent_device", "area", "floor", "text"] },
+    text,
+  } satisfies Props<NamePart>,
+  ["type"],
+);
+
+const entityName: Schema = {
+  anyOf: [text, namePart, list(namePart)],
+  errorMessage:
+    "Use a text, or a list of parts such as [{ type: area }, { type: entity }].",
+};
+
 const action: Schema = {
   title: "action",
   type: "object",
@@ -185,7 +200,7 @@ const seriesShow = object({
 
 const SERIES = {
   entity,
-  name: text,
+  name: entityName,
   attribute: { type: "string" },
   type: { enum: [...SERIES_TYPES] },
   curve: { enum: [...CURVES, "monotoneCubic"] },
@@ -250,7 +265,7 @@ const markArea = object(
   {
     entity,
     attribute: { type: "string" },
-    name: text,
+    name: entityName,
     color,
     state: {
       anyOf: [
@@ -269,7 +284,7 @@ const markLine: Schema = {
     entity,
     attribute: { type: "string" },
     value: number,
-    name: text,
+    name: entityName,
     color,
     yaxis_id: text,
   } satisfies Props<NonNullable<CardConfig["mark_lines"]>[number]>),

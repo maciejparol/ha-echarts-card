@@ -286,7 +286,7 @@ theme variable such as `var(--red-color)`.
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `entity` | entity id | **required** |  |
-| `name` | text | friendly name |  |
+| `name` | text or mapping or list of mappings | friendly name | A text, or parts as in Home Assistant's own cards, e.g. `[{ type: area }, { type: entity }]`. See [names](https://github.com/maciejparol/ha-echarts-card#names-from-home-assistant). |
 | `attribute` | text |  | Show an attribute instead of the state. |
 | `type` | one of line, area, column, scatter, band, boxplot | `line` | `line`, `area`, `column`, `scatter`, `band` (minimum to maximum, from statistics) or `boxplot` (a box per day, or per `group_by.duration`). |
 | `curve` | one of smooth, straight, stepline, monotoneCubic | `smooth` | `smooth`, `straight` or `stepline`. |
@@ -327,6 +327,31 @@ theme variable such as `var(--red-color)`.
 | `show.datalabels` | true or false | `false` | Write every value on the chart. |
 | `show.pulse` | true or false | `effects.pulse` |  |
 | `echarts` | mapping |  | ECharts options for this series only, e.g. `{ markArea: … }`. |
+
+### Names from Home Assistant
+
+A name can be put together from what Home Assistant knows about the entity,
+in the same format as in its own cards. It then follows when you rename the
+entity or move it to another area:
+
+```yaml
+all_series_config:
+  name:
+    - type: area
+    - type: entity
+series:
+  - entity: sensor.living_room_temperature
+  - entity: sensor.bedroom_temperature
+    name:
+      - type: text
+        text: Upstairs
+      - type: area
+```
+
+The parts are `entity`, `device`, `parent_device`, `area`, `floor` and
+`text`, joined with a space; those an entity does not have are left out.
+`mark_areas` and `mark_lines` take such names too. This needs Home Assistant
+2025.11 or later; before that, the card shows the friendly name.
 
 ### Y-axes
 
@@ -398,11 +423,11 @@ are fixed.
 | `mark_areas[].attribute` | text | Its attribute instead of its state. |
 | `mark_areas[].state` | text or list of texts | One state or a list. Without it, active states count: `on`, `home`, `heating`, …. |
 | `mark_areas[].above`, `.below` | number | Numeric states past these instead. |
-| `mark_areas[].name`, `.color` | text, color | Its name in the legend and the tooltip, and its color. |
+| `mark_areas[].name`, `.color` | text or mapping or list of mappings, color | Its name in the legend and the tooltip, and its color. |
 | `mark_lines[].value` | number | A fixed value. |
 | `mark_lines[].entity` | entity id | Or an entity's state, as it is now. |
 | `mark_lines[].attribute` | text | Its attribute instead, e.g. a thermostat's `temperature`. |
-| `mark_lines[].name`, `.color` | text, color | The label, which ends with the value. |
+| `mark_lines[].name`, `.color` | text or mapping or list of mappings, color | The label, which ends with the value. |
 | `mark_lines[].yaxis_id` | text | The axis; by default the one of the entity's unit, or the first. |
 
 ### echarts_options

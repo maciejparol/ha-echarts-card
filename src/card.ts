@@ -22,7 +22,7 @@ import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
 import { configForm } from "./editor";
 import { DEFAULT_COLLECTION, energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
-import type { HomeAssistant, LovelaceCardConfig } from "./ha";
+import { entityName, type HomeAssistant, type LovelaceCardConfig } from "./ha";
 import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
 import { formatSeriesValue, thresholdColor } from "./options/common";
@@ -62,6 +62,13 @@ const dataKey = (raw: LovelaceCardConfig): string =>
     raw.energy_date_selection,
     raw.collection_key,
   ]);
+
+const namer = (config: Config | undefined, hass: HomeAssistant | undefined): unknown =>
+  [...(config?.series ?? []), ...(config?.markLines ?? [])].some(
+    ({ name }) => typeof name === "object",
+  )
+    ? hass?.formatEntityName
+    : undefined;
 
 interface Target {
   key: string;
@@ -120,6 +127,7 @@ export class EChartsCard extends LitElement {
   private fresh = true;
   private themes: unknown;
   private locale: unknown;
+  private naming: unknown;
   private chart: Chart | undefined;
   private chartHost: HTMLElement | undefined;
   private width = 0;
@@ -219,6 +227,7 @@ export class EChartsCard extends LitElement {
       old.themes !== hass.themes ||
       old.locale !== hass.locale ||
       old.panelUrl !== hass.panelUrl ||
+      namer(this.config, old) !== namer(this.config, hass) ||
       this.watched().some((entity) => old.states[entity] !== hass.states[entity])
     );
   }
@@ -231,14 +240,17 @@ export class EChartsCard extends LitElement {
     }
     const themes = this.hass?.themes;
     const locale = this.hass?.locale ?? this.hass?.language;
+    const naming = namer(this.config, this.hass);
     if (
       changed.has("computed") ||
       changed.has("config") ||
       themes !== this.themes ||
-      locale !== this.locale
+      locale !== this.locale ||
+      naming !== this.naming
     ) {
       this.themes = themes;
       this.locale = locale;
+      this.naming = naming;
       this.buildChartOption();
     }
   }
@@ -769,9 +781,7 @@ export class EChartsCard extends LitElement {
         return colors;
       }, []),
       names: config.series.reduce<string[]>((names, series) => {
-        const friendly = hass.states[series.entity]?.attributes.friendly_name;
-        const own =
-          series.name ?? (typeof friendly === "string" ? friendly : series.entity);
+        const own = entityName(hass, series.entity, series.name) ?? series.entity;
         const original =
           series.compareOf === undefined || series.name !== undefined
             ? undefined
