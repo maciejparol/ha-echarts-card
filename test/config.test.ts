@@ -63,6 +63,22 @@ describe("normalizeConfig", () => {
     expect(donut.series[0]?.show.in_header).toBe(false);
   });
 
+  it("shows the header for a title of its own, too", () => {
+    const headerOf = (extra: Record<string, unknown>) => config(extra).header;
+    expect(headerOf({ header: { show_states: false } }).show).toBe(false);
+    expect(headerOf({ header: { title: "Power", show_states: false } })).toMatchObject({
+      show: true,
+      title: "Power",
+    });
+    expect(headerOf({ chart_type: "donut", header: { title: "Rooms" } })).toMatchObject(
+      { show: true, title: "Rooms" },
+    );
+    expect(
+      headerOf({ title: "Card", header: { title: "Power", show_states: false } }),
+    ).toMatchObject({ show: true, title: "Power" });
+    expect(headerOf({ header: { show: false, title: "Power" } }).show).toBe(false);
+  });
+
   it("sizes a timeline by its rows", () => {
     const timeline = config({
       chart_type: "timeline",
