@@ -203,6 +203,73 @@ describe("mark lines beyond the data", () => {
   });
 });
 
+describe("mark lines in another unit", () => {
+  const marks = (
+    unit: string,
+    state: string,
+    config: Parameters<typeof buildContext>[0],
+  ): [unknown, unknown, string][] => {
+    const hass = fakeHass([
+      entity("sensor.limit", state, { unit_of_measurement: unit }),
+    ]);
+    const context = buildContext(config, [line, line], hass);
+    return (buildOption(context).series as Json[])
+      .filter((series) => String(series.id).startsWith("mark-line"))
+      .map((item) => {
+        const mark = item.markLine as Json;
+        const label = (mark.label as Json).formatter as () => string;
+        return [(mark.data as Json[])[0]?.yAxis, item.yAxisIndex, label()];
+      });
+  };
+  const limit = [{ entity: "sensor.limit", name: "Limit" }];
+  const power = { entity: "sensor.power", unit: "kW" };
+  const heat = { entity: "sensor.t", unit: "°C" };
+
+  it("are converted to the unit of the axis", () => {
+    expect(marks("W", "1200", { series: [power], mark_lines: limit })).toEqual([
+      [1.2, 0, "Limit  1.2 kW"],
+    ]);
+    expect(
+      marks("kW", "4.2", {
+        series: [{ entity: "sensor.power", unit: "W" }],
+        mark_lines: limit,
+      }),
+    ).toEqual([[4200, 0, "Limit  4,200 W"]]);
+  });
+
+  it("find the axis they can be converted to", () => {
+    expect(marks("W", "1200", { series: [heat, power], mark_lines: limit })).toEqual([
+      [1.2, 1, "Limit  1.2 kW"],
+    ]);
+  });
+
+  it("prefer the axis of their own unit", () => {
+    const watts = { entity: "sensor.other", unit: "W" };
+    expect(marks("W", "1200", { series: [power, watts], mark_lines: limit })).toEqual([
+      [1200, 1, "Limit  1,200 W"],
+    ]);
+  });
+
+  it("follow a chosen axis", () => {
+    expect(
+      marks("W", "1200", {
+        yaxis: [{ id: "watts" }, { id: "kilowatts" }],
+        series: [
+          { entity: "sensor.other", unit: "W", yaxis_id: "watts" },
+          { ...power, yaxis_id: "kilowatts" },
+        ],
+        mark_lines: [{ entity: "sensor.limit", name: "Limit", yaxis_id: "kilowatts" }],
+      }),
+    ).toEqual([[1.2, 1, "Limit  1.2 kW"]]);
+  });
+
+  it("keep a value that has no conversion", () => {
+    expect(marks("%", "60", { series: [power], mark_lines: limit })).toEqual([
+      [60, 0, "Limit  60%"],
+    ]);
+  });
+});
+
 describe("mark areas and statistics", () => {
   it("load the history of states even where the chart takes statistics", () => {
     const config = normalizeConfig({

@@ -25,6 +25,7 @@ const matches = (marks: Series["marks"], state: string): boolean => {
 
 export interface LinePlace {
   axis: number;
+  value: number;
   unit: string | undefined;
 }
 
@@ -106,16 +107,17 @@ const lineValue = (context: BuildContext, line: MarkLine): number | null => {
 
 export const lineItems = (
   context: BuildContext,
-  place: (line: MarkLine, unit: string | undefined) => LinePlace,
+  place: (line: MarkLine, value: number, unit: string | undefined) => LinePlace,
 ): Json[] => {
   const { theme, fmt, hass } = context;
   return context.config.markLines.flatMap((line, position): Json[] => {
-    const value = lineValue(context, line);
-    if (value === null) return [];
+    const state = lineValue(context, line);
+    if (state === null) return [];
     const entity = line.entity ? hass.states[line.entity] : undefined;
     const own = entity?.attributes.unit_of_measurement;
-    const { axis, unit } = place(
+    const { axis, value, unit } = place(
       line,
+      state,
       line.attribute === undefined && typeof own === "string" ? own : undefined,
     );
     const friendly = entity?.attributes.friendly_name;

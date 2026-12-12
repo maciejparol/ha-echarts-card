@@ -389,8 +389,9 @@ series:
 
 Each area is in the legend, where a click hides it, and the tooltip says
 which areas the cursor is in. Lines follow their entity live and sit on the
-axis of their unit, which stretches to show them unless its `min` and `max`
-are fixed.
+axis of their unit, or of one it converts to: a limit in W is drawn at its
+place on a chart in kW. The axis stretches to show them unless its `min` and
+`max` are fixed.
 
 | Option | Type | Description |
 | --- | --- | --- |
