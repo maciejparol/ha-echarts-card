@@ -44,6 +44,7 @@ export const it: Record<Key, string> = {
   "editor.stack": "Impila con",
   "editor.curve": "Curva",
   "editor.stroke_width": "Spessore della linea",
+  "editor.stroke_dash": "Lunghezza dei tratti",
   "editor.opacity": "Opacità del riempimento",
   "editor.attribute": "Attributo",
   "editor.offset": "Sposta nel tempo (es. -1d)",

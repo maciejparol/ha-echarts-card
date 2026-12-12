@@ -45,6 +45,7 @@ export const fr: Record<Key, string> = {
   "editor.stack": "Empiler avec",
   "editor.curve": "Courbe",
   "editor.stroke_width": "Épaisseur du trait",
+  "editor.stroke_dash": "Longueur des tirets",
   "editor.opacity": "Opacité du remplissage",
   "editor.attribute": "Attribut",
   "editor.offset": "Décaler dans le temps (ex. -1d)",

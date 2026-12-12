@@ -417,6 +417,7 @@ theme variable such as `var(--red-color)`.
 | `color`                                          | palette           | Any CSS color, `var(--…)`, or a Home Assistant color name such as `red` or `primary`, as the color picker gives.                                                                           |
 | `opacity`                                        |                   | Of areas, columns and bands.                                                                                                                                                               |
 | `stroke_width`                                   | `2`               |                                                                                                                                                                                            |
+| `stroke_dash`                                    | `0`               | Dash a line or the edge of an area: how long the dashes and the gaps are, e.g. `5`, or a list of both, e.g. `[8, 4]`. See [recipes](#dashed-and-dotted-lines).                             |
 | `stack`                                          |                   | Series with the same `stack` are stacked, each point on the time it belongs to; see `stack_type`.                                                                                          |
 | `unit`                                           | the entity's      |                                                                                                                                                                                            |
 | `yaxis_id`                                       |                   | The `id` of the y-axis to use.                                                                                                                                                             |
@@ -590,6 +591,7 @@ configurations work as they are.
 | `graph_span`, `span.start`, `span.end`, `span.offset`, `update_interval`                                                                                                                       | the same                                                                       |
 | `header.show`, `title`, `show_states`, `colorize_states`                                                                                                                                       | the same                                                                       |
 | `series`: `entity`, `name`, `attribute`, `type`, `curve`, `color`, `opacity`, `stroke_width`, `unit`, `offset`, `invert`, `float_precision`, `yaxis_id`, `group_by`, `statistics`, `transform` | the same                                                                       |
+| `series.stroke_dash`                                                                                                                                                                           | the same                                                                       |
 | `series.show`: `in_header`, `in_chart`, `legend_value`, `extremas`, `datalabels`                                                                                                               | the same                                                                       |
 | `curve: monotoneCubic`                                                                                                                                                                         | `curve: smooth` (already monotone)                                             |
 | `group_by.func: raw`                                                                                                                                                                           | leave `group_by` out                                                           |
@@ -795,6 +797,22 @@ was 80% of the time. Each value counts for as long as it held, so a sensor
 that reports more often when it changes does not tip the scales; columns
 count alike. All three hide with the series when you click it in the
 legend, and the tooltip adds the average at the cursor.
+
+### Dashed and dotted lines
+
+```yaml
+type: custom:echarts-card
+series:
+  - entity: sensor.power
+  - entity: sensor.power_forecast
+    stroke_dash: [8, 4]
+  - entity: sensor.power_limit
+    stroke_dash: [2, 4]
+```
+
+The lengths are in pixels, a dash and then a gap. Dashes as long as the line
+is wide, here `2`, look like dots; make them longer along with
+`stroke_width`.
 
 ### Each day as a box
 

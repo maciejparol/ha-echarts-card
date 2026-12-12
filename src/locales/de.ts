@@ -45,6 +45,7 @@ export const de: Record<Key, string> = {
   "editor.stack": "Stapeln mit",
   "editor.curve": "Kurve",
   "editor.stroke_width": "Linienbreite",
+  "editor.stroke_dash": "Strichlänge",
   "editor.opacity": "Deckkraft der Füllung",
   "editor.attribute": "Attribut",
   "editor.offset": "Zeitlich verschieben (z. B. -1d)",

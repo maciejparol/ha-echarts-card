@@ -42,6 +42,7 @@ export const en = {
   "editor.stack": "Stack with",
   "editor.curve": "Curve",
   "editor.stroke_width": "Line width",
+  "editor.stroke_dash": "Dash length",
   "editor.opacity": "Fill opacity",
   "editor.attribute": "Attribute",
   "editor.offset": "Shift in time (e.g. -1d)",

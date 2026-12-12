@@ -44,6 +44,7 @@ export const nl: Record<Key, string> = {
   "editor.stack": "Stapelen met",
   "editor.curve": "Curve",
   "editor.stroke_width": "Lijndikte",
+  "editor.stroke_dash": "Streeplengte",
   "editor.opacity": "Dekking van de vulling",
   "editor.attribute": "Attribuut",
   "editor.offset": "Verschuiven in de tijd (bijv. -1d)",

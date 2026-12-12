@@ -38,7 +38,8 @@ export const EXAMPLES: Example[] = [
   {
     id: "climate",
     title: "Two units, two axes",
-    description: "Temperature and humidity, each on its own axis, chosen by unit.",
+    description:
+      "Temperature and humidity, each on its own axis, chosen by unit. Humidity is dashed, to tell them apart without the colors.",
     config: {
       title: "Living room",
       graph_span: "48h",
@@ -49,6 +50,7 @@ export const EXAMPLES: Example[] = [
           color: "#06B6D4",
           curve: "stepline",
           stroke_width: 1.5,
+          stroke_dash: [6, 3],
         },
       ],
     },

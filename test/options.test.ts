@@ -173,6 +173,27 @@ describe("time series", () => {
     expect((option.legend as Json).show).toBe(true);
   });
 
+  it("dashes lines and the edges of areas, with ends that leave the gaps open", () => {
+    const series = buildOption(
+      buildContext(
+        {
+          series: [
+            { entity: "sensor.a" },
+            { entity: "sensor.b", stroke_dash: 5, stroke_width: 4 },
+            { entity: "sensor.c", type: "area", stroke_dash: [8, 4] },
+          ],
+          effects: { pulse: false },
+        },
+        [line, line, line],
+      ),
+    ).series as Json[];
+    expect(series.map((item) => item.lineStyle)).toMatchObject([
+      { type: "solid", cap: "round" },
+      { type: 5, cap: "butt", width: 4 },
+      { type: [8, 4], cap: "butt", width: 2 },
+    ]);
+  });
+
   it("marks the first highest and lowest values with pills sized to their text", () => {
     const option = buildOption(
       buildContext({ series: [{ entity: "sensor.a", show: { extremas: true } }] }, [
