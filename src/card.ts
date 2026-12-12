@@ -20,7 +20,7 @@ import {
 import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
 import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
 import { configForm } from "./editor";
-import { energyCollection, energySpan, periodFor } from "./energy";
+import { DEFAULT_COLLECTION, energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
 import type { HomeAssistant, LovelaceCardConfig } from "./ha";
 import { localizer, type Localize } from "./localize";
@@ -97,6 +97,7 @@ export class EChartsCard extends LitElement {
   private fetched: Span | undefined;
   private energyPeriod: Span | undefined;
   private energyKey: string | undefined;
+  private energyPanel: string | undefined;
   private energyStop: (() => void) | undefined;
   private energyWait: number | undefined;
   private energyTries = 0;
@@ -217,6 +218,7 @@ export class EChartsCard extends LitElement {
     return (
       old.themes !== hass.themes ||
       old.locale !== hass.locale ||
+      old.panelUrl !== hass.panelUrl ||
       this.watched().some((entity) => old.states[entity] !== hass.states[entity])
     );
   }
@@ -532,9 +534,13 @@ export class EChartsCard extends LitElement {
 
   private watchEnergy(): void {
     const key = this.config?.energy?.key;
-    if (!this.isConnected || !this.hass || !key || key === this.energyKey) return;
+    if (!this.isConnected || !this.hass || !key) return;
+    const panel = key === DEFAULT_COLLECTION ? this.hass.panelUrl : undefined;
+    if (key === this.energyKey && panel === this.energyPanel) return;
     this.stopEnergy();
+    if (panel !== this.energyPanel) this.energyPeriod = undefined;
     this.energyKey = key;
+    this.energyPanel = panel;
     this.energyTries = 0;
     this.findEnergy();
   }

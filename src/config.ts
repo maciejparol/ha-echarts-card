@@ -1,5 +1,6 @@
 import { parseActions } from "./actions";
 import { optionalDuration, parseDuration } from "./duration";
+import { DEFAULT_COLLECTION } from "./energy";
 import {
   ALIGNS,
   CHART_TYPES,
@@ -492,7 +493,10 @@ export const normalizeConfig = (input: unknown): Config => {
     energy:
       raw.energy_date_selection === true
         ? {
-            key: raw.collection_key === undefined ? "energy" : show(raw.collection_key),
+            key:
+              raw.collection_key === undefined
+                ? DEFAULT_COLLECTION
+                : show(raw.collection_key),
           }
         : undefined,
     binSize,

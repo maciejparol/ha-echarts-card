@@ -28,4 +28,27 @@ describe("the Energy dashboard's period", () => {
     expect(energyCollection(hass, "other")).toBeUndefined();
     expect(energyCollection(fakeHass(), "energy")).toBeUndefined();
   });
+
+  it("is the dashboard's own without a key, as Home Assistant names it since 2026.4", () => {
+    const own = { subscribe: () => () => undefined };
+    const shared = { subscribe: () => () => undefined };
+    const custom = { subscribe: () => () => undefined };
+    const on = (connection: Record<string, unknown>, panelUrl?: string) => ({
+      ...fakeHass(),
+      connection,
+      panelUrl,
+    });
+    const all = {
+      _energy: shared,
+      "_energy_dashboard-solar": own,
+      _energy_custom: custom,
+    };
+    expect(energyCollection(on(all, "dashboard-solar"), "energy")).toBe(own);
+    expect(energyCollection(on(all, "lovelace"), "energy")).toBe(shared);
+    expect(energyCollection(on(all), "energy")).toBe(shared);
+    expect(energyCollection(on(all, "dashboard-solar"), "energy_custom")).toBe(custom);
+    expect(
+      energyCollection(on({ _energy_other: own }, "lovelace"), "energy"),
+    ).toBeUndefined();
+  });
 });

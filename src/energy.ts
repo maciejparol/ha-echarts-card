@@ -12,15 +12,21 @@ interface EnergyCollection {
   subscribe(callback: (data: EnergyData) => void): () => void;
 }
 
+export const DEFAULT_COLLECTION = "energy";
+
+const isCollection = (found: unknown): found is EnergyCollection =>
+  typeof (found as Partial<EnergyCollection> | undefined)?.subscribe === "function";
+
 export const energyCollection = (
   hass: HomeAssistant,
   key: string,
 ): EnergyCollection | undefined => {
   const connection = (hass as { connection?: Record<string, unknown> }).connection;
-  const found = connection?.[`_${key}`] as Partial<EnergyCollection> | undefined;
-  return typeof found?.subscribe === "function"
-    ? (found as EnergyCollection)
-    : undefined;
+  const keys =
+    key === DEFAULT_COLLECTION && hass.panelUrl
+      ? [`${key}_${hass.panelUrl}`, key]
+      : [key];
+  return keys.map((name) => connection?.[`_${name}`]).find(isCollection);
 };
 
 export const energySpan = (data: EnergyData, now: number): Span => {
