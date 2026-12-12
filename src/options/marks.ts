@@ -1,5 +1,6 @@
 import { toNumber } from "../data/history";
 import { entityName } from "../ha";
+import { LINE_FONT, textWidth, type FitLine } from "../labels";
 import { alpha } from "../theme";
 import type { MarkLine, Series } from "../types";
 import { tooltipRow, type BuildContext, type Json } from "./common";
@@ -123,6 +124,11 @@ export const lineItems = (
     );
     const name = entityName(hass, line.entity, line.name) ?? "";
     const color = line.color ? context.resolve(line.color) : theme.secondary;
+    const text = `${name}  ${fmt.value(value, unit)}`.trim();
+    const fitLine: FitLine = {
+      value,
+      width: Math.ceil(textWidth(text, `600 ${LINE_FONT}px ${theme.font}`)),
+    };
     return [
       {
         id: `mark-line-${position}`,
@@ -130,7 +136,7 @@ export const lineItems = (
         data: [[null, value]],
         symbol: "none",
         yAxisIndex: axis,
-        fitLine: value,
+        fitLine,
         silent: true,
         tooltip: { show: false },
         markLine: {
@@ -142,9 +148,9 @@ export const lineItems = (
           label: {
             position: "insideEndTop",
             color,
-            fontSize: 10,
+            fontSize: LINE_FONT,
             fontWeight: 600,
-            formatter: () => `${name}  ${fmt.value(value, unit)}`.trim(),
+            formatter: () => text,
           },
         },
       },

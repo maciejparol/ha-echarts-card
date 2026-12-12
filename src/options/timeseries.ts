@@ -1,5 +1,6 @@
 import type { Box } from "../data/aggregate";
 import type { Computed } from "../data/series";
+import { LINE_FONT, textWidth, type FitNow } from "../labels";
 import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
 import { alpha, fade, type Theme } from "../theme";
 import type { MarkLine, Point, Series, YAxisConfig } from "../types";
@@ -738,6 +739,13 @@ export const buildTimeseries = (source: BuildContext): Json => {
     }
 
     if (marker) {
+      const fitNow: FitNow = {
+        at: now,
+        from: span.start,
+        to: span.end,
+        width: Math.ceil(textWidth(t("now"), `${LINE_FONT}px ${theme.font}`)),
+      };
+      item.fitNow = fitNow;
       item.markLine = {
         silent: true,
         symbol: ["none", "none"],
@@ -747,7 +755,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
         label: {
           formatter: t("now"),
           color: theme.primary,
-          fontSize: 10,
+          fontSize: LINE_FONT,
           position: "insideEndTop",
         },
       };

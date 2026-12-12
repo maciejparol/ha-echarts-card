@@ -145,6 +145,36 @@ describe("mark lines", () => {
   });
 });
 
+describe("the labels of mark lines and of now", () => {
+  const labels = (end: number) => {
+    const context = buildContext(
+      {
+        series: [{ entity: "sensor.t" }],
+        mark_lines: [{ value: 21.5, name: "Target" }],
+      },
+      [line],
+    );
+    const option = buildOption({ ...context, span: { start: START, end } });
+    const items = option.series as Json[];
+    return {
+      line: items.find((item) => item.id === "mark-line-0")?.fitLine as Json,
+      now: items.find((item) => item.fitNow)?.fitNow as Json | undefined,
+    };
+  };
+
+  it("say how much room they need", () => {
+    const { line: target, now } = labels(NOW + DAY);
+    expect(target.value).toBe(21.5);
+    expect(target.width).toBeGreaterThan(40);
+    expect(now).toMatchObject({ at: NOW, from: START, to: NOW + DAY });
+    expect(now?.width).toBeGreaterThan(10);
+  });
+
+  it("have no now where the chart does not show it", () => {
+    expect(labels(NOW).now).toBeUndefined();
+  });
+});
+
 describe("mark lines beyond the data", () => {
   const draw = (extra: Record<string, unknown>) => {
     const hass = fakeHass([
