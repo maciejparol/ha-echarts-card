@@ -263,7 +263,7 @@ sprawdzić, podaj te pliki z nazwy.
 ```yaml
 repos:
   - repo: https://github.com/maciejparol/ha-echarts-card
-    rev: v0.5.0
+    rev: v0.7.0
     hooks:
       - id: echarts-card-check
 ```

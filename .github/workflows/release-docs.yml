@@ -1,0 +1,54 @@
+name: Release docs
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-docs
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Name the latest version in the README
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Propose it in a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: docs/latest-version
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          title="docs: Name ${tag} in the README"
+          sed --in-place --regexp-extended \
+            "s/^( +rev: )v[0-9]+\.[0-9]+\.[0-9]+$/\1${tag}/" README.md README.pl.md
+          if git diff --quiet --exit-code; then
+            echo "The README already names ${tag}." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          git commit --all --message "$title"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title"
+          else
+            gh pr create --head "$BRANCH" --title "$title" \
+              --label documentation --label ignore-for-release \
+              --body "The version in the pre-commit example, set by the Release docs workflow, run ${GITHUB_RUN_ID}."
+          fi
