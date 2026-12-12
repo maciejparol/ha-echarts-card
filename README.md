@@ -622,7 +622,7 @@ later:
 - templates of decluttering-card (`[[name]]`) and config-template-card
   (`${…}`);
 - Home Assistant's `!include` and `!secret`;
-- fragments merged with `<<:`;
+- fragments merged with `<<:` or repeated with `*`;
 - the series that auto-entities fills in.
 
 Dashboards made in the UI are stored in `.storage/lovelace*`. Name those

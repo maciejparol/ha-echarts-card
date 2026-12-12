@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 242824e2d17adca2
+// Built by pnpm run tools from sources 868c063e6cb48efd
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -8461,12 +8461,13 @@ var pathText = (path) => path.map(
 ).join("");
 var isCard = (value) => typeof value === "object" && value !== null && !Array.isArray(value) && typeof value.type === "string" && value.type.trim() === CARD_TYPE;
 var findCards = (value, path, parent, found, seen) => {
-  if (typeof value !== "object" || value === null || seen.has(value)) return;
-  seen.add(value);
+  if (typeof value !== "object" || value === null) return;
   if (isCard(value)) {
     found.push({ path, config: value, parent });
     return;
   }
+  if (seen.has(value)) return;
+  seen.add(value);
   const entries = Array.isArray(value) ? value.map((item, index) => [index, item]) : Object.entries(value);
   for (const [key, item] of entries)
     findCards(item, [...path, key], value, found, seen);
@@ -8540,14 +8541,26 @@ var checkCard = (config) => {
   }
 };
 var unwrap = (node, doc) => (0, import_yaml.isAlias)(node) ? node.resolve(doc) : node;
+var isMerge = (pair) => (0, import_yaml.isScalar)(pair.key) && pair.key.source === "<<";
+var mergedInto = (pair) => (0, import_yaml.isSeq)(pair.value) ? pair.value.items : [pair.value];
+var pairAt = (map, step, doc) => {
+  const own = map.items.find(
+    (item) => (0, import_yaml.isScalar)(item.key) && String(item.key.value) === step
+  );
+  if (own) return own;
+  for (const source of map.items.filter(isMerge).flatMap(mergedInto)) {
+    const node = unwrap(source, doc);
+    const pair = (0, import_yaml.isMap)(node) ? pairAt(node, step, doc) : void 0;
+    if (pair) return pair;
+  }
+  return void 0;
+};
 var nodeAt = (doc, path, atKey) => {
   let node = unwrap(doc.contents, doc);
   for (const [index, step] of path.entries()) {
     const last = index === path.length - 1;
     if ((0, import_yaml.isMap)(node)) {
-      const pair = node.items.find(
-        (item) => (0, import_yaml.isScalar)(item.key) && String(item.key.value) === String(step)
-      );
+      const pair = pairAt(node, String(step), doc);
       if (!pair) return node;
       if (last && atKey) return pair.key;
       const next = unwrap(pair.value, doc);
@@ -8587,9 +8600,8 @@ var mergedFrom = (doc) => {
   const sources = /* @__PURE__ */ new Set();
   (0, import_yaml.visit)(doc, {
     Pair(_, pair) {
-      if (!(0, import_yaml.isScalar)(pair.key) || pair.key.source !== "<<") return;
-      const values = (0, import_yaml.isSeq)(pair.value) ? pair.value.items : [pair.value];
-      for (const value of values) {
+      if (!isMerge(pair)) return;
+      for (const value of mergedInto(pair)) {
         if ((0, import_yaml.isAlias)(value)) sources.add(value.resolve(doc));
       }
     }
@@ -8625,22 +8637,33 @@ var checkText = (text2) => {
     const fragments = mergedFrom(doc);
     const found = [];
     findCards(doc.toJS({ maxAliasCount: -1 }), [], null, found, /* @__PURE__ */ new Set());
-    for (const card of found) {
-      if (fragments.has(nodeAt(doc, card.path, false))) continue;
-      cards += 1;
+    const nodes = found.map((card) => nodeAt(doc, card.path, false));
+    const checked = /* @__PURE__ */ new Set();
+    const told = /* @__PURE__ */ new Set();
+    for (const [index, card] of found.entries()) {
+      const node = nodes[index] ?? null;
       const fill = filled(card);
+      const first = nodes.indexOf(node) === index;
+      const reused = fragments.has(node) || nodes.includes(node, index + 1);
+      if (first && reused && fill.config.series === void 0) continue;
+      checked.add(node);
       for (const issue of checkCard(fill.config).map((item) => fillIssue(item, fill))) {
-        const node = nodeAt(doc, [...card.path, ...issue.path], issue.atKey ?? false);
-        const { line, col } = at(node?.range?.[0]);
+        const node2 = nodeAt(doc, [...card.path, ...issue.path], issue.atKey ?? false);
+        const { line, col } = at(node2?.range?.[0]);
+        const path = pathText(issue.path);
+        const key = [line, col, path, issue.message].join("|");
+        if (told.has(key)) continue;
+        told.add(key);
         problems.push({
           line,
           column: col,
           card: pathText(card.path),
-          path: pathText(issue.path),
+          path,
           message: issue.message
         });
       }
     }
+    cards += checked.size;
   }
   return { cards, problems };
 };

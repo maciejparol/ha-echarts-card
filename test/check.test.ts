@@ -99,6 +99,93 @@ describe("checkText", () => {
     ]);
   });
 
+  it("checks a card that others merge, when it has series of its own", () => {
+    const checked = checkText(
+      yaml([
+        "views:",
+        "  - cards:",
+        "      - &first",
+        "        type: custom:echarts-card",
+        "        series: [{ entity: sensor.a, stroke: 2 }]",
+        "      - <<: *first",
+        "        series: [{ entity: sensor.b }]",
+      ]),
+    );
+    expect(checked.cards).toBe(2);
+    expect(checked.problems.map(({ line, path }) => [line, path])).toEqual([
+      [5, "series[0].stroke"],
+    ]);
+  });
+
+  it("reports a fragment's problem once, where the fragment has it", () => {
+    const checked = checkText(
+      yaml([
+        "x-span: &span",
+        "  grap_span: 30d",
+        "x-chart: &chart",
+        "  <<: *span",
+        "  type: custom:echarts-card",
+        "  show: { legnd: false }",
+        "views:",
+        "  - cards:",
+        "      - <<: *chart",
+        "        series: [{ entity: sensor.a }]",
+        "      - <<: [*chart, *span]",
+        "        series: [{ entity: sensor.b }]",
+      ]),
+    );
+    expect(checked.cards).toBe(2);
+    expect(checked.problems.map(({ line, path }) => [line, path])).toEqual([
+      [2, "grap_span"],
+      [6, "show.legnd"],
+    ]);
+  });
+
+  it("checks an anchored card where it is used", () => {
+    const use = (...cards: string[]) =>
+      checkText(
+        yaml([
+          "x-map: &map",
+          "  type: custom:echarts-card",
+          "  chart_type: heatmap",
+          "views:",
+          "  - cards:",
+          ...cards.map((card) => `      - ${card}`),
+        ]),
+      );
+    const fill = "{ type: custom:auto-entities, card_param: series, card: *map }";
+    expect(use(fill, fill)).toEqual({ cards: 1, problems: [] });
+    expect(use("*map", "*map").problems).toEqual([
+      {
+        line: 2,
+        column: 3,
+        card: "views[0].cards[0]",
+        path: "",
+        message: "needs series",
+      },
+    ]);
+    expect(use("*map", fill).problems).toHaveLength(1);
+    expect(use("{ type: entities }").problems).toHaveLength(1);
+  });
+
+  it("lets auto-entities fill in the series of a merged card", () => {
+    expect(
+      checkText(
+        yaml([
+          "x-auto: &auto",
+          "  type: custom:auto-entities",
+          "  card:",
+          "    type: custom:echarts-card",
+          "    chart_type: timeline",
+          "views:",
+          "  - cards:",
+          "      - <<: *auto",
+          "        card_param: series",
+        ]),
+      ),
+    ).toEqual({ cards: 1, problems: [] });
+  });
+
   it("lets auto-entities fill in the series", () => {
     const fill = (param: string) =>
       checkText(
