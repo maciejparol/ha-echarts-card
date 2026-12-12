@@ -662,10 +662,13 @@ configurations it writes work.
 - **History** (`history/history_during_period`): what the recorder keeps,
   usually the last 10 days. Loaded once; then every `update_interval` only
   what was recorded since, and new states are added as they arrive.
-- **Long-term statistics** (`recorder/statistics_during_period`): 5-minute,
-  hourly, daily, weekly and monthly means, minimums, maximums and changes,
-  kept forever for sensors with a `state_class`. Use them for anything longer
-  than a few days.
+- **Long-term statistics** (`recorder/statistics_during_period`): hourly,
+  daily, weekly and monthly means, minimums, maximums and changes, kept
+  forever for sensors with a `state_class`. Use them for anything longer than
+  a few days. Home Assistant keeps 5-minute ones only as long as the history,
+  so with `period: 5minute` the card shows hourly values before that. A
+  `change` over 5 minutes is far smaller than one over an hour, so such a
+  series is then hourly throughout.
 - **The current state**, for donuts, gauges, radars and sankeys, which then
   load no history at all.
 - **A list in an attribute**, in `data_attribute`: prices, solar forecasts

@@ -209,6 +209,28 @@ export const fetchStatistics = async (
   return Array.isArray(rows) ? (rows as StatisticRow[]) : [];
 };
 
+const HOUR = 3_600_000;
+
+export const loadStatistics = async (
+  hass: HomeAssistant,
+  statisticId: string,
+  start: number,
+  end: number,
+  period: StatPeriod,
+  types: readonly StatType[],
+): Promise<StatisticRow[]> => {
+  const rows = await fetchStatistics(hass, statisticId, start, end, period, types);
+  const first = rows[0] ? millis(rows[0].start) : end;
+  if (period !== "5minute" || first - start <= HOUR) return rows;
+  const adds = types.includes("change");
+  const until = adds ? end : first;
+  const hours = await fetchStatistics(hass, statisticId, start, until, "hour", types);
+  if (rows.length === 0) return hours;
+  const before = hours.filter((row) => millis(row.end) <= first);
+  if (before.length === 0) return rows;
+  return adds ? hours : [...before, ...rows];
+};
+
 export const statisticPoints = (
   rows: readonly StatisticRow[],
   type: StatType,
