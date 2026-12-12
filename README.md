@@ -512,7 +512,8 @@ series:
 
 Each area is in the legend, where a click hides it, and the tooltip says
 which areas the cursor is in. Lines follow their entity live and sit on the
-axis of their unit.
+axis of their unit, which stretches to show them unless its `min` and `max`
+are fixed.
 
 | Option                         | Description                                                                       |
 | ------------------------------ | --------------------------------------------------------------------------------- |

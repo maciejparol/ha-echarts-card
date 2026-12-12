@@ -125,7 +125,8 @@ export const lineItems = (
       {
         id: `mark-line-${position}`,
         type: "line",
-        data: [],
+        data: [[null, value]],
+        symbol: "none",
         yAxisIndex: axis,
         silent: true,
         tooltip: { show: false },

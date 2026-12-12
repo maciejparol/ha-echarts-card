@@ -1,3 +1,4 @@
+import * as echarts from "echarts";
 import { describe, expect, it } from "vitest";
 import { normalizeConfig } from "../src/config";
 import { statisticsFor } from "../src/data/series";
@@ -141,6 +142,64 @@ describe("mark lines", () => {
     expect(() =>
       normalizeConfig({ type: "custom:echarts-card", series: [], mark_lines: [{}] }),
     ).toThrow(/entity or a value/);
+  });
+});
+
+describe("mark lines beyond the data", () => {
+  const draw = (extra: Record<string, unknown>) => {
+    const hass = fakeHass([
+      entity("sensor.peak", "3.4", { unit_of_measurement: "kW" }),
+    ]);
+    const context = buildContext(
+      {
+        series: [{ entity: "sensor.power", unit: "kW", type: "column" }],
+        mark_lines: [{ entity: "sensor.peak", name: "Peak" }],
+        ...extra,
+      },
+      [
+        computed([
+          [START, 0.4],
+          [START + 6 * HOUR, 2.57],
+          [START + 12 * HOUR, 1.2],
+        ]),
+      ],
+      hass,
+    );
+    const chart = echarts.init(null, undefined, {
+      renderer: "svg",
+      ssr: true,
+      width: 480,
+      height: 220,
+    });
+    chart.setOption({ ...buildOption(context), animation: false });
+    return chart;
+  };
+
+  it("stretch the axis to the line", () => {
+    const chart = draw({});
+    expect(chart.renderToSVGString()).toContain("Peak  3.4 kW");
+    chart.dispose();
+  });
+
+  it("stretch a soft limit, and stay out of a fixed one", () => {
+    const soft = draw({ yaxis: [{ max: "~3" }] });
+    expect(soft.renderToSVGString()).toContain("Peak  3.4 kW");
+    soft.dispose();
+    const fixed = draw({ yaxis: [{ max: 3 }] });
+    expect(fixed.renderToSVGString()).not.toContain("Peak");
+    fixed.dispose();
+  });
+
+  it("stay on the axis when the toolbox zooms in", () => {
+    const chart = draw({ show: { toolbox: true } });
+    chart.dispatchAction({
+      type: "dataZoom",
+      dataZoomIndex: 0,
+      startValue: START + 5 * HOUR,
+      endValue: START + 7 * HOUR,
+    });
+    expect(chart.renderToSVGString()).toContain("Peak  3.4 kW");
+    chart.dispose();
   });
 });
 
