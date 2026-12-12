@@ -175,8 +175,87 @@ describe("the labels of mark lines and of now", () => {
   });
 });
 
+describe("mark lines until now", () => {
+  const END = NOW + DAY;
+
+  const itemOf = (raw: Record<string, unknown>, span = { start: START, end: END }) => {
+    const context = buildContext(
+      {
+        series: [{ entity: "sensor.t" }],
+        mark_lines: [{ value: 20, name: "Target", ...raw }],
+      },
+      [line],
+    );
+    return (buildOption({ ...context, span }).series as Json[]).find(
+      (item) => item.id === "mark-line-0",
+    );
+  };
+
+  interface Drawn {
+    children: [
+      { shape: { x1: number; x2: number; y1: number } },
+      { x: number; y: number; style: { text: string; verticalAlign: string } },
+    ];
+  }
+
+  const drawn = (y: number, view = { start: START, end: END }, width = 400) => {
+    const render = itemOf({ extend_to: "now" })?.renderItem as (
+      params: unknown,
+      api: unknown,
+    ) => Drawn | null;
+    const coord = ([at = 0]: number[]) => [
+      40 + ((at - view.start) / (view.end - view.start)) * width,
+      y,
+    ];
+    return render({ coordSys: { x: 40, y: 10, width, height: 200 } }, { coord });
+  };
+
+  it("stop there, with the label before now", () => {
+    const [stroke, label] = drawn(150)?.children ?? [];
+    expect(stroke?.shape).toEqual({ x1: 40, y1: 150, x2: 240, y2: 150 });
+    expect(label?.style).toMatchObject({
+      text: "Target  20",
+      verticalAlign: "bottom",
+    });
+    expect(label?.x).toBeGreaterThan(40);
+    expect(label?.x).toBeLessThan(235);
+  });
+
+  it("keep the label inside the chart, and off the label of now", () => {
+    const low = drawn(150)?.children[1];
+    const top = drawn(12)?.children[1];
+    expect(top?.style.verticalAlign).toBe("top");
+    expect(top?.x).toBeLessThan(low?.x ?? 0);
+  });
+
+  it("put the label after now when there is no room before it", () => {
+    expect(drawn(150, { start: NOW - HOUR, end: END })?.children[1].x).toBe(61);
+    const tight = { start: NOW - HOUR, end: NOW + HOUR / 10 };
+    expect(drawn(150, tight, 60)?.children[1].x).toBe(45);
+  });
+
+  it("stay in view when the chart is zoomed", () => {
+    const before = drawn(150, { start: START, end: START + HOUR })?.children[0];
+    expect(before?.shape).toMatchObject({ x1: 40, x2: 440 });
+    expect(drawn(150, { start: NOW + HOUR, end: END })).toBeNull();
+    expect(drawn(300)).toBeNull();
+  });
+
+  it("run to the end of the window otherwise", () => {
+    expect(itemOf({})?.markLine).toBeDefined();
+    expect(itemOf({ extend_to: "end" })?.markLine).toBeDefined();
+    const past = { start: START - DAY, end: START };
+    expect(itemOf({ extend_to: "now" }, past)?.markLine).toBeDefined();
+    const future = { start: NOW + HOUR, end: END };
+    expect(itemOf({ extend_to: "now" }, future)).toBeUndefined();
+    expect(() => itemOf({ extend_to: "later" })).toThrow(
+      'Invalid extend_to of mark_lines "later"; use one of: end, now',
+    );
+  });
+});
+
 describe("mark lines beyond the data", () => {
-  const draw = (extra: Record<string, unknown>) => {
+  const draw = (extra: Record<string, unknown>, end = NOW) => {
     const hass = fakeHass([
       entity("sensor.peak", "3.4", { unit_of_measurement: "kW" }),
     ]);
@@ -201,7 +280,8 @@ describe("mark lines beyond the data", () => {
       width: 480,
       height: 220,
     });
-    chart.setOption({ ...buildOption(context), animation: false });
+    const option = buildOption({ ...context, span: { start: START, end } });
+    chart.setOption({ ...option, animation: false });
     return chart;
   };
 
@@ -220,8 +300,14 @@ describe("mark lines beyond the data", () => {
     fixed.dispose();
   });
 
-  it("stay on the axis when the toolbox zooms in", () => {
-    const chart = draw({ show: { toolbox: true } });
+  it.each(["end", "now"])("stay on the axis when the toolbox zooms in", (extend_to) => {
+    const chart = draw(
+      {
+        show: { toolbox: true },
+        mark_lines: [{ entity: "sensor.peak", name: "Peak", extend_to }],
+      },
+      NOW + 6 * HOUR,
+    );
     chart.dispatchAction({
       type: "dataZoom",
       dataZoomIndex: 0,

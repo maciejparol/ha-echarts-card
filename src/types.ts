@@ -68,6 +68,9 @@ export type SpanUnit = (typeof SPAN_UNITS)[number];
 
 type ExtendTo = "now" | "end" | false;
 
+export const LINE_ENDS = ["end", "now"] as const;
+type LineEnd = (typeof LINE_ENDS)[number];
+
 export interface Threshold {
   value: number;
   color: string;
@@ -141,6 +144,7 @@ interface MarkLineConfig {
   name?: NameConfig;
   color?: string;
   yaxis_id?: string;
+  extend_to?: LineEnd;
 }
 
 export interface YAxisConfig {
@@ -274,6 +278,7 @@ export interface MarkLine {
   name?: EntityName;
   color?: string;
   yaxisId?: string;
+  extendTo: LineEnd;
 }
 
 export interface Config {

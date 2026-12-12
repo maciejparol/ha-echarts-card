@@ -559,6 +559,7 @@ place on a chart in kW. The axis stretches to show them unless its `min` and
 | `mark_lines[].attribute`       | Its attribute instead, e.g. a thermostat's `temperature`.                         |
 | `mark_lines[].name`, `.color`  | The label, which ends with the value.                                             |
 | `mark_lines[].yaxis_id`        | The axis; by default the one of the entity's unit, or the first.                  |
+| `mark_lines[].extend_to`       | Draw the line to the `end` of the window (default), or until `now`.               |
 
 ### echarts_options
 

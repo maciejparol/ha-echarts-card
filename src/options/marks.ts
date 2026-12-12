@@ -1,6 +1,13 @@
 import { toNumber } from "../data/history";
 import { entityName } from "../ha";
-import { LINE_FONT, textWidth, type FitLine } from "../labels";
+import {
+  LINE_FONT,
+  LINE_GAP,
+  LINE_LABEL,
+  NOW_LABEL,
+  textWidth,
+  type FitLine,
+} from "../labels";
 import { alpha } from "../theme";
 import type { MarkLine, Series } from "../types";
 import { tooltipRow, type BuildContext, type Json } from "./common";
@@ -107,12 +114,70 @@ const lineValue = (context: BuildContext, line: MarkLine): number | null => {
   );
 };
 
+interface LineApi {
+  coord(value: number[]): number[];
+}
+
+interface LineParams {
+  coordSys: { x: number; y: number; width: number; height: number };
+}
+
+const untilNow = (
+  context: BuildContext,
+  { value, width }: FitLine,
+  text: string,
+  color: string,
+): Json => {
+  const { now, theme, t } = context;
+  const nowWidth = textWidth(t("now"), `${LINE_FONT}px ${theme.font}`);
+  return {
+    type: "custom",
+    z: 5,
+    animation: false,
+    renderItem: ({ coordSys: plot }: LineParams, api: LineApi) => {
+      const [at = 0, y = 0] = api.coord([now, value]);
+      const edge = plot.x + plot.width;
+      const end = Math.min(at, edge);
+      if (end <= plot.x || y < plot.y - 1 || y > plot.y + plot.height + 1) return null;
+      const above = y - LINE_LABEL >= plot.y;
+      const clear = at > edge || y - LINE_LABEL - LINE_GAP - nowWidth >= plot.y;
+      const first = plot.x + LINE_GAP;
+      const before = end - (clear ? LINE_GAP : NOW_LABEL) - width;
+      const after = end + LINE_GAP;
+      const fits = after + width <= edge;
+      return {
+        type: "group",
+        children: [
+          {
+            type: "line",
+            shape: { x1: plot.x, y1: y, x2: end, y2: y },
+            style: { stroke: color, lineWidth: 1.5, lineDash: [6, 4] },
+          },
+          {
+            type: "text",
+            x: before >= first ? before : fits ? after : first,
+            y: above ? y - LINE_GAP : y + LINE_GAP,
+            style: {
+              text,
+              fill: color,
+              font: `600 ${LINE_FONT}px ${theme.font}`,
+              verticalAlign: above ? "bottom" : "top",
+            },
+          },
+        ],
+      };
+    },
+  };
+};
+
 export const lineItems = (
   context: BuildContext,
   place: (line: MarkLine, value: number, unit: string | undefined) => LinePlace,
 ): Json[] => {
-  const { theme, fmt, hass } = context;
+  const { theme, fmt, hass, now, span } = context;
   return context.config.markLines.flatMap((line, position): Json[] => {
+    const stops = line.extendTo === "now" && now < span.end;
+    if (stops && now <= span.start) return [];
     const state = lineValue(context, line);
     if (state === null) return [];
     const entity = line.entity ? hass.states[line.entity] : undefined;
@@ -129,16 +194,20 @@ export const lineItems = (
       value,
       width: Math.ceil(textWidth(text, `600 ${LINE_FONT}px ${theme.font}`)),
     };
+    const common = {
+      id: `mark-line-${position}`,
+      data: [[null, value]],
+      yAxisIndex: axis,
+      silent: true,
+      tooltip: { show: false },
+    };
+    if (stops) return [{ ...common, ...untilNow(context, fitLine, text, color) }];
     return [
       {
-        id: `mark-line-${position}`,
+        ...common,
         type: "line",
-        data: [[null, value]],
         symbol: "none",
-        yAxisIndex: axis,
         fitLine,
-        silent: true,
-        tooltip: { show: false },
         markLine: {
           silent: true,
           symbol: ["none", "none"],

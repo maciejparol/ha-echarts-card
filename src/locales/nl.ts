@@ -41,6 +41,7 @@ export const nl: Record<Key, string> = {
   "editor.update_interval": "Vernieuwen elke (bijv. 5min)",
   "editor.echarts_options": "ECharts-opties (direct)",
   "editor.yaxis_id": "Y-as (id)",
+  "editor.extend_to": "Tekenen tot (end = einde, now = nu)",
   "editor.stack": "Stapelen met",
   "editor.curve": "Curve",
   "editor.stroke_width": "Lijndikte",

@@ -61,9 +61,9 @@ export interface LinePlot {
 }
 
 export const LINE_FONT = 10;
-const LINE_LABEL = 16;
-const LINE_GAP = 5;
-const NOW_LABEL = 18;
+export const LINE_LABEL = 16;
+export const LINE_GAP = 5;
+export const NOW_LABEL = 18;
 
 const nowOf = (list: readonly unknown[]): FitNow | undefined => {
   for (const series of list) {

@@ -39,6 +39,7 @@ export const en = {
   "editor.update_interval": "Refresh every (e.g. 5min)",
   "editor.echarts_options": "Raw ECharts options",
   "editor.yaxis_id": "Y axis (id)",
+  "editor.extend_to": "Draw until (end, or now)",
   "editor.stack": "Stack with",
   "editor.curve": "Curve",
   "editor.stroke_width": "Line width",
