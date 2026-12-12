@@ -70,6 +70,7 @@ export const en = {
   "editor.show_states": "Values",
   "editor.colorize_states": "Values in the series' colors",
   "editor.show_trend": "Change over the window",
+  "editor.standard_format": "Title as on Home Assistant's cards",
   "editor.display": "Display",
   "editor.legend": "Legend",
   "editor.zoom": "Zoom",

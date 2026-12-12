@@ -250,6 +250,38 @@ describe("echarts-card", () => {
     expect(data.some(([, value]) => value === 90)).toBe(true);
   });
 
+  it("hands the title to Home Assistant's card, to style as on its own", async () => {
+    const hass = fakeHass(
+      [temperature("21.5", NOW - HOUR)],
+      vi.fn(() => Promise.resolve(history)),
+    );
+    const series = [{ entity: "sensor.temperature" }];
+    const parts = (card: EChartsCard) =>
+      [...(card.shadowRoot?.querySelector("ha-card")?.children ?? [])].map((part) => [
+        part.className,
+        part.querySelector(".title")?.textContent,
+      ]);
+    const own = await mount({ title: "Climate", series }, hass);
+    expect(parts(own)).toEqual([
+      ["header", "Climate"],
+      ["chart-wrap", undefined],
+    ]);
+    const standard = await mount(
+      { title: "Climate", header: { standard_format: true }, series },
+      hass,
+    );
+    expect(parts(standard)).toEqual([
+      ["card-header", undefined],
+      ["header below", undefined],
+      ["chart-wrap", undefined],
+    ]);
+    const title = standard.shadowRoot?.querySelector("ha-card > .card-header");
+    expect(title?.textContent).toBe("Climate");
+    expect(header(standard)).toContain("21.5 °C");
+    const untitled = await mount({ header: { standard_format: true }, series }, hass);
+    expect(parts(untitled)[0]).toEqual(["header", undefined]);
+  });
+
   it("colors the value in the header by its threshold", async () => {
     const card = await mount(
       {
@@ -553,6 +585,20 @@ describe("echarts-card", () => {
       handler("mousedown")({ seriesId: "s0-average", at: [0, 0] });
       handler("click")({ seriesId: "s0-average", at: [0, 0] });
       expect(fired).toHaveBeenCalledTimes(3);
+    });
+
+    it("keeps them on a title in Home Assistant's own format", async () => {
+      const card = await mountWith({
+        title: "Climate",
+        header: { standard_format: true },
+        tap_action: { action: "navigate", navigation_path: "/history" },
+      });
+      const fired = actionsOf(card);
+      press(card.shadowRoot?.querySelector(".card-header"));
+      expect(fired).toHaveBeenLastCalledWith(
+        "tap",
+        expect.objectContaining({ entity: "sensor.temperature" }),
+      );
     });
 
     it("needs an action in each", () => {

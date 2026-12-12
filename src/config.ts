@@ -491,6 +491,7 @@ export const normalizeConfig = (input: unknown): Config => {
     header: {
       show: header.show ?? (title !== undefined || showStates),
       title: header.title ?? title,
+      standard: header.standard_format ?? false,
       showStates,
       colorize: header.colorize_states ?? true,
       showTrend: header.show_trend ?? true,

@@ -18,6 +18,10 @@ export const cardStyles = css`
     gap: 8px;
     padding: 14px 16px 0;
   }
+  .header.below {
+    margin-top: calc(var(--ha-space-2, 8px) * -1);
+    padding-top: 0;
+  }
   .title {
     color: var(--primary-text-color);
     font-size: var(--ha-font-size-l, 16px);
@@ -25,13 +29,17 @@ export const cardStyles = css`
     letter-spacing: 0.1px;
     line-height: 1.3;
   }
-  .title.action {
+  .title.action,
+  .card-header.action {
     cursor: pointer;
     border-radius: 6px;
     outline: none;
   }
   .title.action:focus-visible {
     box-shadow: 0 0 0 2px var(--primary-color);
+  }
+  .card-header.action:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--primary-color);
   }
   .states {
     display: flex;
