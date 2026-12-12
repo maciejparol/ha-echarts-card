@@ -225,7 +225,8 @@ weather entity, use `attribute: wind_bearing` and `attribute: wind_speed`.
   a few days. Home Assistant keeps 5-minute ones only as long as the history,
   so with `period: 5minute` the card shows hourly values before that. A
   `change` over 5 minutes is far smaller than one over an hour, so such a
-  series is then hourly throughout.
+  series is then hourly throughout. Statistics
+  [without an entity](https://github.com/maciejparol/ha-echarts-card#statistics-without-an-entity) work too.
 - **The current state**, for donuts, gauges, radars and sankeys, which then
   load no history at all.
 - **A list in an attribute**, in `data_attribute`: prices, solar forecasts
@@ -291,7 +292,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `entity` | entity id | **required** |  |
+| `entity` | entity or statistic id | **required** | An entity, or a [statistic without one](https://github.com/maciejparol/ha-echarts-card#statistics-without-an-entity), such as `opower:energy`. |
 | `name` | text or mapping or list of mappings | friendly name | A text, or parts as in Home Assistant's own cards, e.g. `[{ type: area }, { type: entity }]`. See [names](https://github.com/maciejparol/ha-echarts-card#names-from-home-assistant). |
 | `attribute` | text |  | Show an attribute instead of the state. |
 | `type` | one of line, area, column, scatter, band, boxplot | `line` | `line`, `area`, `column`, `scatter`, `band` (minimum to maximum, from statistics) or `boxplot` (a box per day, or per `group_by.duration`). |
@@ -547,6 +548,32 @@ series:
 Each day's column fills to 100%. The tooltip shows each share with its
 energy, and the day's total underneath. Leave `stack_type` out to stack the
 energy itself.
+
+### Statistics without an entity
+
+```yaml
+type: custom:echarts-card
+title: Electricity from the supplier
+graph_span: 30d
+span: { end: day }
+series:
+  - entity: opower:elec_account_123_energy_consumption
+    type: column
+    statistics: { period: day }
+```
+
+Some integrations, such as Opower or Tibber, write long-term statistics
+without making an entity for them. Their ids have a colon instead of a dot;
+find yours in **Developer tools → Statistics**. Use one as the `entity` of a
+series: its name and unit come from the statistic, `statistics` is on by
+itself, and shows the `change` of what adds up, such as energy, and the
+`mean` of the rest. Suppliers often send them a day or two late, so pick a
+`graph_span` longer than that.
+
+What needs a state does not take them: `attribute`, `data_attribute`,
+`mark_areas`, `mark_lines` and the `timeline` chart. A tap on them opens no
+more info, as there is none. In a donut or a gauge add `aggregate: sum` for
+the total of the window; without it you see the latest hour.
 
 ### A month of temperature, minimum to maximum
 

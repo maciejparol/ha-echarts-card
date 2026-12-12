@@ -249,7 +249,8 @@ describe("the options' schema", () => {
     ).toEqual([
       {
         path: ["series", 0, "entity"],
-        message: '"Sensor Power": Use an entity id such as sensor.power.',
+        message:
+          '"Sensor Power": Use an entity id such as sensor.power, or a statistic\'s such as opower:energy.',
       },
       { path: ["series", 1], message: "needs entity" },
       {
@@ -257,6 +258,14 @@ describe("the options' schema", () => {
         message: '"more-info": Use an action, such as { action: more-info }.',
       },
       { path: ["hold_action"], message: "needs action" },
+    ]);
+  });
+
+  it("takes a statistic without an entity in a series, and nowhere else", () => {
+    expect(issues({ series: [{ entity: "opower:energy" }] })).toEqual([]);
+    const marks = { series: [], mark_lines: [{ entity: "opower:energy" }] };
+    expect(issues(marks).map(({ message }) => message)).toEqual([
+      '"opower:energy": Use an entity id such as sensor.power.',
     ]);
   });
 

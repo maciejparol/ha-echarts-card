@@ -108,6 +108,14 @@ const entity: Schema = {
   patternErrorMessage: "Use an entity id such as sensor.power.",
 };
 
+const entityOrStatistic: Schema = {
+  title: "entity or statistic id",
+  type: "string",
+  pattern: "^[a-z0-9_]+[.:][a-z0-9_]+$",
+  patternErrorMessage:
+    "Use an entity id such as sensor.power, or a statistic's such as opower:energy.",
+};
+
 const namePart = object(
   {
     type: { enum: ["entity", "device", "parent_device", "area", "floor", "text"] },
@@ -200,7 +208,7 @@ const seriesShow = object({
 } satisfies Props<NonNullable<SeriesConfig["show"]>>);
 
 const SERIES = {
-  entity,
+  entity: entityOrStatistic,
   name: entityName,
   attribute: { type: "string" },
   type: { enum: [...SERIES_TYPES] },

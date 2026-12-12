@@ -7,6 +7,7 @@ import {
 } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { normalizeConfig } from "./config";
+import { fetchStatisticInfo, type StatisticInfo } from "./data/history";
 import {
   SINGLE_VALUE,
   addState,
@@ -23,7 +24,12 @@ import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
 import { configForm } from "./editor";
 import { DEFAULT_COLLECTION, energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
-import { entityName, type HomeAssistant, type LovelaceCardConfig } from "./ha";
+import {
+  entityName,
+  isStatistic,
+  type HomeAssistant,
+  type LovelaceCardConfig,
+} from "./ha";
 import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
 import { formatSeriesValue, thresholdColor } from "./options/common";
@@ -109,6 +115,7 @@ export class EChartsCard extends LitElement {
   private energyStop: (() => void) | undefined;
   private energyWait: number | undefined;
   private energyTries = 0;
+  private readonly about = new Map<string, StatisticInfo>();
   private readonly gesture = new Gesture();
   private motion: MediaQueryList | undefined;
   private readonly onMotion = () => {
@@ -634,6 +641,7 @@ export class EChartsCard extends LitElement {
     this.fetchedAt = now;
     if (config.series.some((series) => series.generator)) this.generatorRun = now;
     try {
+      await this.learn(hass, config);
       const sources = await Promise.all(
         config.series.map((series, index) => {
           const source = previous[index];
@@ -641,7 +649,14 @@ export class EChartsCard extends LitElement {
             source?.kind === "history" &&
             series.offset.months === 0
             ? extendHistory(hass, series, source, since, span)
-            : loadSeries(hass, series, span, config.chartType, suited);
+            : loadSeries(
+                hass,
+                series,
+                span,
+                config.chartType,
+                suited,
+                this.about.get(series.entity),
+              );
         }),
       );
       if (generation !== this.generation) return;
@@ -658,6 +673,24 @@ export class EChartsCard extends LitElement {
       if (generation === this.generation) this.loading = false;
     }
     this.compute();
+  }
+
+  private async learn(hass: HomeAssistant, config: Config): Promise<void> {
+    const ids = new Set(
+      config.series
+        .filter((series) => series.statistics && isStatistic(series.entity))
+        .map((series) => series.entity)
+        .filter((id) => !this.about.has(id)),
+    );
+    if (ids.size === 0) return;
+    const found = await fetchStatisticInfo(hass, [...ids]);
+    for (const [id, info] of found) this.about.set(id, info);
+    const missing = [...ids].find((id) => !found.has(id));
+    if (missing !== undefined) {
+      throw new Error(
+        `Home Assistant has no statistic ${missing}; see Developer tools, Statistics`,
+      );
+    }
   }
 
   private since(span: Span): number | undefined {
@@ -773,7 +806,9 @@ export class EChartsCard extends LitElement {
     const units = config.series.map((series) => {
       if (series.unit !== undefined) return series.unit;
       if (series.attribute !== undefined) return undefined;
-      const unit = hass.states[series.entity]?.attributes.unit_of_measurement;
+      const unit =
+        this.about.get(series.entity)?.unit ??
+        hass.states[series.entity]?.attributes.unit_of_measurement;
       return typeof unit === "string" ? unit : undefined;
     });
     this.context = {
@@ -788,7 +823,10 @@ export class EChartsCard extends LitElement {
         return colors;
       }, []),
       names: config.series.reduce<string[]>((names, series) => {
-        const own = entityName(hass, series.entity, series.name) ?? series.entity;
+        const own =
+          entityName(hass, series.entity, series.name) ??
+          this.about.get(series.entity)?.name ??
+          series.entity;
         const original =
           series.compareOf === undefined || series.name !== undefined
             ? undefined
@@ -904,7 +942,8 @@ export class EChartsCard extends LitElement {
       key,
       actions,
       fire: (kind) => {
-        runAction(this, entity, actions, kind);
+        const opened = isStatistic(entity) ? undefined : entity;
+        runAction(this, opened, actions, kind);
       },
     };
   }

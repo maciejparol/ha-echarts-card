@@ -221,6 +221,30 @@ describe("normalizeConfig", () => {
     expect(() => config(extra)).toThrow(message);
   });
 
+  it("always loads statistics for an id without an entity", () => {
+    const statisticsOf = (extra: Record<string, unknown> = {}) =>
+      config({ series: [{ entity: "opower:energy", ...extra }] }).series[0]?.statistics;
+    expect(statisticsOf()).toEqual({});
+    expect(statisticsOf({ statistics: false })).toEqual({});
+    expect(statisticsOf({ statistics: { period: "day" } })).toMatchObject({
+      period: "day",
+    });
+    expect(statisticsOf({ data_generator: "return [];" })).toBeUndefined();
+  });
+
+  it.each([
+    [{ series: [{ entity: "opower:energy", attribute: "x" }] }, /^attribute needs/],
+    [{ series: [{ entity: "opower:energy", data_attribute: "x" }] }, /^data_attribute/],
+    [
+      { chart_type: "timeline", series: [{ entity: "opower:energy" }] },
+      /^chart_type timeline/,
+    ],
+    [{ mark_areas: [{ entity: "opower:energy" }] }, /^mark_areas needs an entity/],
+    [{ mark_lines: [{ entity: "opower:energy" }] }, /^mark_lines needs an entity/],
+  ])("turns down a statistic where a state is needed: %j", (extra, message) => {
+    expect(() => config(extra)).toThrow(message);
+  });
+
   it("rejects what is not a configuration", () => {
     expect(() => normalizeConfig(null)).toThrow(/Invalid configuration/);
   });

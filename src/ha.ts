@@ -47,6 +47,9 @@ export interface LovelaceCardConfig {
   [key: string]: unknown;
 }
 
+export const isStatistic = (id: unknown): boolean =>
+  typeof id === "string" && id.includes(":");
+
 export const entityName = (
   hass: HomeAssistant,
   entityId: string | undefined,
