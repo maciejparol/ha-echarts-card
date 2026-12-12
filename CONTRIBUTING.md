@@ -152,5 +152,7 @@ under 10 ms: nothing on the chart itself may be drawn again for it.
 Every push to `main` updates a draft release, with the card built from that
 commit, its SBOM and a provenance attestation, and notes from the merged
 pull requests. Publishing the draft tags it and makes it available in HACS.
+After that a pull request sets the new version in the README's pre-commit
+example; merge it.
 The **Screenshots** workflow (run it by hand) retakes the README's images
 from the demo and proposes them in a pull request.
