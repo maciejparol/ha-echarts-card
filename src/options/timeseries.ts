@@ -3,6 +3,7 @@ import type { Computed } from "../data/series";
 import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
 import { alpha, fade, type Theme } from "../theme";
 import type { MarkLine, Point, Series, YAxisConfig } from "../types";
+import { convert } from "../units";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
 import { averageId, overlayItems } from "./overlays";
 import {
@@ -758,22 +759,30 @@ export const buildTimeseries = (source: BuildContext): Json => {
     if (pulse) (series.stack === undefined ? pulses : list).push(pulse);
   }
 
-  const placeLine = (line: MarkLine, unit: string | undefined): LinePlace => {
+  const placeLine = (
+    line: MarkLine,
+    value: number,
+    unit: string | undefined,
+  ): LinePlace => {
+    const unitOf = (series: Series) => context.units[series.index];
+    const axisOf = (series: Series) => axes.axisOf.get(series.index) ?? 0;
     const named = line.yaxisId
       ? config.yaxis.findIndex((axis) => axis.id === line.yaxisId)
       : -1;
-    const same =
+    const fitting =
       unit === undefined
         ? undefined
-        : shown.find((series) => context.units[series.index] === unit);
-    const axis = named >= 0 ? named : same ? (axes.axisOf.get(same.index) ?? 0) : 0;
-    const onAxis = shown.find(
-      (series) => (axes.axisOf.get(series.index) ?? 0) === axis,
-    );
-    return {
-      axis,
-      unit: unit ?? (onAxis ? context.units[onAxis.index] : undefined),
-    };
+        : (shown.find((series) => unitOf(series) === unit) ??
+          shown.find((series) => convert(value, unit, unitOf(series)) !== undefined));
+    const axis = named >= 0 ? named : fitting ? axisOf(fitting) : 0;
+    const onAxis = shown.filter((series) => axisOf(series) === axis);
+    if (unit === undefined) {
+      return { axis, value, unit: onAxis[0] && unitOf(onAxis[0]) };
+    }
+    const scale = onAxis.some((series) => unitOf(series) === unit)
+      ? unit
+      : onAxis.map(unitOf).find((other) => convert(value, unit, other) !== undefined);
+    return { axis, value: convert(value, unit, scale) ?? value, unit: scale ?? unit };
   };
   list.push(...areaItems(context), ...lineItems(context, placeLine));
 
