@@ -880,7 +880,7 @@ fills them.
 **Can I see older data than the recorder keeps?** Yes: use `statistics`,
 which are kept forever.
 
-**Is it heavy?** About 340 KiB gzipped, all chart types included: the card
+**Is it heavy?** About 380 KiB gzipped, all chart types included: the card
 bundles only the parts of ECharts it uses, and the build fails if it grows
 past its budget. The history is loaded once and then kept up to date from
 the states Home Assistant already sends to the browser, with only what is new

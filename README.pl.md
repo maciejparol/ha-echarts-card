@@ -236,7 +236,7 @@ Błędy konfiguracji karta pokazuje sama.
 **Dane starsze niż trzyma rekorder?** Użyj `statistics` — statystyki
 długoterminowe są przechowywane bezterminowo.
 
-**Czy to ciężkie?** Około 340 KiB po kompresji, ze wszystkimi rodzajami
+**Czy to ciężkie?** Około 380 KiB po kompresji, ze wszystkimi rodzajami
 wykresów. Historia jest wczytywana raz, a potem uzupełniana stanami, które
 Home Assistant i tak wysyła do przeglądarki; przy ponownym wczytaniu karta
 prosi tylko o to, co nowe. Długie linie są rysowane z pierwszego,
