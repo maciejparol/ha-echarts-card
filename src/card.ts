@@ -37,6 +37,7 @@ export const CARD_TYPE = "echarts-card";
 const TICK_MS = 60_000;
 const ENERGY_TRIES = 20;
 const ENERGY_RETRY_MS = 500;
+const NEAR_VIEW = "300px";
 const RENDER_THROTTLE_MS = 400;
 const RELOAD_OVERLAP_MS = 60_000;
 const COLUMNS = 2000;
@@ -133,6 +134,8 @@ export class EChartsCard extends LitElement {
   private chartHost: HTMLElement | undefined;
   private width = 0;
   private resizer: ResizeObserver | undefined;
+  private viewer: IntersectionObserver | undefined;
+  private away = false;
   private tick: number | undefined;
   private renderTimer: number | undefined;
   private lastCompute = 0;
@@ -203,15 +206,30 @@ export class EChartsCard extends LitElement {
     this.tick = window.setInterval(() => {
       this.onTick();
     }, TICK_MS);
+    this.watchView();
     if (this.fetched) this.onTick();
     else void this.refresh();
     this.watchEnergy();
+  }
+
+  private watchView(): void {
+    if (typeof IntersectionObserver === "undefined") return;
+    this.viewer = new IntersectionObserver(
+      (entries) => {
+        this.away = entries.at(-1)?.isIntersecting === false;
+        if (!this.away) this.requestUpdate();
+      },
+      { rootMargin: NEAR_VIEW },
+    );
+    this.viewer.observe(this);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this.tick);
     this.motion?.removeEventListener("change", this.onMotion);
+    this.viewer?.disconnect();
+    this.away = false;
     this.stopEnergy();
     this.gesture.dispose();
     window.clearTimeout(this.renderTimer);
@@ -258,6 +276,7 @@ export class EChartsCard extends LitElement {
 
   protected override updated(): void {
     this.ensureChart();
+    if (this.away && this.painted && this.config?.group === undefined) return;
     if (this.chart && this.option && this.option !== this.painted) {
       this.chart.setOption(
         this.option,

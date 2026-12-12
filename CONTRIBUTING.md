@@ -63,6 +63,7 @@ statistics.
 | `src/options/`                  | One builder per family of chart types, turning the data into ECharts options.      |
 | `src/theme.ts`, `src/format.ts` | Colors from the Home Assistant theme; numbers and dates in the user's language.    |
 | `src/echarts.ts`                | The parts of ECharts that are bundled.                                             |
+| `src/layer.ts`                  | The pointer, its dots and the pulse, over the chart so that it is not drawn again. |
 | `demo/`                         | The live demo, on a mocked Home Assistant.                                         |
 | `src/tools/`                    | The configuration check, the JSON schema and `llms.txt`, none of it in the card.   |
 
@@ -127,11 +128,14 @@ per live update and per pointer move, and the memory left after garbage
 collection. Name scenarios to run only those, such as
 `pnpm run bench:browser B D`. Add `--gpu` to draw with the graphics card, as
 browsers do on most devices; without it Chromium draws in software, which is
-far slower and shows how much the chart repaints.
+far slower and shows how much the chart repaints. It counts the page's main
+thread only: what the browser spends on animations, such as the pulse, is in
+its other processes.
 
 With `--gpu` on an Apple silicon Mac, every scenario shows its first chart in
-about 0.3 s or less, spends about 100 ms of CPU or less per update and under
-10 ms per pointer move, and at most 4% of the CPU at rest.
+about 0.3 s or less, spends about 100 ms of CPU or less per update and about
+5 ms per pointer move, and nothing at rest. Without it a pointer move stays
+under 10 ms: nothing on the chart itself may be drawn again for it.
 
 ## Pull requests
 

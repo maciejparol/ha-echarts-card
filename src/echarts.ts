@@ -1,7 +1,6 @@
 import {
   BarChart,
   CustomChart,
-  EffectScatterChart,
   GaugeChart,
   HeatmapChart,
   LineChart,
@@ -32,12 +31,13 @@ import {
 import { init, use, type EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
 import { fitLabels, fitLineLabels } from "./labels";
+import { createLayer, strokeOf, type Mark } from "./layer";
 import { fitPills, type PillGeometry } from "./pills";
+import { beatsOf, spotsAt, tracksOf, type Spot, type Tracked } from "./tracks";
 
 use([
   BarChart,
   CustomChart,
-  EffectScatterChart,
   GaugeChart,
   HeatmapChart,
   LineChart,
@@ -99,10 +99,27 @@ interface PointerEvent {
   axesInfo?: { axisDim?: string; value?: number }[];
 }
 
+interface Position {
+  offsetX: number;
+  offsetY: number;
+}
+
 interface ZoomWindow {
   startValue?: number;
   endValue?: number;
 }
+
+interface Motion {
+  animation?: boolean;
+  animationDuration?: number;
+  animationDurationUpdate?: number;
+}
+
+const SELECTIONS = [
+  "legendselectchanged",
+  "legendselectall",
+  "legendinverseselect",
+] as const;
 
 const groups = new Map<string, Set<Member>>();
 let sharing = false;
@@ -130,11 +147,37 @@ const firstOf = (value: unknown): Record<string, unknown> | undefined => {
     : undefined;
 };
 
+interface Pointer {
+  type?: unknown;
+  lineStyle?: Record<string, unknown>;
+}
+
+const EDGE_STEPS = 12;
+const REACH = 8;
+
+const edgeOf = (inside: number, outside: number, fits: (at: number) => boolean) => {
+  let near = inside;
+  let far = outside;
+  for (let step = 0; step < EDGE_STEPS; step += 1) {
+    const middle = (near + far) / 2;
+    if (fits(middle)) near = middle;
+    else far = middle;
+  }
+  return Math.round(near);
+};
+
 export const createChart = (
   element: HTMLElement,
   renderer: "canvas" | "svg",
 ): Chart => {
   const chart = init(element, undefined, { renderer });
+  const layer = createLayer(element);
+  let tracks: Tracked[] = [];
+  let stroke: ReturnType<typeof strokeOf> | undefined;
+  let selected: Record<string, boolean> = {};
+  let hovered: number | undefined;
+  let spots: (Mark & { id: string })[] = [];
+  let plot: { top: number; height: number } | undefined;
   const member: Member = { chart, time: false, zoom: false };
   let group: string | undefined;
 
@@ -143,6 +186,8 @@ export const createChart = (
     const at = (event as PointerEvent).axesInfo?.find(
       (info) => info.axisDim === "x",
     )?.value;
+    hovered = at;
+    hover();
     share(group, member, (other) => {
       if (!other.time) return;
       if (at === undefined) {
@@ -161,7 +206,15 @@ export const createChart = (
     });
   });
 
+  for (const event of SELECTIONS) {
+    chart.on(event, (params: unknown) => {
+      selected = (params as { selected?: Record<string, boolean> }).selected ?? {};
+      settle();
+    });
+  }
+
   chart.on("dataZoom", () => {
+    settle();
     if (!member.zoom) return;
     const zoom = firstOf(chart.getOption().dataZoom) as ZoomWindow | undefined;
     if (zoom?.startValue === undefined || zoom.endValue === undefined) return;
@@ -203,6 +256,62 @@ export const createChart = (
     ...fitLabels(option, axisPixel),
     ...fitLineLabels(option, { hasRoom, toPixel: axisPixel }),
   ];
+  const hidden = (name: string | undefined) =>
+    name !== undefined && selected[name] === false;
+  const marksOf = (marks: readonly Spot[]) =>
+    marks.flatMap(({ id, at, height, color, border, size }): typeof spots => {
+      const pixel = geometry.toPixel(id, [at, height]);
+      if (!pixel) return [];
+      const [x, y] = pixel;
+      const near = [-1, 1].some((right) =>
+        [-1, 1].some((down) => geometry.inside(x + right, y + down)),
+      );
+      return near ? [{ id, x, y, color, border, size }] : [];
+    });
+  const rows = () => {
+    const middle = chart.getHeight() / 2;
+    const fits = (y: number) => geometry.inside(chart.getWidth() / 2, y);
+    if (!fits(middle)) return { top: 0, height: chart.getHeight() };
+    const top = edgeOf(middle, 0, fits);
+    return { top, height: edgeOf(middle, chart.getHeight(), fits) - top };
+  };
+  const hover = () => {
+    const x = hovered === undefined ? undefined : axisPixel(hovered);
+    if (hovered === undefined || x === undefined) {
+      spots = [];
+      layer.cursor(undefined, spots);
+      return;
+    }
+    plot ??= rows();
+    spots = marksOf(spotsAt(tracks, hovered, hidden));
+    layer.cursor(stroke ? { x, ...plot, ...stroke } : undefined, spots);
+  };
+  const spotUnder = ([x, y]: [number, number]) =>
+    spots.findLast((spot) => Math.hypot(spot.x - x, spot.y - y) <= REACH);
+  const settle = (glideMs = 0, enterMs = 0) => {
+    plot = undefined;
+    layer.beats(marksOf(beatsOf(tracks, hidden)), glideMs, enterMs);
+    if (hovered !== undefined) hover();
+  };
+  const lighten = (option: Option): Option => {
+    tracks = tracksOf(option);
+    stroke = undefined;
+    const tooltip = option.tooltip as { axisPointer?: Pointer } | undefined;
+    if (!member.time || Array.isArray(tooltip)) return option;
+    const pointer = tooltip?.axisPointer;
+    const own = pointer?.type === "line";
+    if (own) stroke = strokeOf(pointer.lineStyle);
+    return {
+      ...option,
+      axisPointer: {
+        triggerEmphasis: tracks.length === 0,
+        ...(option.axisPointer as object | undefined),
+      },
+      ...(own
+        ? { tooltip: { ...tooltip, axisPointer: { ...pointer, type: "none" } } }
+        : {}),
+    };
+  };
   let painted: Option | undefined;
 
   const refit = () => {
@@ -216,13 +325,26 @@ export const createChart = (
       member.time = firstOf(option.xAxis)?.type === "time";
       member.zoom = Array.isArray(option.dataZoom) && option.dataZoom.length > 0;
       if (painted) fit(option);
-      chart.setOption(option, settings);
+      if (settings?.notMerge) {
+        const legend = option.legend as
+          { selected?: Record<string, boolean> } | undefined;
+        selected = legend?.selected ?? {};
+      }
+      const { animation, animationDuration, animationDurationUpdate } =
+        option as Motion;
+      const first = !painted;
+      chart.setOption(lighten(option), settings);
       painted = option;
       refit();
+      settle(
+        animation && !first ? animationDurationUpdate : 0,
+        animation && first ? animationDuration : 0,
+      );
     },
     resize: () => {
       chart.resize();
       refit();
+      settle();
     },
     dispose: () => {
       leave();
@@ -242,17 +364,26 @@ export const createChart = (
         const raw = params as Omit<ChartClick, "at"> & {
           event?: { offsetX?: number; offsetY?: number };
         };
+        const at: [number, number] = [raw.event?.offsetX ?? 0, raw.event?.offsetY ?? 0];
+        if (spotUnder(at)) return;
         handler({
           seriesId: raw.seriesId,
           dataIndex: raw.dataIndex,
           data: raw.data,
-          at: [raw.event?.offsetX ?? 0, raw.event?.offsetY ?? 0],
+          at,
         });
+      });
+      chart.getZr().on(event, ({ offsetX, offsetY }: Position) => {
+        const at: [number, number] = [offsetX, offsetY];
+        const spot = spotUnder(at);
+        if (spot) handler({ seriesId: spot.id, at });
       });
     },
     onMove: (handler) => {
-      chart.getZr().on("mousemove", (event: { offsetX: number; offsetY: number }) => {
-        handler([event.offsetX, event.offsetY]);
+      chart.getZr().on("mousemove", ({ offsetX, offsetY }: Position) => {
+        const at: [number, number] = [offsetX, offsetY];
+        if (spotUnder(at)) chart.getZr().setCursorStyle("pointer");
+        handler(at);
       });
     },
   };

@@ -2,6 +2,7 @@ import { durations, linearFit, movingAverage, weightedQuantiles } from "../data/
 import { valuesOf } from "../data/aggregate";
 import type { Computed } from "../data/series";
 import { alpha } from "../theme";
+import type { Track } from "../tracks";
 import type { Point, Series } from "../types";
 import { formatSeriesValue, lineData, type BuildContext, type Json } from "./common";
 
@@ -102,6 +103,11 @@ export const overlayItems = (
       },
       itemStyle: { color, borderColor: context.theme.background, borderWidth: 2 },
       emphasis: { disabled: true },
+      track: {
+        color: () => color,
+        border: context.theme.background,
+        size: 9,
+      } satisfies Track,
     });
   }
 

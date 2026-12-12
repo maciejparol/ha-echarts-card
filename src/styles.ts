@@ -120,6 +120,62 @@ export const cardStyles = css`
     position: absolute;
     inset: 6px 8px 8px;
   }
+  .live {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    contain: strict;
+    pointer-events: none;
+  }
+  .live > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .spot {
+    box-sizing: border-box;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2);
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: var(--color);
+  }
+  .beat {
+    transition: transform var(--glide, 0ms) cubic-bezier(0.65, 0, 0.35, 1);
+    animation: enter 0.3s var(--enter, 0ms) backwards;
+  }
+  .beat i {
+    position: absolute;
+    top: -15px;
+    left: -15px;
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    border: 1.5px solid var(--color);
+    border-radius: 50%;
+    opacity: 0;
+    animation: beat 4s steps(30) infinite;
+  }
+  .beat i + i {
+    animation-delay: 0.5s;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes beat {
+    0% {
+      opacity: 1;
+      transform: scale(0.28);
+    }
+    45%,
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
   .overlay {
     position: absolute;
     inset: 0;

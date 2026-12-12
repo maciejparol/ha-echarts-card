@@ -65,6 +65,60 @@ const lastOption = () => chart.setOption.mock.lastCall?.[0] as Json | undefined;
 const firstSeriesData = () =>
   ((lastOption()?.series as Json[] | undefined)?.[0]?.data ?? []) as unknown[];
 
+describe("a card out of view", () => {
+  let look: (seen: boolean) => void = () => undefined;
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+    });
+    vi.setSystemTime(NOW);
+    chart.setOption.mockClear();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+          look = (isIntersecting) => {
+            report([{ isIntersecting }]);
+          };
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  const draws = async (config: Record<string, unknown> = {}) => {
+    const card = await mount({ ...config, series: [{ entity: "sensor.temperature" }] });
+    const first = chart.setOption.mock.calls.length;
+    look(false);
+    await vi.advanceTimersByTimeAsync(120_000);
+    await card.updateComplete;
+    const away = chart.setOption.mock.calls.length;
+    look(true);
+    await card.updateComplete;
+    return [first, away, chart.setOption.mock.calls.length] as const;
+  };
+
+  it("is drawn once, then waits until it is seen again", async () => {
+    const [first, away, back] = await draws();
+    expect(first).toBeGreaterThan(0);
+    expect(away).toBe(first);
+    expect(back).toBe(first + 1);
+  });
+
+  it("keeps up in a group, whose cards share the pointer", async () => {
+    const [first, away] = await draws({ group: "home" });
+    expect(away).toBeGreaterThan(first);
+  });
+});
+
 describe("echarts-card", () => {
   beforeEach(() => {
     vi.useFakeTimers({

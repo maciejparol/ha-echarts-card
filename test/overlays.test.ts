@@ -5,6 +5,7 @@ import { buildOption } from "../src/options";
 import type { Json } from "../src/options/common";
 import { trendOf } from "../src/options/overlays";
 import { DAY, HOUR, NOW, buildContext, computed } from "./fixtures";
+import { tracksOf } from "../src/tracks";
 
 const START = NOW - DAY;
 
@@ -118,6 +119,22 @@ describe("overlays", () => {
         { seriesId: "s0-average", axisValue: START + DAY, value: [START + DAY, 16] },
       ]),
     ).toContain("Moving average");
+  });
+
+  it("give the average a dot under the pointer and the trend none", () => {
+    const option = buildOption(
+      buildContext(
+        { series: [{ entity: "sensor.a", moving_average: "6h", trendline: true }] },
+        [
+          computed([
+            [START, 1],
+            [START + DAY, 5],
+            [NOW, 9],
+          ]),
+        ],
+      ),
+    );
+    expect(tracksOf(option).map(({ id }) => id)).toEqual(["s0", "s0-average"]);
   });
 
   it("need a positive window and percentiles from 0 to 100", () => {

@@ -61,14 +61,31 @@ describe("time series", () => {
     expect((option.legend as Json).show).toBe(false);
   });
 
-  it("animates the pulse on a layer of its own, so the rest is not drawn again", () => {
+  it("leaves the pulse and the pointer to the layer over the chart", () => {
     const option = buildOption(
       buildContext({ series: [{ entity: "sensor.a" }] }, [line]),
     );
     const [main, pulse] = seriesOf(option);
-    expect(main?.zlevel).toBeUndefined();
-    expect(pulse).toMatchObject({ type: "effectScatter", zlevel: 1 });
+    expect(main).toMatchObject({ silent: true, track: { size: 10 } });
+    expect((main?.track as Json).beat).toBe((pulse?.itemStyle as Json).color);
+    expect(pulse).toMatchObject({ type: "scatter", silent: true });
     expect(option.animationDurationUpdate).toBe(450);
+  });
+
+  it("keeps the highlight of columns unless lines would be drawn again with it", () => {
+    const emphasis = (...types: string[]) =>
+      seriesOf(
+        buildOption(
+          buildContext(
+            { series: types.map((type) => ({ entity: "sensor.a", type })) },
+            types.map(() => line),
+          ),
+        ),
+      )
+        .filter((item) => item.type === "bar")
+        .map((item) => (item.emphasis as Json).disabled);
+    expect(emphasis("column")).toEqual([false]);
+    expect(emphasis("column", "line")).toEqual([true]);
   });
 
   describe("with more points than the chart has pixels", () => {
@@ -349,7 +366,7 @@ describe("time series", () => {
         ]),
       );
       expect(ids(option)).toEqual(["s0", "s0-pulse", "s1", "s1-pulse"]);
-      const pulses = seriesOf(option).filter((item) => item.type === "effectScatter");
+      const pulses = seriesOf(option).filter((item) => item.type === "scatter");
       for (const pulse of pulses) {
         expect(pulse).toMatchObject({
           stack: "total",
@@ -383,7 +400,7 @@ describe("time series", () => {
         return (position: number) =>
           tooltip(
             seriesOf(option)
-              .filter((item) => item.type !== "effectScatter")
+              .filter((item) => item.type !== "scatter")
               .map((item) => ({
                 seriesId: item.id,
                 dataIndex: position,
