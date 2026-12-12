@@ -9,6 +9,7 @@ interface Fake {
   resize: ReturnType<typeof vi.fn>;
   pixel: [number, number] | undefined;
   getHeight: () => number;
+  getWidth: () => number;
   getOption: () => Record<string, unknown>;
   zoom: { startValue?: number; endValue?: number };
 }
@@ -31,6 +32,7 @@ vi.mock("echarts/core", async (original) => ({
       resize: vi.fn(),
       pixel: undefined,
       getHeight: () => 200,
+      getWidth: () => 400,
       getOption: () => ({ dataZoom: [fake.zoom] }),
       zoom: {},
     };
@@ -206,5 +208,38 @@ describe("labels inside bars", () => {
     );
     chart.resize();
     expect(drawn).toEqual([true, false, true]);
+  });
+});
+
+describe("labels of reference lines", () => {
+  beforeEach(() => {
+    fakes.length = 0;
+  });
+
+  it("go below a line that has no room above it", () => {
+    const chart = createChart(document.createElement("div"), "canvas");
+    const [fake] = fakes;
+    if (!fake) throw new Error("no chart");
+    const drawn: unknown[] = [];
+    fake.setOption.mockImplementation((option: unknown) => {
+      const { series } = option as {
+        series: { markLine: { label: { position: string } } }[];
+      };
+      drawn.push(series[0]?.markLine.label.position);
+    });
+    fake.convertToPixel.mockImplementation(() => 4);
+    chart.setOption({
+      series: [
+        {
+          id: "mark-line-0",
+          fitLine: 3,
+          markLine: { label: { position: "insideEndTop" } },
+        },
+      ],
+    });
+    expect(fake.convertToPixel).toHaveBeenCalledWith({ yAxisIndex: 0 }, 3);
+    fake.convertToPixel.mockImplementation(() => 40);
+    chart.resize();
+    expect(drawn).toEqual(["insideEndTop", "insideEndBottom", "insideEndTop"]);
   });
 });

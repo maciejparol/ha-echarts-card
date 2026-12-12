@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitLabels, textWidth } from "../src/labels";
+import { fitLabels, fitLineLabels, textWidth } from "../src/labels";
 
 const option = (show = true) => ({
   series: [
@@ -42,5 +42,48 @@ describe("labels that have to fit their bars", () => {
     expect(textWidth("88.5%", "11px sans-serif")).toBeGreaterThan(
       textWidth("5%", "11px sans-serif"),
     );
+  });
+});
+
+describe("labels of reference lines", () => {
+  const lines = () => ({
+    series: [
+      {
+        id: "mark-line-0",
+        yAxisIndex: 1,
+        fitLine: 1.2,
+        markLine: { label: { position: "insideEndTop" } },
+      },
+      { id: "now", markLine: { label: { position: "insideEndTop" } } },
+      { id: "plain" },
+    ],
+  });
+  const below = [
+    { id: "mark-line-0", markLine: { label: { position: "insideEndBottom" } } },
+  ];
+  const above = [
+    { id: "mark-line-0", markLine: { label: { position: "insideEndTop" } } },
+  ];
+
+  it("go below a line at the top of the plot, and back when there is room", () => {
+    const fitted = lines();
+    expect(fitLineLabels(fitted, () => false)).toEqual(below);
+    expect(fitLineLabels(fitted, () => false)).toEqual([]);
+    expect(fitLineLabels(fitted, () => true)).toEqual(above);
+  });
+
+  it("look for room on the axis of the line", () => {
+    const asked: number[][] = [];
+    fitLineLabels(lines(), (...question) => {
+      asked.push(question);
+      return true;
+    });
+    expect(asked).toEqual([[1, 1.2, 16]]);
+  });
+
+  it("stay while the chart has no axis to measure", () => {
+    const fitted = lines();
+    expect(fitLineLabels(fitted, () => undefined)).toEqual([]);
+    expect(fitted).toEqual(lines());
   });
 });
