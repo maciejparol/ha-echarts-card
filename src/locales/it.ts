@@ -41,6 +41,7 @@ export const it: Record<Key, string> = {
   "editor.update_interval": "Aggiorna ogni (es. 5min)",
   "editor.echarts_options": "Opzioni ECharts dirette",
   "editor.yaxis_id": "Asse Y (id)",
+  "editor.extend_to": "Traccia fino a (end = fine, now = ora)",
   "editor.stack": "Impila con",
   "editor.curve": "Curva",
   "editor.stroke_width": "Spessore della linea",

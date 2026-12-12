@@ -42,6 +42,7 @@ export const de: Record<Key, string> = {
   "editor.update_interval": "Aktualisieren alle (z. B. 5min)",
   "editor.echarts_options": "ECharts-Optionen (direkt)",
   "editor.yaxis_id": "Y-Achse (ID)",
+  "editor.extend_to": "Zeichnen bis (end = Ende, now = jetzt)",
   "editor.stack": "Stapeln mit",
   "editor.curve": "Kurve",
   "editor.stroke_width": "Linienbreite",

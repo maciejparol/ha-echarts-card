@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 5114a2466d4ee55d
+// Built by pnpm run tools from sources 9ed26bb0bb64107d
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7519,6 +7519,7 @@ var STAT_PERIODS = ["5minute", "hour", "day", "week", "month"];
 var ALIGNS = ["start", "middle", "end"];
 var SPAN_UNITS = ["minute", "hour", "day", "week", "month", "year"];
 var STACK_TYPES = ["normal", "percent"];
+var LINE_ENDS = ["end", "now"];
 
 // src/config.ts
 var CHART_ALIASES = {
@@ -7877,7 +7878,8 @@ var normalizeConfig = (input) => {
       value: finite(line.value, "value of mark_lines"),
       name: nameOf(line.name, line.entity ?? "mark_lines"),
       color: line.color,
-      yaxisId: line.yaxis_id
+      yaxisId: line.yaxis_id,
+      extendTo: oneOf(LINE_ENDS, line.extend_to, "extend_to of mark_lines") ?? "end"
     };
   });
   const graphSpan = calendarDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
@@ -8147,7 +8149,8 @@ var markLine = {
     value: number,
     name: entityName,
     color,
-    yaxis_id: text
+    yaxis_id: text,
+    extend_to: { enum: [...LINE_ENDS] }
   }),
   anyOf: [{ required: ["entity"] }, { required: ["value"] }],
   errorMessage: "Give each mark line an entity or a value."

@@ -15,6 +15,7 @@ import {
   CURVES,
   FILLS,
   FUNCS,
+  LINE_ENDS,
   SERIES_TYPES,
   SPAN_UNITS,
   STACK_TYPES,
@@ -467,6 +468,7 @@ export const normalizeConfig = (input: unknown): Config => {
       name: nameOf(line.name, line.entity ?? "mark_lines"),
       color: line.color,
       yaxisId: line.yaxis_id,
+      extendTo: oneOf(LINE_ENDS, line.extend_to, "extend_to of mark_lines") ?? "end",
     };
   });
 

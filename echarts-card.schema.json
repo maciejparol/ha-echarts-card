@@ -1460,6 +1460,14 @@
           ],
           "description": "The axis; by default the one of the entity's unit, or the first.",
           "markdownDescription": "The axis; by default the one of the entity's unit, or the first."
+        },
+        "extend_to": {
+          "enum": [
+            "end",
+            "now"
+          ],
+          "description": "Draw the line to the end of the window (default), or until now.",
+          "markdownDescription": "Draw the line to the `end` of the window (default), or until `now`."
         }
       },
       "additionalProperties": false,
