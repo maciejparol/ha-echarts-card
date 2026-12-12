@@ -200,6 +200,7 @@ const SERIES = {
     errorMessage: "Use a length such as 5, or a list of them such as [8, 4].",
   },
   stack: text,
+  stack_group: text,
   unit: { type: "string" },
   yaxis_id: text,
   offset: duration,
@@ -295,6 +296,7 @@ const CARD = {
   update_interval: duration,
   height: { title: "CSS length", type: ["number", "string"] },
   renderer: { enum: ["canvas", "svg"] },
+  stacked: flag,
   stack_type: { enum: [...STACK_TYPES, "100%"] },
   colors: list(color),
   series: list(ref("series")),
@@ -360,7 +362,6 @@ export const LEFTOVERS: Readonly<Record<string, Schema>> = {
   experimental: leftover(
     "From apexcharts-card: leave it out; color_threshold works without it.",
   ),
-  stacked: leftover("From apexcharts-card: give the series to stack the same stack."),
   cache: leftover("Not needed: the card keeps what it has loaded."),
   locale: leftover("Not needed: the language comes from your profile."),
 };

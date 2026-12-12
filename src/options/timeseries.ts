@@ -368,6 +368,27 @@ const changeText = (
 
 const STACKABLE: ReadonlySet<Series["type"]> = new Set(["line", "area", "column"]);
 
+const stackAll = (context: BuildContext, shown: Series[]): Series[] => {
+  const { config, units } = context;
+  if (!config.stacked) return shown;
+  const keys = shown.map((series) =>
+    series.stack === undefined &&
+    series.compareOf === undefined &&
+    STACKABLE.has(series.type)
+      ? [
+          series.type,
+          series.yaxisId ?? config.yaxis[0]?.id ?? "",
+          units[series.index] ?? "",
+        ].join("|")
+      : undefined,
+  );
+  return shown.map((series, position) => {
+    const stack = keys[position];
+    const alone = keys.indexOf(stack) === keys.lastIndexOf(stack);
+    return stack === undefined || alone ? series : { ...series, stack };
+  });
+};
+
 const onTimes = (points: readonly Point[], times: readonly number[], hold: boolean) => {
   const first = points[0]?.[0] ?? Infinity;
   const last = points[points.length - 1]?.[0] ?? -Infinity;
@@ -457,7 +478,7 @@ const shareStacks = (
 };
 
 export const buildTimeseries = (source: BuildContext): Json => {
-  const shown = visible(source);
+  const shown = stackAll(source, visible(source));
   const stacks = stackGroups(shown, source.data);
   const stacked = alignStacks(stacks, source.data);
   const pointsOf = (series: Series) =>
@@ -819,7 +840,8 @@ export const buildTimeseries = (source: BuildContext): Json => {
         return value === null ? [] : [value];
       });
       if (values.length === 0) return [];
-      const label = stacks.size > 1 ? `${t("total")} · ${stack}` : t("total");
+      const named = stacks.size > 1 && config.series[first.index]?.stack !== undefined;
+      const label = named ? `${t("total")} · ${stack}` : t("total");
       const sum = values.reduce((all, value) => all + value, 0);
       return [
         tooltipRow("transparent", label, formatSeriesValue(source, first.index, sum)),

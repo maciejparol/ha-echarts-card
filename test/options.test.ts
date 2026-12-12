@@ -444,6 +444,25 @@ describe("time series", () => {
         expect(text).toContain("7 W");
       });
 
+      it("has no name for the total of a stack without one", () => {
+        const all = { type: "column", unit: "W" };
+        const text = tip(
+          {
+            stacked: true,
+            series: [
+              { ...all, entity: "sensor.a" },
+              { ...all, entity: "sensor.b" },
+              { ...all, entity: "sensor.c", stack: "out" },
+              { ...all, entity: "sensor.d", stack: "out" },
+            ],
+          },
+          [[1], [2], [3], [4]],
+        )(0);
+        expect(text).toContain("3 W");
+        expect(text).toContain("Total · out");
+        expect(text).not.toContain("column");
+      });
+
       it("shows each share with its own value, and the total of the values", () => {
         const text = tip(energy({ stack_type: "percent" }), [
           [1, 3],
@@ -452,6 +471,79 @@ describe("time series", () => {
         expect(text).toContain("75% · 3 kWh");
         expect(text).toContain("25% · 1 kWh");
         expect(text).toContain("4 kWh");
+      });
+    });
+
+    describe("of everything, with stacked", () => {
+      const stacksOf = (
+        config: Parameters<typeof buildContext>[0],
+        data = [line, line, line, line],
+      ) =>
+        seriesOf(buildOption(buildContext(config, data)))
+          .filter((item) => /^s\d+$/.test(String(item.id)))
+          .map((item) => item.stack);
+      const column = (entity: string, extra: Record<string, unknown> = {}) => ({
+        entity,
+        type: "column",
+        unit: "W",
+        ...extra,
+      });
+
+      it("stacks the series of a kind, and only when asked", () => {
+        const series = [column("sensor.a"), column("sensor.b")];
+        expect(stacksOf({ series })).toEqual([undefined, undefined]);
+        const [first, second] = stacksOf({ stacked: true, series });
+        expect(first).toBeTruthy();
+        expect(second).toBe(first);
+      });
+
+      it("keeps kinds, units and axes apart, and leaves a lone series alone", () => {
+        const mixed = stacksOf({
+          stacked: true,
+          series: [
+            column("sensor.a"),
+            column("sensor.b"),
+            { entity: "sensor.c", type: "line", unit: "W" },
+            column("sensor.d", { unit: "°C" }),
+          ],
+        });
+        expect(mixed[0]).toBe(mixed[1]);
+        expect(mixed.slice(2)).toEqual([undefined, undefined]);
+        const [first, second, third] = stacksOf({
+          stacked: true,
+          yaxis: [{ id: "left" }, { id: "right" }],
+          series: [
+            column("sensor.a"),
+            column("sensor.b", { yaxis_id: "left" }),
+            column("sensor.c", { yaxis_id: "right" }),
+          ],
+        });
+        expect(first).toBe(second);
+        expect(third).toBeUndefined();
+      });
+
+      it("keeps the stacks that are named, by either name", () => {
+        const [first, second, third, fourth] = stacksOf({
+          stacked: true,
+          series: [
+            column("sensor.a", { stack_group: "in" }),
+            column("sensor.b", { stack: "in" }),
+            column("sensor.c"),
+            column("sensor.d"),
+          ],
+        });
+        expect([first, second]).toEqual(["in", "in"]);
+        expect(third).toBe(fourth);
+        expect(third).not.toBe("in");
+      });
+
+      it("leaves out what a series is compared with", () => {
+        const [first, second, earlier] = stacksOf({
+          stacked: true,
+          series: [column("sensor.a", { compare: "1d" }), column("sensor.b")],
+        });
+        expect(first).toBe(second);
+        expect(earlier).toBeUndefined();
       });
     });
 
