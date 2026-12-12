@@ -330,7 +330,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `show.in_chart` | true or false | `true` | `false` keeps a series in the header only. |
 | `show.in_legend` | true or false | `true` |  |
 | `show.legend_value` | true or false | `false` | The latest value next to the name in the legend. |
-| `show.extremas` | true or false | `false` | Mark the minimum and the maximum, with their values kept inside the plot. |
+| `show.extremas` | one of true, false, on, off, min, max, time, min+time, max+time | `false` | Mark the minimum and the maximum, with their values kept inside the plot. `min` or `max` marks only that one; `time`, `min+time` and `max+time` add when it was. |
 | `show.datalabels` | true or false | `false` | Write every value on the chart. |
 | `show.pulse` | true or false | `effects.pulse` |  |
 | `echarts` | mapping |  | ECharts options for this series only, e.g. `{ markArea: … }`. |

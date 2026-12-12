@@ -5,6 +5,7 @@ import {
   ALIGNS,
   CHART_TYPES,
   CURVES,
+  EXTREMAS,
   FILLS,
   FUNCS,
   SERIES_TYPES,
@@ -202,7 +203,7 @@ const seriesShow = object({
   in_chart: flag,
   in_legend: flag,
   legend_value: flag,
-  extremas: flag,
+  extremas: { enum: [true, false, ...EXTREMAS] },
   datalabels: flag,
   pulse: flag,
 } satisfies Props<NonNullable<SeriesConfig["show"]>>);

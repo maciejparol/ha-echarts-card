@@ -13,6 +13,7 @@ import {
   ALIGNS,
   CHART_TYPES,
   CURVES,
+  EXTREMAS,
   FILLS,
   FUNCS,
   LINE_ENDS,
@@ -24,6 +25,7 @@ import {
   type CardConfig,
   type ChartType,
   type Config,
+  type Extremas,
   type Generator,
   type Series,
   type SeriesConfig,
@@ -262,6 +264,12 @@ const needsEntity = (what: string, id: string): never => {
   throw new Error(`${what} needs an entity; ${id} is a statistic without one`);
 };
 
+const extremasOf = (value: unknown, entity: string): Extremas => {
+  if (typeof value === "boolean") return value;
+  const chosen = oneOf(EXTREMAS, value, `show.extremas of ${entity}`) ?? "off";
+  return chosen === "on" ? true : chosen === "off" ? false : chosen;
+};
+
 const normalizeSeries = (
   raw: SeriesConfig,
   index: number,
@@ -370,7 +378,7 @@ const normalizeSeries = (
       in_chart: show.in_chart ?? true,
       in_legend: show.in_legend ?? true,
       legend_value: show.legend_value ?? false,
-      extremas: show.extremas ?? false,
+      extremas: extremasOf(show.extremas, entity),
       datalabels: show.datalabels ?? false,
       pulse: show.pulse ?? (pulse && line),
     },

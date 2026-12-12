@@ -236,6 +236,106 @@ describe("time series", () => {
     expect(marks.map((mark) => (mark.pill as Json).extreme)).toEqual(["max", "min"]);
   });
 
+  describe("chosen extremes", () => {
+    const points = computed([
+      [START, 4],
+      [START + HOUR, 1],
+      [START + 3 * HOUR, 9],
+      [NOW, 5],
+    ]);
+    const marksOf = (
+      extremas: unknown,
+      series: Json = {},
+      data = points,
+      span?: { start: number; end: number },
+    ) => {
+      const context = buildContext(
+        { series: [{ entity: "sensor.a", unit: "kW", ...series, show: { extremas } }] },
+        [data],
+      );
+      const option = buildOption(span ? { ...context, span } : context);
+      const mark = seriesOf(option)[0]?.markPoint as Json;
+      const { formatter } = mark.label as {
+        formatter: (params: { value: unknown; data: Json }) => string;
+      };
+      return (mark.data as Json[]).map((item) =>
+        formatter({ value: item.value, data: item }),
+      );
+    };
+
+    it("marks only the minimum or the maximum", () => {
+      expect(marksOf(true)).toEqual(["9 kW", "1 kW"]);
+      expect(marksOf("min")).toEqual(["1 kW"]);
+      expect(marksOf("max")).toEqual(["9 kW"]);
+    });
+
+    it("adds the time", () => {
+      expect(marksOf("time")).toEqual(["9 kW · 15:00", "1 kW · 13:00"]);
+      expect(marksOf("min+time")).toEqual(["1 kW · 13:00"]);
+      expect(marksOf("max+time")).toEqual(["9 kW · 15:00"]);
+    });
+
+    it("adds the date in a window longer than a day", () => {
+      const week = { start: NOW - 7 * DAY, end: NOW };
+      expect(marksOf("max+time", {}, points, week)).toEqual(["9 kW · Dec 4 15:00"]);
+    });
+
+    it("leaves the time out of values that stand for a whole day", () => {
+      const week = { start: NOW - 7 * DAY, end: NOW };
+      const days = computed([
+        [NOW - 3 * DAY, 4],
+        [NOW - 2 * DAY, 9],
+        [NOW - DAY, 1],
+      ]);
+      const grouped = { type: "column", group_by: { func: "max", duration: "1d" } };
+      const daily = { type: "column", statistics: { type: "max", period: "day" } };
+      expect(marksOf("max+time", grouped, days, week)).toEqual(["9 kW · Dec 3"]);
+      expect(marksOf("max+time", daily, days, week)).toEqual(["9 kW · Dec 3"]);
+      expect(marksOf("max+time", {}, days, week)).toEqual(["9 kW · Dec 3 12:00"]);
+    });
+
+    it("sizes the pill to the value with its time", () => {
+      const width = (extremas: string) => {
+        const option = buildOption(
+          buildContext({ series: [{ entity: "sensor.a", show: { extremas } }] }, [
+            points,
+          ]),
+        );
+        const [mark] = (seriesOf(option)[0]?.markPoint as Json).data as Json[];
+        return (mark?.pill as { width: number }).width;
+      };
+      expect(width("max+time")).toBeGreaterThan(width("max"));
+    });
+
+    it("draws the time of a stacked series where ECharts finds the extreme", () => {
+      const option = buildOption(
+        buildContext(
+          {
+            series: ["sensor.a", "sensor.b"].map((entity) => ({
+              entity,
+              type: "column",
+              stack: "total",
+              unit: "kW",
+              show: { extremas: "max+time" },
+            })),
+          },
+          [points, points],
+        ),
+      );
+      const chart = echarts.init(null, null, {
+        renderer: "svg",
+        ssr: true,
+        width: 600,
+        height: 300,
+      });
+      chart.setOption({ ...option, animation: false });
+      const svg = chart.renderToSVGString();
+      chart.dispose();
+      expect(svg.match(/9 kW · 15:00/g)).toHaveLength(2);
+      expect(svg).not.toContain("1 kW ·");
+    });
+  });
+
   it("leaves the extremes of a stacked series to ECharts, at the stacked height", () => {
     const option = buildOption(
       buildContext(
