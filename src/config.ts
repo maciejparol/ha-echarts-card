@@ -460,6 +460,7 @@ export const normalizeConfig = (input: unknown): Config => {
   const header = raw.header ?? {};
   const showStates = header.show_states ?? chartType === "line";
   const title = raw.title;
+  const heading = header.title ?? title;
   const rowsHeight =
     chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
   const binSize = finite(raw.bin_size, "bin_size");
@@ -489,8 +490,8 @@ export const normalizeConfig = (input: unknown): Config => {
     markLines,
     actions,
     header: {
-      show: header.show ?? (title !== undefined || showStates),
-      title: header.title ?? title,
+      show: header.show ?? (heading !== undefined || showStates),
+      title: heading,
       standard: header.standard_format ?? false,
       showStates,
       colorize: header.colorize_states ?? true,
