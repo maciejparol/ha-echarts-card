@@ -3,6 +3,7 @@ import type { Computed } from "../data/series";
 import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
 import { alpha, fade, type Theme } from "../theme";
 import type { MarkLine, Point, Series, YAxisConfig } from "../types";
+import { convert } from "../units";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
 import { averageId, overlayItems } from "./overlays";
 import {
@@ -367,6 +368,27 @@ const changeText = (
 
 const STACKABLE: ReadonlySet<Series["type"]> = new Set(["line", "area", "column"]);
 
+const stackAll = (context: BuildContext, shown: Series[]): Series[] => {
+  const { config, units } = context;
+  if (!config.stacked) return shown;
+  const keys = shown.map((series) =>
+    series.stack === undefined &&
+    series.compareOf === undefined &&
+    STACKABLE.has(series.type)
+      ? [
+          series.type,
+          series.yaxisId ?? config.yaxis[0]?.id ?? "",
+          units[series.index] ?? "",
+        ].join("|")
+      : undefined,
+  );
+  return shown.map((series, position) => {
+    const stack = keys[position];
+    const alone = keys.indexOf(stack) === keys.lastIndexOf(stack);
+    return stack === undefined || alone ? series : { ...series, stack };
+  });
+};
+
 const onTimes = (points: readonly Point[], times: readonly number[], hold: boolean) => {
   const first = points[0]?.[0] ?? Infinity;
   const last = points[points.length - 1]?.[0] ?? -Infinity;
@@ -456,7 +478,7 @@ const shareStacks = (
 };
 
 export const buildTimeseries = (source: BuildContext): Json => {
-  const shown = visible(source);
+  const shown = stackAll(source, visible(source));
   const stacks = stackGroups(shown, source.data);
   const stacked = alignStacks(stacks, source.data);
   const pointsOf = (series: Series) =>
@@ -758,22 +780,30 @@ export const buildTimeseries = (source: BuildContext): Json => {
     if (pulse) (series.stack === undefined ? pulses : list).push(pulse);
   }
 
-  const placeLine = (line: MarkLine, unit: string | undefined): LinePlace => {
+  const placeLine = (
+    line: MarkLine,
+    value: number,
+    unit: string | undefined,
+  ): LinePlace => {
+    const unitOf = (series: Series) => context.units[series.index];
+    const axisOf = (series: Series) => axes.axisOf.get(series.index) ?? 0;
     const named = line.yaxisId
       ? config.yaxis.findIndex((axis) => axis.id === line.yaxisId)
       : -1;
-    const same =
+    const fitting =
       unit === undefined
         ? undefined
-        : shown.find((series) => context.units[series.index] === unit);
-    const axis = named >= 0 ? named : same ? (axes.axisOf.get(same.index) ?? 0) : 0;
-    const onAxis = shown.find(
-      (series) => (axes.axisOf.get(series.index) ?? 0) === axis,
-    );
-    return {
-      axis,
-      unit: unit ?? (onAxis ? context.units[onAxis.index] : undefined),
-    };
+        : (shown.find((series) => unitOf(series) === unit) ??
+          shown.find((series) => convert(value, unit, unitOf(series)) !== undefined));
+    const axis = named >= 0 ? named : fitting ? axisOf(fitting) : 0;
+    const onAxis = shown.filter((series) => axisOf(series) === axis);
+    if (unit === undefined) {
+      return { axis, value, unit: onAxis[0] && unitOf(onAxis[0]) };
+    }
+    const scale = onAxis.some((series) => unitOf(series) === unit)
+      ? unit
+      : onAxis.map(unitOf).find((other) => convert(value, unit, other) !== undefined);
+    return { axis, value: convert(value, unit, scale) ?? value, unit: scale ?? unit };
   };
   list.push(...areaItems(context), ...lineItems(context, placeLine));
 
@@ -810,7 +840,8 @@ export const buildTimeseries = (source: BuildContext): Json => {
         return value === null ? [] : [value];
       });
       if (values.length === 0) return [];
-      const label = stacks.size > 1 ? `${t("total")} · ${stack}` : t("total");
+      const named = stacks.size > 1 && config.series[first.index]?.stack !== undefined;
+      const label = named ? `${t("total")} · ${stack}` : t("total");
       const sum = values.reduce((all, value) => all + value, 0);
       return [
         tooltipRow("transparent", label, formatSeriesValue(source, first.index, sum)),

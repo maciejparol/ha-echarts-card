@@ -150,6 +150,12 @@
           "markdownDescription": "`canvas`, or `svg` for crisper text on some screens.\n\nDefault: `canvas`.",
           "default": "canvas"
         },
+        "stacked": {
+          "type": "boolean",
+          "description": "Stack the series that have no stack of their own: columns on columns, areas on areas and lines on lines, each unit by itself. Default: false.",
+          "markdownDescription": "Stack the series that have no `stack` of their own: columns on columns, areas on areas and lines on lines, each unit by itself.\n\nDefault: `false`.",
+          "default": false
+        },
         "stack_type": {
           "enum": [
             "normal",
@@ -477,9 +483,6 @@
         "experimental": {
           "deprecationMessage": "From apexcharts-card: leave it out; color_threshold works without it."
         },
-        "stacked": {
-          "deprecationMessage": "From apexcharts-card: give the series to stack the same stack."
-        },
         "cache": {
           "deprecationMessage": "Not needed: the card keeps what it has loaded."
         },
@@ -644,8 +647,16 @@
             "string",
             "number"
           ],
-          "description": "Series with the same stack are stacked, each point on the time it belongs to; see stack_type.",
-          "markdownDescription": "Series with the same `stack` are stacked, each point on the time it belongs to; see `stack_type`."
+          "description": "Series with the same stack are stacked, each point on the time it belongs to; see stacked and stack_type. stack_group is apexcharts' name for it.",
+          "markdownDescription": "Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is apexcharts' name for it."
+        },
+        "stack_group": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Series with the same stack are stacked, each point on the time it belongs to; see stacked and stack_type. stack_group is apexcharts' name for it.",
+          "markdownDescription": "Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is apexcharts' name for it."
         },
         "unit": {
           "type": "string",
