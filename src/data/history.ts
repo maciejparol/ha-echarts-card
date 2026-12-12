@@ -209,6 +209,43 @@ export const fetchStatistics = async (
   return Array.isArray(rows) ? (rows as StatisticRow[]) : [];
 };
 
+export interface StatisticInfo {
+  name?: string;
+  unit?: string;
+  total: boolean;
+}
+
+interface StatisticMetadata {
+  statistic_id: string;
+  name?: string | null;
+  has_sum?: boolean;
+  display_unit_of_measurement?: string | null;
+  statistics_unit_of_measurement?: string | null;
+}
+
+export const fetchStatisticInfo = async (
+  hass: HomeAssistant,
+  ids: readonly string[],
+): Promise<Map<string, StatisticInfo>> => {
+  const found = (await hass.callWS({
+    type: "recorder/get_statistics_metadata",
+    statistic_ids: ids,
+  })) as StatisticMetadata[] | null;
+  return new Map(
+    (Array.isArray(found) ? found : []).map((item) => [
+      item.statistic_id,
+      {
+        name: item.name ?? undefined,
+        unit:
+          item.display_unit_of_measurement ??
+          item.statistics_unit_of_measurement ??
+          undefined,
+        total: item.has_sum ?? false,
+      },
+    ]),
+  );
+};
+
 const HOUR = 3_600_000;
 
 export const loadStatistics = async (

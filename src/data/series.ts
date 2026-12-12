@@ -12,6 +12,7 @@ import {
   statisticTime,
   toNumber,
   type RawState,
+  type StatisticInfo,
   type StatisticRow,
 } from "./history";
 
@@ -63,6 +64,7 @@ export const statisticsFor = (
   hass: HomeAssistant,
   chartType: ChartType,
   suited?: StatPeriod,
+  info?: StatisticInfo,
 ): Statistics | undefined => {
   const auto =
     chartType === "heatmap" || chartType === "calendar" || chartType === "xy";
@@ -70,7 +72,8 @@ export const statisticsFor = (
     series.statistics ?? (auto && !series.attribute ? {} : undefined);
   if (!wanted || series.generator || series.role === "mark_area") return undefined;
   const stateClass = hass.states[series.entity]?.attributes.state_class;
-  const total = stateClass === "total" || stateClass === "total_increasing";
+  const total =
+    info?.total ?? (stateClass === "total" || stateClass === "total_increasing");
   return {
     type: wanted.type ?? (total ? "change" : "mean"),
     period:
@@ -200,6 +203,7 @@ export const loadSeries = async (
   span: Span,
   chartType: ChartType,
   suited?: StatPeriod,
+  info?: StatisticInfo,
 ): Promise<Source> => {
   const { start: from, end: to } = offsetSpan(span, series.offset);
   const shown = shownAt(series, span);
@@ -217,7 +221,7 @@ export const loadSeries = async (
     return { kind: "points", points: shiftPoints(generatedPoints(output), shown) };
   }
 
-  const statistics = statisticsFor(series, hass, chartType, suited);
+  const statistics = statisticsFor(series, hass, chartType, suited, info);
   if (statistics) {
     const shown = shownAt(series, span, statistics.period);
     if (series.type === "band") {

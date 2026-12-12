@@ -500,12 +500,12 @@
       "type": "object",
       "properties": {
         "entity": {
-          "title": "entity id",
+          "title": "entity or statistic id",
           "type": "string",
-          "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
-          "patternErrorMessage": "Use an entity id such as sensor.power.",
-          "description": "Required.",
-          "markdownDescription": "Required."
+          "pattern": "^[a-z0-9_]+[.:][a-z0-9_]+$",
+          "patternErrorMessage": "Use an entity id such as sensor.power, or a statistic's such as opower:energy.",
+          "description": "An entity, or a statistic without one, such as opower:energy. Required.",
+          "markdownDescription": "An entity, or a [statistic without one](https://github.com/maciejparol/ha-echarts-card#statistics-without-an-entity), such as `opower:energy`.\n\nRequired."
         },
         "name": {
           "anyOf": [

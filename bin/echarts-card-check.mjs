@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 9ed26bb0bb64107d
+// Built by pnpm run tools from sources c4db6f853bcbd8cd
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7375,6 +7375,9 @@ import { join, relative, resolve } from "node:path";
 // src/tools/check.ts
 var import_yaml = __toESM(require_dist(), 1);
 
+// src/ha.ts
+var isStatistic = (id) => typeof id === "string" && id.includes(":");
+
 // src/actions.ts
 var KINDS = ["tap", "hold", "double_tap"];
 var parseActions = (raw, what) => {
@@ -7710,12 +7713,19 @@ var comparisons = (series, chartType) => {
     };
   });
 };
+var needsEntity = (what, id) => {
+  throw new Error(`${what} needs an entity; ${id} is a statistic without one`);
+};
 var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
   const named2 = raw.entity;
-  if (typeof named2 !== "string" || !named2.includes(".")) {
+  if (typeof named2 !== "string" || !/[.:]/.test(named2)) {
     throw new Error(`Series ${index + 1} needs an entity, such as sensor.temperature`);
   }
   const entity2 = named2;
+  const bare = isStatistic(entity2);
+  if (bare && raw.attribute !== void 0) needsEntity("attribute", entity2);
+  if (bare && raw.data_attribute !== void 0) needsEntity("data_attribute", entity2);
+  if (bare && chartType === "timeline") needsEntity("chart_type timeline", entity2);
   const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity2}`) ?? defaultType;
   const line = type === "line" || type === "area";
   const grouped = raw.group_by?.func === "raw" ? void 0 : raw.group_by;
@@ -7739,7 +7749,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
       `statistics period of ${entity2}`
     ),
     align: oneOf(ALIGNS, raw.statistics.align, `statistics align of ${entity2}`)
-  } : type === "band" ? {} : void 0;
+  } : type === "band" || bare && !raw.data_generator ? {} : void 0;
   const show2 = raw.show ?? {};
   return {
     index,
@@ -7842,6 +7852,7 @@ var normalizeConfig = (input) => {
     throw new Error("mark_areas must be a list");
   }
   const areas = (raw.mark_areas ?? []).map((area, position) => {
+    if (isStatistic(area.entity)) needsEntity("mark_areas", area.entity);
     const state = area.state === void 0 ? void 0 : [area.state].flat().map(show);
     return {
       ...normalizeSeries(
@@ -7871,6 +7882,9 @@ var normalizeConfig = (input) => {
   const markLines = (raw.mark_lines ?? []).map((line) => {
     if (line.entity === void 0 && line.value === void 0) {
       throw new Error("Each of mark_lines needs an entity or a value");
+    }
+    if (line.entity !== void 0 && isStatistic(line.entity)) {
+      needsEntity("mark_lines", line.entity);
     }
     return {
       entity: line.entity,
@@ -7984,6 +7998,12 @@ var entity = {
   pattern: "^[a-z0-9_]+\\.[a-z0-9_]+$",
   patternErrorMessage: "Use an entity id such as sensor.power."
 };
+var entityOrStatistic = {
+  title: "entity or statistic id",
+  type: "string",
+  pattern: "^[a-z0-9_]+[.:][a-z0-9_]+$",
+  patternErrorMessage: "Use an entity id such as sensor.power, or a statistic's such as opower:energy."
+};
 var namePart = object(
   {
     type: { enum: ["entity", "device", "parent_device", "area", "floor", "text"] },
@@ -8064,7 +8084,7 @@ var seriesShow = object({
   pulse: flag
 });
 var SERIES = {
-  entity,
+  entity: entityOrStatistic,
   name: entityName,
   attribute: { type: "string" },
   type: { enum: [...SERIES_TYPES] },

@@ -8,7 +8,7 @@ import {
   parseDuration,
 } from "./duration";
 import { DEFAULT_COLLECTION } from "./energy";
-import type { EntityName, NamePart } from "./ha";
+import { isStatistic, type EntityName, type NamePart } from "./ha";
 import {
   ALIGNS,
   CHART_TYPES,
@@ -258,6 +258,10 @@ const comparisons = (series: Series[], chartType: ChartType): Series[] => {
     });
 };
 
+const needsEntity = (what: string, id: string): never => {
+  throw new Error(`${what} needs an entity; ${id} is a statistic without one`);
+};
+
 const normalizeSeries = (
   raw: SeriesConfig,
   index: number,
@@ -266,10 +270,14 @@ const normalizeSeries = (
   pulse: boolean,
 ): Series => {
   const named = raw.entity as unknown;
-  if (typeof named !== "string" || !named.includes(".")) {
+  if (typeof named !== "string" || !/[.:]/.test(named)) {
     throw new Error(`Series ${index + 1} needs an entity, such as sensor.temperature`);
   }
   const entity = named;
+  const bare = isStatistic(entity);
+  if (bare && raw.attribute !== undefined) needsEntity("attribute", entity);
+  if (bare && raw.data_attribute !== undefined) needsEntity("data_attribute", entity);
+  if (bare && chartType === "timeline") needsEntity("chart_type timeline", entity);
   const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity}`) ?? defaultType;
   const line = type === "line" || type === "area";
   const grouped =
@@ -302,7 +310,7 @@ const normalizeSeries = (
             ),
             align: oneOf(ALIGNS, raw.statistics.align, `statistics align of ${entity}`),
           }
-        : type === "band"
+        : type === "band" || (bare && !raw.data_generator)
           ? {}
           : undefined;
   const show = raw.show ?? {};
@@ -431,6 +439,7 @@ export const normalizeConfig = (input: unknown): Config => {
     throw new Error("mark_areas must be a list");
   }
   const areas = (raw.mark_areas ?? []).map((area, position): Series => {
+    if (isStatistic(area.entity)) needsEntity("mark_areas", area.entity);
     const state = area.state === undefined ? undefined : [area.state].flat().map(show);
     return {
       ...normalizeSeries(
@@ -460,6 +469,9 @@ export const normalizeConfig = (input: unknown): Config => {
   const markLines = (raw.mark_lines ?? []).map((line) => {
     if (line.entity === undefined && line.value === undefined) {
       throw new Error("Each of mark_lines needs an entity or a value");
+    }
+    if (line.entity !== undefined && isStatistic(line.entity)) {
+      needsEntity("mark_lines", line.entity);
     }
     return {
       entity: line.entity,

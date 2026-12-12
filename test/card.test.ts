@@ -617,6 +617,107 @@ describe("echarts-card", () => {
     expect(opened).toHaveBeenCalledWith("sensor.temperature");
   });
 
+  describe("with statistics that have no entity", () => {
+    const answers =
+      (metadata: unknown[]): CallWS =>
+      (message) =>
+        Promise.resolve(
+          message.type === "recorder/get_statistics_metadata"
+            ? metadata
+            : {
+                "opower:energy": [
+                  { start: NOW - 2 * HOUR, end: NOW - HOUR, change: 1.5, mean: 7 },
+                  { start: NOW - HOUR, end: NOW, change: 2.5, mean: 8 },
+                ],
+              },
+        );
+    const energy = {
+      statistic_id: "opower:energy",
+      name: "Electricity",
+      has_sum: true,
+      display_unit_of_measurement: null,
+      statistics_unit_of_measurement: "kWh",
+    };
+    const asked = (callWS: ReturnType<typeof vi.fn<CallWS>>) =>
+      callWS.mock.calls.map(([message]) => message.type);
+
+    it("takes the values, the name and the unit from the statistic", async () => {
+      const callWS = vi.fn(answers([energy]));
+      const card = await mount(
+        { series: [{ entity: "opower:energy", type: "column" }] },
+        fakeHass([], callWS),
+      );
+      expect(asked(callWS)).toEqual([
+        "recorder/get_statistics_metadata",
+        "recorder/statistics_during_period",
+      ]);
+      expect(callWS).toHaveBeenLastCalledWith(
+        expect.objectContaining({ types: ["change"], period: "hour" }),
+      );
+      expect(header(card)).toContain("2.5 kWh");
+      expect(header(card)).toContain("Electricity");
+    });
+
+    it("shows the mean of what does not add up, under its own name and unit", async () => {
+      const callWS = vi.fn(answers([{ ...energy, has_sum: false }]));
+      const card = await mount(
+        { series: [{ entity: "opower:energy", name: "Mine", unit: "W" }] },
+        fakeHass([], callWS),
+      );
+      expect(callWS).toHaveBeenLastCalledWith(
+        expect.objectContaining({ types: ["mean"] }),
+      );
+      expect(header(card)).toContain("8 W");
+      expect(header(card)).toContain("Mine");
+    });
+
+    it("asks about the statistic once", async () => {
+      const callWS = vi.fn(answers([energy]));
+      await mount(
+        { update_interval: "1min", series: [{ entity: "opower:energy" }] },
+        fakeHass([], callWS),
+      );
+      await vi.advanceTimersByTimeAsync(180_000);
+      const types = asked(callWS);
+      expect(types.length).toBeGreaterThan(2);
+      expect(
+        types.filter((type) => type?.toString().includes("metadata")),
+      ).toHaveLength(1);
+    });
+
+    it("says so when there is no such statistic", async () => {
+      const card = await mount(
+        { series: [{ entity: "opower:energy" }] },
+        fakeHass([], answers([])),
+      );
+      expect(card.shadowRoot?.querySelector(".error")?.textContent).toContain(
+        "Home Assistant has no statistic opower:energy",
+      );
+    });
+
+    it("adds up in a donut", async () => {
+      await mount(
+        {
+          chart_type: "donut",
+          series: [{ entity: "opower:energy", aggregate: "sum" }],
+        },
+        fakeHass([], answers([energy])),
+      );
+      expect(firstSeriesData()).toMatchObject([{ name: "Electricity", value: 4 }]);
+    });
+
+    it("has no more info to open", async () => {
+      const card = await mount(
+        { series: [{ entity: "opower:energy" }] },
+        fakeHass([], answers([energy])),
+      );
+      const opened = vi.fn();
+      card.addEventListener("hass-more-info", opened);
+      press(card.shadowRoot?.querySelector(".state"));
+      expect(opened).not.toHaveBeenCalled();
+    });
+  });
+
   describe("actions", () => {
     const actionsOf = (card: EChartsCard) => {
       const fired = vi.fn();
