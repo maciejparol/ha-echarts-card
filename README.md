@@ -400,7 +400,7 @@ theme variable such as `var(--red-color)`.
 | `hours_12`                                       | your profile      | Force a 12- or 24-hour clock.                                                                                                      |
 | `group`                                          |                   | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment.                            |
 | `energy_date_selection`                          | `false`           | On an Energy dashboard, show the period picked in its date picker instead of `graph_span`. See [below](#on-the-energy-dashboard).  |
-| `collection_key`                                 | `energy`          | The date picker to follow, when the dashboard has several, as set on the picker.                                                   |
+| `collection_key`                                 | the dashboard's   | The date picker to follow, when it has a `collection_key` of its own: the same one as on the picker.                               |
 | `tap_action`, `hold_action`, `double_tap_action` | more info         | [Actions](https://www.home-assistant.io/dashboards/actions/) for the title, and for every series that sets none of its own.        |
 | `bin_size`                                       | auto              | Histograms: the width of each bar, in the series' unit.                                                                            |
 | `echarts_options`                                |                   | Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](#echarts_options).            |
@@ -740,6 +740,21 @@ loads that period, as Home Assistant's own energy cards do. Statistics
 follow its length: hours up to two days, days up to five weeks, months
 beyond, unless the series sets its own `statistics.period`. Without a date
 picker on the dashboard the card keeps to its `graph_span`.
+
+The card follows the dashboard's date picker. When the picker has a
+`collection_key`, give the card the same one:
+
+```yaml
+- type: energy-date-selection
+  collection_key: energy_solar
+- type: custom:echarts-card
+  energy_date_selection: true
+  collection_key: energy_solar
+  series:
+    - entity: sensor.energy
+      type: column
+      statistics: true
+```
 
 ### Charts that move together
 
