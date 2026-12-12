@@ -44,6 +44,7 @@ export const es: Record<Key, string> = {
   "editor.stack": "Apilar con",
   "editor.curve": "Curva",
   "editor.stroke_width": "Grosor de línea",
+  "editor.stroke_dash": "Longitud de los guiones",
   "editor.opacity": "Opacidad del relleno",
   "editor.attribute": "Atributo",
   "editor.offset": "Desplazar en el tiempo (p. ej. -1d)",

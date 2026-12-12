@@ -177,6 +177,21 @@ const percentilesOf = (raw: unknown, entity: string): number[] => {
   });
 };
 
+const dashOf = (raw: unknown, entity: string): Series["strokeDash"] => {
+  if (raw === undefined || raw === null || raw === 0) return undefined;
+  const list: unknown[] = Array.isArray(raw) ? raw : [raw];
+  const lengths = list.filter(
+    (item): item is number =>
+      typeof item === "number" && Number.isFinite(item) && item > 0,
+  );
+  if (lengths.length === 0 || lengths.length < list.length) {
+    throw new Error(
+      `stroke_dash of ${entity} must be a length such as 5, or a list of them such as [8, 4]`,
+    );
+  }
+  return Array.isArray(raw) ? lengths : lengths[0];
+};
+
 const compareOf = (raw: SeriesConfig["compare"], entity: string): Series["compare"] => {
   if (raw === undefined) return undefined;
   const { offset, name, color } = typeof raw === "object" ? raw : { offset: raw };
@@ -285,6 +300,7 @@ const normalizeSeries = (
     color: raw.color,
     opacity: finite(raw.opacity, `opacity of ${entity}`),
     strokeWidth: finite(raw.stroke_width, `stroke_width of ${entity}`) ?? 2,
+    strokeDash: dashOf(raw.stroke_dash, entity),
     stack: raw.stack,
     unit: raw.unit,
     yaxisId: raw.yaxis_id,

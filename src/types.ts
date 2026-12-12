@@ -91,6 +91,7 @@ export interface SeriesConfig extends ActionsConfig {
   color?: string;
   opacity?: number;
   stroke_width?: number;
+  stroke_dash?: number | number[];
   stack?: string;
   unit?: string;
   yaxis_id?: string;
@@ -226,6 +227,7 @@ export interface Series {
   color?: string;
   opacity?: number;
   strokeWidth: number;
+  strokeDash?: number | number[];
   stack?: string;
   unit?: string;
   yaxisId?: string;

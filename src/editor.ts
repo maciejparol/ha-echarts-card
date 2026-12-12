@@ -61,6 +61,7 @@ export const configForm = (t: Localize) => {
     ["stack", text],
     ["curve", select(CURVES)],
     ["stroke_width", number(0, 12, 0.5)],
+    ["stroke_dash", number(0, 40, 1)],
     ["opacity", number(0, 1, 0.05)],
     ["aggregate", select(FUNCS)],
     ["float_precision", number(0, 6, 1)],
