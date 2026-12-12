@@ -11,6 +11,7 @@ import {
   formatSeriesValue,
   legendOption,
   lineData,
+  linePieces,
   thresholdColor,
   thresholdPieces,
   tooltipRow,
@@ -737,7 +738,10 @@ export const buildTimeseries = (source: BuildContext): Json => {
         show: false,
         seriesIndex: list.length,
         dimension: 1,
-        pieces: thresholdPieces(context, series),
+        pieces:
+          item.type === "line"
+            ? linePieces(context, series)
+            : thresholdPieces(context, series),
       });
     }
     list.push(item);

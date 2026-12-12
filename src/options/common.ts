@@ -146,3 +146,18 @@ export const thresholdPieces = (context: BuildContext, series: Series): Json[] =
     if (next) piece.lt = next.value;
     return piece;
   });
+
+const LINE_RANGES = 3;
+
+export const linePieces = (context: BuildContext, series: Series): Json[] => {
+  const { thresholds } = series;
+  const last = thresholds.at(-1);
+  if (!last || thresholds.length >= LINE_RANGES) {
+    return thresholdPieces(context, series);
+  }
+  const split = Array.from({ length: LINE_RANGES - thresholds.length }, (_, index) => ({
+    ...last,
+    value: last.value + index + 1,
+  }));
+  return thresholdPieces(context, { ...series, thresholds: [...thresholds, ...split] });
+};
