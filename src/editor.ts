@@ -128,6 +128,7 @@ export const configForm = (t: Localize) => {
         { name: "show_states", selector: toggle },
         { name: "colorize_states", selector: toggle },
         { name: "show_trend", selector: toggle },
+        { name: "standard_format", selector: toggle },
       ]),
       { name: "title", label_key: "editor.header_title", selector: text },
     ]),

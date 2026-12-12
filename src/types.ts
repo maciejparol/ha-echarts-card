@@ -168,6 +168,7 @@ export interface CardConfig extends ActionsConfig {
   header?: {
     show?: boolean;
     title?: string;
+    standard_format?: boolean;
     show_states?: boolean;
     colorize_states?: boolean;
     show_trend?: boolean;
@@ -285,6 +286,7 @@ export interface Config {
   header: {
     show: boolean;
     title?: string;
+    standard: boolean;
     showStates: boolean;
     colorize: boolean;
     showTrend: boolean;

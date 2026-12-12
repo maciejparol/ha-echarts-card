@@ -71,6 +71,7 @@ export const pl: Record<Key, string> = {
   "editor.show_states": "Wartości",
   "editor.colorize_states": "Wartości w kolorach serii",
   "editor.show_trend": "Zmiana w okresie",
+  "editor.standard_format": "Tytuł jak na kartach Home Assistant",
   "editor.display": "Wygląd",
   "editor.legend": "Legenda",
   "editor.zoom": "Powiększanie",

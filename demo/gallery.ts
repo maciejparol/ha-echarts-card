@@ -226,10 +226,12 @@ export const EXAMPLES: Example[] = [
   {
     id: "calendar",
     title: "Calendar",
-    description: "A year of daily totals, like a contribution graph.",
+    description:
+      "A year of daily totals, like a contribution graph, with the title as on Home Assistant's own cards.",
     wide: true,
     config: {
       title: "Daily energy",
+      header: { standard_format: true },
       chart_type: "calendar",
       graph_span: "26w",
       series: [{ entity: "sensor.energy", color: "#10B981" }],

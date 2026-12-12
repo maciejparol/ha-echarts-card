@@ -410,28 +410,32 @@ export class EChartsCard extends LitElement {
     const shown = config.header.showStates
       ? config.series.filter((series) => series.show.in_header)
       : [];
+    const states =
+      shown.length && context
+        ? html`<div class="states">
+            ${shown.map((series) => this.renderState(series, context))}
+          </div>`
+        : nothing;
+    const title = config.header.title;
+    if (title && config.header.standard) {
+      return html`${this.renderTitle(title, "card-header")}
+        <div class="header below">${states}</div>`;
+    }
     return html`<div class="header">
-      ${config.header.title ? this.renderTitle(config.header.title) : nothing}
-      ${
-        shown.length && context
-          ? html`<div class="states">
-              ${shown.map((series) => this.renderState(series, context))}
-            </div>`
-          : nothing
-      }
+      ${title ? this.renderTitle(title, "title") : nothing} ${states}
     </div>`;
   }
 
-  private renderTitle(title: string): TemplateResult {
+  private renderTitle(title: string, look: "title" | "card-header"): TemplateResult {
     const config = this.config;
     if (!config || Object.keys(config.actions).length === 0) {
-      return html`<div class="title">${title}</div>`;
+      return html`<div class=${look}>${title}</div>`;
     }
     const press = this.pressable(
       this.target("title", config.series[0]?.entity, config.actions),
     );
     return html`<div
-      class="title action"
+      class="${look} action"
       role="button"
       tabindex="0"
       @pointerdown=${press.down}
