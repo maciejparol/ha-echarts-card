@@ -35,6 +35,7 @@ takes minutes.
 - [Chart types](#chart-types)
 - [Configuration reference](#configuration-reference)
 - [Visual editor](#visual-editor)
+- [Checking configurations](#checking-configurations)
 - [Where the data comes from](#where-the-data-comes-from)
 - [Moving from apexcharts-card](#moving-from-apexcharts-card)
 - [Recipes](#recipes)
@@ -523,7 +524,7 @@ are fixed.
 | `mark_areas[].attribute`       | Its attribute instead of its state.                                               |
 | `mark_areas[].state`           | One state or a list. Without it, active states count: `on`, `home`, `heating`, …. |
 | `mark_areas[].above`, `.below` | Numeric states past these instead.                                                |
-| `mark_areas[].name`, `.color`  |                                                                                   |
+| `mark_areas[].name`, `.color`  | Its name in the legend and the tooltip, and its color.                            |
 | `mark_lines[].value`           | A fixed value.                                                                    |
 | `mark_lines[].entity`          | Or an entity's state, as it is now.                                               |
 | `mark_lines[].attribute`       | Its attribute instead, e.g. a thermostat's `temperature`.                         |
@@ -561,6 +562,73 @@ header, display, effects, y-axes, marks, interactions and advanced options.
 Data generators, transforms, color thresholds, state colors, grouping,
 statistics, percentiles and data from attributes stay in YAML, and the
 editor keeps them as you wrote them.
+
+## Checking configurations
+
+`bin/echarts-card-check.mjs` finds every `custom:echarts-card` in your YAML
+and JSON files and checks it as the card reads it. It reports:
+
+- options that do not exist, with the one you probably meant;
+- values that are not allowed;
+- durations, entity ids and actions that are written wrong;
+- JavaScript that does not compile;
+- a `yaxis_id` that no axis has;
+- what apexcharts-card left behind.
+
+It is one file, and it needs only Node.js 20 or newer:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/bin/echarts-card-check.mjs
+node echarts-card-check.mjs config/dashboards
+```
+
+```text
+dashboards/energy.yaml:12:9: grap_span is not an option. Did you mean graph_span?
+dashboards/energy.yaml:18:21: series[1].group_by.func: "average" is not valid. Did you mean avg?
+2 problems found in 14 cards in 3 files.
+```
+
+It takes files and folders, and `--json` prints the problems as JSON. It
+exits with 1 when it finds a problem. It accepts what other tools fill in
+later:
+
+- templates of decluttering-card (`[[name]]`) and config-template-card
+  (`${…}`);
+- Home Assistant's `!include` and `!secret`;
+- fragments merged with `<<:`;
+- the series that auto-entities fills in.
+
+Dashboards made in the UI are stored in `.storage/lovelace*`. Name those
+files to check them.
+
+**With [pre-commit](https://pre-commit.com/)**, every commit is checked:
+
+```yaml
+repos:
+  - repo: https://github.com/maciejparol/ha-echarts-card
+    rev: v0.5.0
+    hooks:
+      - id: echarts-card-check
+```
+
+**In VS Code**, the [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
+and the [JSON schema](https://maciejparol.github.io/ha-echarts-card/echarts-card.schema.json)
+complete and describe every option, and underline what is wrong. They do this
+only in cards of this type:
+
+```json
+{
+  "yaml.schemas": {
+    "https://maciejparol.github.io/ha-echarts-card/echarts-card.schema.json": "dashboards/*.yaml"
+  },
+  "yaml.customTags": ["!include scalar", "!include_dir_list scalar", "!secret scalar"]
+}
+```
+
+**For AI assistants**, [llms.txt](https://maciejparol.github.io/ha-echarts-card/llms.txt)
+and the [full reference](https://maciejparol.github.io/ha-echarts-card/llms-full.txt)
+give a language model every option, chart type and recipe, so the
+configurations it writes work.
 
 ## Where the data comes from
 

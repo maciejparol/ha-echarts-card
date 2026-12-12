@@ -1,0 +1,1325 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://maciejparol.github.io/ha-echarts-card/echarts-card.schema.json",
+  "title": "ECharts Card",
+  "description": "The options of custom:echarts-card. Checks every card of that type in a dashboard, and nothing else.",
+  "definitions": {
+    "card": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "custom:echarts-card",
+          "description": "Always custom:echarts-card.",
+          "markdownDescription": "Always `custom:echarts-card`."
+        },
+        "title": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The card's title.",
+          "markdownDescription": "The card's title."
+        },
+        "chart_type": {
+          "title": "chart type",
+          "enum": [
+            "line",
+            "pie",
+            "donut",
+            "rose",
+            "gauge",
+            "radar",
+            "heatmap",
+            "calendar",
+            "timeline",
+            "sankey",
+            "xy",
+            "histogram",
+            "time_in_range",
+            "wind_rose",
+            "treemap",
+            "sunburst",
+            "timeseries",
+            "scatter",
+            "doughnut",
+            "radialbar",
+            "punchcard",
+            "history",
+            "correlation",
+            "windrose",
+            "radialBar"
+          ],
+          "description": "See chart types. Default: line.",
+          "markdownDescription": "See [chart types](https://github.com/maciejparol/ha-echarts-card#chart-types).\n\nDefault: `line`.",
+          "default": "line"
+        },
+        "graph_span": {
+          "title": "duration",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+          "description": "How much time the chart shows. Default: 24h.",
+          "markdownDescription": "How much time the chart shows.\n\nDefault: `24h`.",
+          "default": "24h"
+        },
+        "span": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "enum": [
+                "minute",
+                "hour",
+                "day",
+                "week",
+                "month",
+                "year",
+                "isoWeek"
+              ],
+              "description": "Start at the beginning of the current minute, hour, day, week (Monday), month or year.",
+              "markdownDescription": "Start at the beginning of the current `minute`, `hour`, `day`, `week` (Monday), `month` or `year`."
+            },
+            "end": {
+              "enum": [
+                "minute",
+                "hour",
+                "day",
+                "week",
+                "month",
+                "year",
+                "isoWeek"
+              ],
+              "description": "End at the end of the current one of those. Use start or end, not both.",
+              "markdownDescription": "End at the end of the current one of those. Use `start` or `end`, not both."
+            },
+            "offset": {
+              "title": "duration",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+              "description": "Move the whole window, e.g. -1d for yesterday.",
+              "markdownDescription": "Move the whole window, e.g. `-1d` for yesterday."
+            }
+          },
+          "additionalProperties": false
+        },
+        "update_interval": {
+          "title": "duration",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+          "description": "How often to load what was recorded since. New states are added live in between, so it matters most for statistics and generators. Default: 15min.",
+          "markdownDescription": "How often to load what was recorded since. New states are added live in between, so it matters most for statistics and generators.\n\nDefault: `15min`.",
+          "default": "15min"
+        },
+        "height": {
+          "title": "CSS length",
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "In pixels, or any CSS length. In sections dashboards the card also follows the rows you give it. Default: depends.",
+          "markdownDescription": "In pixels, or any CSS length. In sections dashboards the card also follows the rows you give it.\n\nDefault: depends."
+        },
+        "renderer": {
+          "enum": [
+            "canvas",
+            "svg"
+          ],
+          "description": "canvas, or svg for crisper text on some screens. Default: canvas.",
+          "markdownDescription": "`canvas`, or `svg` for crisper text on some screens.\n\nDefault: `canvas`.",
+          "default": "canvas"
+        },
+        "stack_type": {
+          "enum": [
+            "normal",
+            "percent",
+            "100%"
+          ],
+          "description": "percent (or apexcharts' 100%): each stack as shares of its whole, on an axis from 0 to 100%. Default: normal.",
+          "markdownDescription": "`percent` (or apexcharts' `100%`): each stack as shares of its whole, on an axis from 0 to 100%.\n\nDefault: `normal`.",
+          "default": "normal"
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "title": "color",
+            "type": "string"
+          },
+          "description": "A list of colors for the series, in order. Default: built in.",
+          "markdownDescription": "A list of colors for the series, in order.\n\nDefault: built in."
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/series"
+          },
+          "description": "The series. Required.",
+          "markdownDescription": "The [series](https://github.com/maciejparol/ha-echarts-card#series).\n\nRequired."
+        },
+        "all_series_config": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/series_options"
+            }
+          ],
+          "description": "Options applied to every series, unless the series sets its own.",
+          "markdownDescription": "Options applied to every series, unless the series sets its own."
+        },
+        "yaxis": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/yaxis"
+          },
+          "description": "The y-axes. Default: one per unit.",
+          "markdownDescription": "The [y-axes](https://github.com/maciejparol/ha-echarts-card#y-axes).\n\nDefault: one per unit."
+        },
+        "mark_areas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/mark_area"
+          },
+          "description": "Periods to shade in, from another entity. See marks.",
+          "markdownDescription": "Periods to shade in, from another entity. See [marks](https://github.com/maciejparol/ha-echarts-card#marked-periods-and-reference-lines)."
+        },
+        "mark_lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/mark_line"
+          },
+          "description": "Horizontal lines at a value or at an entity's state. See marks.",
+          "markdownDescription": "Horizontal lines at a value or at an entity's state. See [marks](https://github.com/maciejparol/ha-echarts-card#marked-periods-and-reference-lines)."
+        },
+        "header": {
+          "type": "object",
+          "properties": {
+            "show": {
+              "type": "boolean",
+              "description": "Shown when there is a title or states to show. Default: auto.",
+              "markdownDescription": "Shown when there is a title or states to show.\n\nDefault: auto."
+            },
+            "title": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Default: title.",
+              "markdownDescription": "Default: `title`."
+            },
+            "standard_format": {
+              "type": "boolean",
+              "description": "The title as on Home Assistant's own cards: larger, and as your theme styles it. Default: false.",
+              "markdownDescription": "The title as on Home Assistant's own cards: larger, and as your theme styles it.\n\nDefault: `false`.",
+              "default": false
+            },
+            "show_states": {
+              "type": "boolean",
+              "description": "Each series' value in the header. Default: true for line.",
+              "markdownDescription": "Each series' value in the header.\n\nDefault: `true` for `line`."
+            },
+            "colorize_states": {
+              "type": "boolean",
+              "description": "Values in the series' color. Default: true.",
+              "markdownDescription": "Values in the series' color.\n\nDefault: `true`.",
+              "default": true
+            },
+            "show_trend": {
+              "type": "boolean",
+              "description": "How much the value changed over the window: ▲ 1.2 °C. Default: true.",
+              "markdownDescription": "How much the value changed over the window: ▲ 1.2 °C.\n\nDefault: `true`.",
+              "default": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "show": {
+          "type": "object",
+          "properties": {
+            "legend": {
+              "type": "boolean",
+              "description": "Shown for more than one series. Default: auto.",
+              "markdownDescription": "Shown for more than one series.\n\nDefault: auto."
+            },
+            "zoom": {
+              "enum": [
+                true,
+                false,
+                "on",
+                "off",
+                "slider"
+              ],
+              "description": "true: zoom with pinch or Ctrl + scroll and drag to pan. slider: also a slider below. Draws every point, for zooming in. Default: false.",
+              "markdownDescription": "`true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below. Draws every point, for zooming in.\n\nDefault: `false`.",
+              "default": false
+            },
+            "now_marker": {
+              "type": "boolean",
+              "description": "A line at the current time; shown when the window reaches into the future. Default: auto.",
+              "markdownDescription": "A line at the current time; shown when the window reaches into the future.\n\nDefault: auto."
+            },
+            "toolbox": {
+              "type": "boolean",
+              "description": "Buttons to zoom, reset, save the chart as an image, show its data as a table and download it as CSV. Default: false.",
+              "markdownDescription": "Buttons to zoom, reset, save the chart as an image, show its data as a table and download it as CSV.\n\nDefault: `false`.",
+              "default": false
+            },
+            "grid_lines": {
+              "type": "boolean",
+              "description": "Default: true.",
+              "markdownDescription": "Default: `true`.",
+              "default": true
+            },
+            "stack_total": {
+              "type": "boolean",
+              "description": "A Total row for each stack in the tooltip. Default: true.",
+              "markdownDescription": "A **Total** row for each stack in the tooltip.\n\nDefault: `true`.",
+              "default": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "effects": {
+          "type": "object",
+          "properties": {
+            "glow": {
+              "type": "boolean",
+              "description": "A soft glow under lines and rings. Default: true.",
+              "markdownDescription": "A soft glow under lines and rings.\n\nDefault: `true`.",
+              "default": true
+            },
+            "gradient": {
+              "type": "boolean",
+              "description": "Gradient fills; flat colors otherwise. Default: true.",
+              "markdownDescription": "Gradient fills; flat colors otherwise.\n\nDefault: `true`.",
+              "default": true
+            },
+            "pulse": {
+              "type": "boolean",
+              "description": "A pulse at the latest value of lines; a still dot with reduced motion. Default: true.",
+              "markdownDescription": "A pulse at the latest value of lines; a still dot with reduced motion.\n\nDefault: `true`.",
+              "default": true
+            },
+            "animation": {
+              "type": "boolean",
+              "description": "Off by itself, with the pulse, when the system asks for reduced motion. Default: true.",
+              "markdownDescription": "Off by itself, with the pulse, when the system asks for reduced motion.\n\nDefault: `true`.",
+              "default": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "hours_12": {
+          "type": "boolean",
+          "description": "Force a 12- or 24-hour clock. Default: your profile.",
+          "markdownDescription": "Force a 12- or 24-hour clock.\n\nDefault: your profile."
+        },
+        "group": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Cards with the same group share their cursor and zoom: hover one and the others show the same moment.",
+          "markdownDescription": "Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment."
+        },
+        "energy_date_selection": {
+          "type": "boolean",
+          "description": "On an Energy dashboard, show the period picked in its date picker instead of graph_span. See below. Default: false.",
+          "markdownDescription": "On an Energy dashboard, show the period picked in its date picker instead of `graph_span`. See [below](https://github.com/maciejparol/ha-echarts-card#on-the-energy-dashboard).\n\nDefault: `false`.",
+          "default": false
+        },
+        "collection_key": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The date picker to follow, when it has a collection_key of its own: the same one as on the picker. Default: the dashboard's.",
+          "markdownDescription": "The date picker to follow, when it has a `collection_key` of its own: the same one as on the picker.\n\nDefault: the dashboard's."
+        },
+        "bin_size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Histograms: the width of each bar, in the series' unit. Default: auto.",
+          "markdownDescription": "Histograms: the width of each bar, in the series' unit.\n\nDefault: auto."
+        },
+        "echarts_options": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Any ECharts option, merged over the card's. See below.",
+          "markdownDescription": "Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](https://github.com/maciejparol/ha-echarts-card#echarts_options)."
+        },
+        "tap_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }.",
+          "description": "Actions for the title, and for every series that sets none of its own. Default: more info.",
+          "markdownDescription": "[Actions](https://www.home-assistant.io/dashboards/actions/) for the title, and for every series that sets none of its own.\n\nDefault: more info."
+        },
+        "hold_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }.",
+          "description": "Actions for the title, and for every series that sets none of its own. Default: more info.",
+          "markdownDescription": "[Actions](https://www.home-assistant.io/dashboards/actions/) for the title, and for every series that sets none of its own.\n\nDefault: more info."
+        },
+        "double_tap_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }.",
+          "description": "Actions for the title, and for every series that sets none of its own. Default: more info.",
+          "markdownDescription": "[Actions](https://www.home-assistant.io/dashboards/actions/) for the title, and for every series that sets none of its own.\n\nDefault: more info."
+        },
+        "grid_options": {
+          "type": "object",
+          "description": "The card's size in a sections view, as Home Assistant sets it."
+        },
+        "layout_options": {
+          "type": "object",
+          "description": "The card's size in a sections view, from Home Assistant 2024."
+        },
+        "view_layout": {
+          "type": "object",
+          "description": "Where layout-card places the card."
+        },
+        "visibility": {
+          "type": "array",
+          "description": "When Home Assistant shows the card."
+        },
+        "card_mod": {
+          "type": "object",
+          "description": "Styles for card-mod."
+        },
+        "apex_config": {
+          "deprecationMessage": "From apexcharts-card: rename it to echarts_options, with ECharts' option names."
+        },
+        "now": {
+          "deprecationMessage": "From apexcharts-card: use show.now_marker instead."
+        },
+        "brush": {
+          "deprecationMessage": "From apexcharts-card: use show.zoom: slider instead."
+        },
+        "experimental": {
+          "deprecationMessage": "From apexcharts-card: leave it out; color_threshold works without it."
+        },
+        "stacked": {
+          "deprecationMessage": "From apexcharts-card: give the series to stack the same stack."
+        },
+        "cache": {
+          "deprecationMessage": "Not needed: the card keeps what it has loaded."
+        },
+        "locale": {
+          "deprecationMessage": "Not needed: the language comes from your profile."
+        }
+      },
+      "required": [
+        "type",
+        "series"
+      ],
+      "additionalProperties": false
+    },
+    "series_options": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "title": "entity id",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+          "patternErrorMessage": "Use an entity id such as sensor.power.",
+          "description": "Required.",
+          "markdownDescription": "Required."
+        },
+        "name": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Default: friendly name.",
+          "markdownDescription": "Default: friendly name."
+        },
+        "attribute": {
+          "type": "string",
+          "description": "Show an attribute instead of the state.",
+          "markdownDescription": "Show an attribute instead of the state."
+        },
+        "type": {
+          "enum": [
+            "line",
+            "area",
+            "column",
+            "scatter",
+            "band",
+            "boxplot"
+          ],
+          "description": "line, area, column, scatter, band (minimum to maximum, from statistics) or boxplot (a box per day, or per group_by.duration). Default: line.",
+          "markdownDescription": "`line`, `area`, `column`, `scatter`, `band` (minimum to maximum, from statistics) or `boxplot` (a box per day, or per `group_by.duration`).\n\nDefault: `line`.",
+          "default": "line"
+        },
+        "curve": {
+          "enum": [
+            "smooth",
+            "straight",
+            "stepline",
+            "monotoneCubic"
+          ],
+          "description": "smooth, straight or stepline. Default: smooth.",
+          "markdownDescription": "`smooth`, `straight` or `stepline`.\n\nDefault: `smooth`.",
+          "default": "smooth"
+        },
+        "color": {
+          "title": "color",
+          "type": "string",
+          "description": "Any CSS color, var(--…), or a Home Assistant color name such as red or primary, as the color picker gives. Default: palette.",
+          "markdownDescription": "Any CSS color, `var(--…)`, or a Home Assistant color name such as `red` or `primary`, as the color picker gives.\n\nDefault: palette."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Of areas, columns and bands.",
+          "markdownDescription": "Of areas, columns and bands."
+        },
+        "stroke_width": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Default: 2.",
+          "markdownDescription": "Default: `2`.",
+          "default": 2
+        },
+        "stroke_dash": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1
+            }
+          ],
+          "errorMessage": "Use a length such as 5, or a list of them such as [8, 4].",
+          "description": "Dash a line or the edge of an area: how long the dashes and the gaps are, e.g. 5, or a list of both, e.g. [8, 4]. See recipes. Default: 0.",
+          "markdownDescription": "Dash a line or the edge of an area: how long the dashes and the gaps are, e.g. `5`, or a list of both, e.g. `[8, 4]`. See [recipes](https://github.com/maciejparol/ha-echarts-card#dashed-and-dotted-lines).\n\nDefault: `0`.",
+          "default": 0
+        },
+        "stack": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Series with the same stack are stacked, each point on the time it belongs to; see stack_type.",
+          "markdownDescription": "Series with the same `stack` are stacked, each point on the time it belongs to; see `stack_type`."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Default: the entity's.",
+          "markdownDescription": "Default: the entity's."
+        },
+        "yaxis_id": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The id of the y-axis to use.",
+          "markdownDescription": "The `id` of the y-axis to use."
+        },
+        "offset": {
+          "title": "duration",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+          "description": "Shift this series in time, e.g. -1d to compare with yesterday.",
+          "markdownDescription": "Shift this series in time, e.g. `-1d` to compare with yesterday."
+        },
+        "compare": {
+          "anyOf": [
+            {
+              "title": "duration",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "offset": {
+                  "title": "duration",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "color": {
+                  "title": "color",
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+          "description": "Add this series from earlier, dashed, e.g. 1d or 1w; the tooltip tells the change. Or { offset, name, color }. Charts over time only.",
+          "markdownDescription": "Add this series from earlier, dashed, e.g. `1d` or `1w`; the tooltip tells the change. Or `{ offset, name, color }`. Charts over time only."
+        },
+        "group_by": {
+          "type": "object",
+          "properties": {
+            "func": {
+              "enum": [
+                "avg",
+                "min",
+                "max",
+                "first",
+                "last",
+                "sum",
+                "median",
+                "delta",
+                "diff",
+                "count",
+                "raw"
+              ],
+              "description": "avg, min, max, first, last, sum, median, delta, diff or count. Default: avg.",
+              "markdownDescription": "`avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`.\n\nDefault: `avg`.",
+              "default": "avg"
+            },
+            "duration": {
+              "title": "duration",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+              "description": "The length of each group. Whole days follow the calendar, so a day stays midnight to midnight when the clocks change. Default: 1h.",
+              "markdownDescription": "The length of each group. Whole days follow the calendar, so a day stays midnight to midnight when the clocks change.\n\nDefault: `1h`.",
+              "default": "1h"
+            },
+            "fill": {
+              "enum": [
+                "last",
+                "zero",
+                "null",
+                null
+              ],
+              "description": "Empty groups: last value, zero or null (a gap, quoted or not). Sums and counts fill with zero. Default: last.",
+              "markdownDescription": "Empty groups: `last` value, `zero` or `null` (a gap, quoted or not). Sums and counts fill with zero.\n\nDefault: `last`.",
+              "default": "last"
+            }
+          },
+          "additionalProperties": false
+        },
+        "statistics": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "mean",
+                    "min",
+                    "max",
+                    "sum",
+                    "state",
+                    "change"
+                  ]
+                },
+                "period": {
+                  "enum": [
+                    "5minute",
+                    "hour",
+                    "day",
+                    "week",
+                    "month"
+                  ]
+                },
+                "align": {
+                  "enum": [
+                    "start",
+                    "middle",
+                    "end"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          ],
+          "description": "Use long-term statistics: true, or type (mean, min, max, sum, state, change), period (5minute, hour, day, week, month) and align (start, middle, end).",
+          "markdownDescription": "Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`)."
+        },
+        "transform": {
+          "title": "JavaScript",
+          "type": "string",
+          "description": "JavaScript turning each state x into a number, with hass and entity at hand: return x === \"on\" ? 1 : 0;",
+          "markdownDescription": "JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === \"on\" ? 1 : 0;`"
+        },
+        "data_generator": {
+          "title": "JavaScript",
+          "type": "string",
+          "description": "JavaScript returning the points instead of the history. See recipes.",
+          "markdownDescription": "JavaScript returning the points instead of the history. See [recipes](https://github.com/maciejparol/ha-echarts-card#a-forecast-with-data_generator)."
+        },
+        "data_attribute": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Read the points from a list in this attribute, or in several, such as [raw_today, raw_tomorrow]. See recipes.",
+          "markdownDescription": "Read the points from a list in this attribute, or in several, such as `[raw_today, raw_tomorrow]`. See [recipes](https://github.com/maciejparol/ha-echarts-card#dynamic-electricity-prices)."
+        },
+        "data_keys": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "description": "The keys of the time and the value in each item of that list: { time: start, value: price }. Default: found.",
+          "markdownDescription": "The keys of the time and the value in each item of that list: `{ time: start, value: price }`.\n\nDefault: found."
+        },
+        "invert": {
+          "type": "boolean",
+          "description": "Negate the values. Default: false.",
+          "markdownDescription": "Negate the values.\n\nDefault: `false`.",
+          "default": false
+        },
+        "float_precision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Decimals shown. Default: the entity's.",
+          "markdownDescription": "Decimals shown.\n\nDefault: the entity's."
+        },
+        "color_threshold": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "color": {
+                "title": "color",
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "color"
+            ],
+            "additionalProperties": false
+          },
+          "description": "A list of { value, color }: the color from each value up. A name names the range for time in range.",
+          "markdownDescription": "A list of `{ value, color }`: the color from each value up. A `name` names the range for time in range."
+        },
+        "aggregate": {
+          "enum": [
+            "avg",
+            "min",
+            "max",
+            "first",
+            "last",
+            "sum",
+            "median",
+            "delta",
+            "diff",
+            "count"
+          ],
+          "description": "The one value of donuts, gauges, radars, sankeys and the header: any group_by function, over the window. Default: latest.",
+          "markdownDescription": "The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window.\n\nDefault: latest."
+        },
+        "min": {
+          "type": "number",
+          "description": "The range of gauges and radars. Default: 0, 100.",
+          "markdownDescription": "The range of gauges and radars.\n\nDefault: `0`, `100`."
+        },
+        "max": {
+          "type": "number",
+          "description": "The range of gauges and radars. Default: 0, 100.",
+          "markdownDescription": "The range of gauges and radars.\n\nDefault: `0`, `100`."
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          ],
+          "description": "Sankeys: the node this series flows from. Treemaps and sunbursts: the group it belongs to, or a list of groups from the top down.",
+          "markdownDescription": "Sankeys: the node this series flows from. Treemaps and sunbursts: the group it belongs to, or a list of groups from the top down."
+        },
+        "state_colors": {
+          "type": "object",
+          "additionalProperties": {
+            "title": "color",
+            "type": "string"
+          },
+          "description": "Timelines: a color per state.",
+          "markdownDescription": "Timelines: a color per state."
+        },
+        "extend_to": {
+          "enum": [
+            "now",
+            "end",
+            false
+          ],
+          "description": "Draw the last state until now, the end of the window, or not (false). Default: now.",
+          "markdownDescription": "Draw the last state until `now`, the `end` of the window, or not (`false`).\n\nDefault: `now`.",
+          "default": "now"
+        },
+        "trendline": {
+          "type": "boolean",
+          "description": "A straight line fitted through the points; over time, labelled with how fast the value changes: ▲ 0.2 °C/d. Default: true for xy.",
+          "markdownDescription": "A straight line fitted through the points; over time, labelled with how fast the value changes: ▲ 0.2 °C/d.\n\nDefault: `true` for `xy`."
+        },
+        "moving_average": {
+          "title": "duration",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+          "description": "A smooth line of the average over the time before each point, e.g. 24h; the series fades behind it.",
+          "markdownDescription": "A smooth line of the average over the time before each point, e.g. `24h`; the series fades behind it."
+        },
+        "percentiles": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          ],
+          "description": "Lines at these percentiles of the window, e.g. [10, 50, 90], with the range between the outer ones shaded.",
+          "markdownDescription": "Lines at these percentiles of the window, e.g. `[10, 50, 90]`, with the range between the outer ones shaded."
+        },
+        "show": {
+          "type": "object",
+          "properties": {
+            "in_header": {
+              "type": "boolean",
+              "errorMessage": "Use true or false. For apexcharts-card's before_now, after_now or raw, set aggregate instead.",
+              "description": "Default: true for line.",
+              "markdownDescription": "Default: `true` for `line`."
+            },
+            "in_chart": {
+              "type": "boolean",
+              "description": "false keeps a series in the header only. Default: true.",
+              "markdownDescription": "`false` keeps a series in the header only.\n\nDefault: `true`.",
+              "default": true
+            },
+            "in_legend": {
+              "type": "boolean",
+              "description": "Default: true.",
+              "markdownDescription": "Default: `true`.",
+              "default": true
+            },
+            "legend_value": {
+              "type": "boolean",
+              "description": "The latest value next to the name in the legend. Default: false.",
+              "markdownDescription": "The latest value next to the name in the legend.\n\nDefault: `false`.",
+              "default": false
+            },
+            "extremas": {
+              "type": "boolean",
+              "description": "Mark the minimum and the maximum, with their values kept inside the plot. Default: false.",
+              "markdownDescription": "Mark the minimum and the maximum, with their values kept inside the plot.\n\nDefault: `false`.",
+              "default": false
+            },
+            "datalabels": {
+              "type": "boolean",
+              "description": "Write every value on the chart. Default: false.",
+              "markdownDescription": "Write every value on the chart.\n\nDefault: `false`.",
+              "default": false
+            },
+            "pulse": {
+              "type": "boolean",
+              "description": "Default: effects.pulse.",
+              "markdownDescription": "Default: `effects.pulse`."
+            }
+          },
+          "additionalProperties": false
+        },
+        "echarts": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "ECharts options for this series only, e.g. { markArea: … }.",
+          "markdownDescription": "ECharts options for this series only, e.g. `{ markArea: … }`."
+        },
+        "tap_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }.",
+          "description": "Actions for the series' value in the header and its data in the chart. Default: the card's.",
+          "markdownDescription": "[Actions](https://www.home-assistant.io/dashboards/actions/) for the series' value in the header and its data in the chart.\n\nDefault: the card's."
+        },
+        "hold_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }.",
+          "description": "Actions for the series' value in the header and its data in the chart. Default: the card's.",
+          "markdownDescription": "[Actions](https://www.home-assistant.io/dashboards/actions/) for the series' value in the header and its data in the chart.\n\nDefault: the card's."
+        },
+        "double_tap_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }.",
+          "description": "Actions for the series' value in the header and its data in the chart. Default: the card's.",
+          "markdownDescription": "[Actions](https://www.home-assistant.io/dashboards/actions/) for the series' value in the header and its data in the chart.\n\nDefault: the card's."
+        }
+      },
+      "additionalProperties": false
+    },
+    "series": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/series_options"
+        }
+      ],
+      "required": [
+        "entity"
+      ]
+    },
+    "yaxis": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "What series refer to in yaxis_id.",
+          "markdownDescription": "What series refer to in `yaxis_id`."
+        },
+        "name": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The axis title.",
+          "markdownDescription": "The axis title."
+        },
+        "unit": {
+          "type": "string",
+          "description": "The axis title.",
+          "markdownDescription": "The axis title."
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?:auto|~\\s*-?\\d+(?:\\.\\d+)?|\\|\\s*[+-]\\s*\\d+(?:\\.\\d+)?\\s*\\||-?\\d+(?:\\.\\d+)?)\\s*$"
+            }
+          ],
+          "errorMessage": "Use a number, \"~10\", \"|+2|\" or auto.",
+          "description": "A number; ~N, which the data may go past; |+N| or |-N|, that far beyond the data; or auto.",
+          "markdownDescription": "A number; `~N`, which the data may go past; `|+N|` or `|-N|`, that far beyond the data; or `auto`."
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?:auto|~\\s*-?\\d+(?:\\.\\d+)?|\\|\\s*[+-]\\s*\\d+(?:\\.\\d+)?\\s*\\||-?\\d+(?:\\.\\d+)?)\\s*$"
+            }
+          ],
+          "errorMessage": "Use a number, \"~10\", \"|+2|\" or auto.",
+          "description": "A number; ~N, which the data may go past; |+N| or |-N|, that far beyond the data; or auto.",
+          "markdownDescription": "A number; `~N`, which the data may go past; `|+N|` or `|-N|`, that far beyond the data; or `auto`."
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Of the labels.",
+          "markdownDescription": "Of the labels."
+        },
+        "opposite": {
+          "type": "boolean",
+          "description": "On the right.",
+          "markdownDescription": "On the right."
+        },
+        "show": {
+          "type": "boolean",
+          "description": "false hides the axis.",
+          "markdownDescription": "`false` hides the axis."
+        },
+        "log": {
+          "type": "boolean",
+          "description": "A logarithmic scale.",
+          "markdownDescription": "A logarithmic scale."
+        }
+      },
+      "additionalProperties": false
+    },
+    "mark_area": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "title": "entity id",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+          "patternErrorMessage": "Use an entity id such as sensor.power.",
+          "description": "The entity whose history marks the periods.",
+          "markdownDescription": "The entity whose history marks the periods."
+        },
+        "attribute": {
+          "type": "string",
+          "description": "Its attribute instead of its state.",
+          "markdownDescription": "Its attribute instead of its state."
+        },
+        "name": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Its name in the legend and the tooltip, and its color.",
+          "markdownDescription": "Its name in the legend and the tooltip, and its color."
+        },
+        "color": {
+          "title": "color",
+          "type": "string",
+          "description": "Its name in the legend and the tooltip, and its color.",
+          "markdownDescription": "Its name in the legend and the tooltip, and its color."
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          ],
+          "description": "One state or a list. Without it, active states count: on, home, heating, ….",
+          "markdownDescription": "One state or a list. Without it, active states count: `on`, `home`, `heating`, …."
+        },
+        "above": {
+          "type": "number",
+          "description": "Numeric states past these instead.",
+          "markdownDescription": "Numeric states past these instead."
+        },
+        "below": {
+          "type": "number",
+          "description": "Numeric states past these instead.",
+          "markdownDescription": "Numeric states past these instead."
+        }
+      },
+      "required": [
+        "entity"
+      ],
+      "additionalProperties": false
+    },
+    "mark_line": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "title": "entity id",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+          "patternErrorMessage": "Use an entity id such as sensor.power.",
+          "description": "Or an entity's state, as it is now.",
+          "markdownDescription": "Or an entity's state, as it is now."
+        },
+        "attribute": {
+          "type": "string",
+          "description": "Its attribute instead, e.g. a thermostat's temperature.",
+          "markdownDescription": "Its attribute instead, e.g. a thermostat's `temperature`."
+        },
+        "value": {
+          "type": "number",
+          "description": "A fixed value.",
+          "markdownDescription": "A fixed value."
+        },
+        "name": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The label, which ends with the value.",
+          "markdownDescription": "The label, which ends with the value."
+        },
+        "color": {
+          "title": "color",
+          "type": "string",
+          "description": "The label, which ends with the value.",
+          "markdownDescription": "The label, which ends with the value."
+        },
+        "yaxis_id": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The axis; by default the one of the entity's unit, or the first.",
+          "markdownDescription": "The axis; by default the one of the entity's unit, or the first."
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "entity"
+          ]
+        },
+        {
+          "required": [
+            "value"
+          ]
+        }
+      ],
+      "errorMessage": "Give each mark line an entity or a value."
+    },
+    "anything": {
+      "if": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "custom:echarts-card"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/definitions/card"
+      },
+      "else": {
+        "additionalProperties": {
+          "$ref": "#/definitions/anything"
+        },
+        "items": {
+          "$ref": "#/definitions/anything"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/definitions/anything"
+    }
+  ]
+}

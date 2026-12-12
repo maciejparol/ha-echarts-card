@@ -32,6 +32,9 @@
 - name: "area: demo"
   color: c2e0c6
   description: The live demo and the screenshots
+- name: "area: tools"
+  color: fbca04
+  description: The configuration check, the JSON schema and llms.txt
 
 - name: needs triage
   color: fbca04

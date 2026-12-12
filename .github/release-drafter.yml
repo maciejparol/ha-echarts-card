@@ -61,6 +61,11 @@ autolabeler:
     files:
       - "demo/**"
       - "scripts/screenshots.mjs"
+  - labels: ["area: tools"]
+    files:
+      - "src/tools/**"
+      - "bin/**"
+      - ".pre-commit-hooks.yaml"
   - labels: [breaking-change]
     branch: ['/^breaking\//']
   - labels: [enhancement]

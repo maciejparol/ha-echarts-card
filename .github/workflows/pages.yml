@@ -7,6 +7,9 @@ on:
       - src/**
       - demo/**
       - docs/images/logo.svg
+      - echarts-card.schema.json
+      - llms.txt
+      - llms-full.txt
       - build.mjs
       - package.json
       - pnpm-lock.yaml

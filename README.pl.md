@@ -227,6 +227,60 @@ Reszta — `graph_span`, `span`, `series` z `group_by`, `statistics`,
 `(entity, start, end, hass, series)` zamiast `moment`. Szczegóły w
 [tabeli w README.md](README.md#moving-from-apexcharts-card).
 
+## Sprawdzanie konfiguracji
+
+`bin/echarts-card-check.mjs` znajduje każdą kartę `custom:echarts-card` w
+plikach YAML i JSON i sprawdza ją tak, jak czyta ją karta. Zgłasza:
+
+- opcje, których nie ma, z podpowiedzią, o którą chodziło;
+- niedozwolone wartości;
+- źle zapisane czasy, identyfikatory encji i akcje;
+- JavaScript, który się nie kompiluje;
+- `yaxis_id`, którego nie ma żadna oś;
+- pozostałości po apexcharts-card.
+
+To jeden plik, który potrzebuje tylko Node.js 20 lub nowszego:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/bin/echarts-card-check.mjs
+node echarts-card-check.mjs config/dashboards
+```
+
+Przyjmuje pliki i foldery. Z `--json` wypisuje problemy jako JSON. Kończy się
+kodem 1, gdy znajdzie problem. Akceptuje to, co inne narzędzia uzupełniają
+później:
+
+- szablony decluttering-card (`[[nazwa]]`) i config-template-card (`${…}`);
+- `!include` i `!secret` z Home Assistant;
+- fragmenty dołączane przez `<<:`;
+- serie, które wstawia auto-entities.
+
+Dashboardy z edytora w przeglądarce leżą w `.storage/lovelace*`; żeby je
+sprawdzić, podaj te pliki z nazwy.
+
+**Z [pre-commit](https://pre-commit.com/)** sprawdzany jest każdy commit:
+
+```yaml
+repos:
+  - repo: https://github.com/maciejparol/ha-echarts-card
+    rev: v0.5.0
+    hooks:
+      - id: echarts-card-check
+```
+
+**W VS Code** rozszerzenie
+[YAML](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
+razem ze [schematem JSON](https://maciejparol.github.io/ha-echarts-card/echarts-card.schema.json)
+podpowiada i opisuje każdą opcję oraz podkreśla błędy, tylko w kartach tego
+typu. Ustawienia są w
+[README.md](README.md#checking-configurations).
+
+**Dla asystentów AI**
+[llms.txt](https://maciejparol.github.io/ha-echarts-card/llms.txt) i
+[pełna dokumentacja](https://maciejparol.github.io/ha-echarts-card/llms-full.txt)
+dają modelowi językowemu każdą opcję, rodzaj wykresu i przepis, więc
+konfiguracje, które pisze, działają.
+
 ## Najczęstsze pytania
 
 **Wykres jest pusty.** Encja musi mieć historię w oknie wykresu (sprawdź

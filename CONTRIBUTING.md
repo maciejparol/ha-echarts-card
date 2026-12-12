@@ -64,11 +64,24 @@ statistics.
 | `src/theme.ts`, `src/format.ts` | Colors from the Home Assistant theme; numbers and dates in the user's language.    |
 | `src/echarts.ts`                | The parts of ECharts that are bundled.                                             |
 | `demo/`                         | The live demo, on a mocked Home Assistant.                                         |
+| `src/tools/`                    | The configuration check, the JSON schema and `llms.txt`, none of it in the card.   |
 
 New ECharts chart types or components have to be registered in
 `src/echarts.ts`, or they are left out of the bundle. Register only what an
 option builder uses: `pnpm run build` prints the size and fails past the
 gzipped budget in `build.mjs`.
+
+## Generated files
+
+`pnpm run tools` writes `bin/echarts-card-check.mjs`, `echarts-card.schema.json`,
+`llms.txt` and `llms-full.txt`. Commit them: pre-commit runs the check from
+the repository, and the site serves the rest. `pnpm run check` and CI fail
+when one is out of date.
+
+The schema follows the types in `src/types.ts`, so TypeScript reports an
+option that it misses. Its descriptions come from the option tables in the
+README, and the tests fail if an option has no row there or a row names an
+option the card does not have.
 
 ## Translations
 
