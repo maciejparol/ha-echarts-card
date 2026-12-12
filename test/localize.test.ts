@@ -6,8 +6,47 @@ const KEYS = Object.keys(en) as Key[];
 const YAML = /~?\|?[-+]?\d+[a-z]*\|?/g;
 
 describe("the card's texts", () => {
-  it("are in seven languages", () => {
-    expect(LANGUAGES).toEqual(["en", "pl", "de", "es", "fr", "it", "nl"]);
+  it("are in the languages of every European country that Home Assistant speaks", () => {
+    expect(LANGUAGES).toEqual([
+      "en",
+      "bg",
+      "bs",
+      "ca",
+      "cs",
+      "da",
+      "de",
+      "el",
+      "es",
+      "et",
+      "fi",
+      "fr",
+      "ga",
+      "hr",
+      "hu",
+      "hy",
+      "is",
+      "it",
+      "ka",
+      "lb",
+      "lt",
+      "lv",
+      "mk",
+      "nb",
+      "nl",
+      "nn",
+      "pl",
+      "pt",
+      "ro",
+      "ru",
+      "sk",
+      "sl",
+      "sq",
+      "sr",
+      "sr-Latn",
+      "sv",
+      "tr",
+      "uk",
+    ]);
   });
 
   for (const language of LANGUAGES) {
@@ -42,10 +81,22 @@ describe("the card's texts", () => {
     expect(localizer("nl-BE")("now")).toBe("nu");
     expect(localizer("es-419")("no_data")).toBe("No hay datos en este periodo");
     expect(localizer("it")("total")).toBe("Totale");
+    expect(localizer("pt-BR")("loading")).toBe("A carregar…");
+  });
+
+  it("tell a script or a dialect apart", () => {
+    expect(localizer("sr")("now")).toBe("сада");
+    expect(localizer("sr-Latn")("now")).toBe("sada");
+    expect(localizer("sr-latn-RS")("now")).toBe("sada");
+    expect(localizer("sr-Cyrl")("now")).toBe("сада");
+    expect(localizer("nn")("now")).toBe("no");
+    expect(localizer("nb")("now")).toBe("nå");
+    expect(localizer("gsw")("loading")).toBe("Wird geladen…");
   });
 
   it("fall back to English", () => {
-    expect(localizer("pt-BR")("loading")).toBe("Loading…");
+    expect(localizer("ja")("loading")).toBe("Loading…");
+    expect(localizer("zh-Hans")("loading")).toBe("Loading…");
     expect(localizer(undefined)("loading")).toBe("Loading…");
     expect(localizer("")("loading")).toBe("Loading…");
   });
