@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources cf0a766e78d15bc1
+// Built by pnpm run tools from sources 242824e2d17adca2
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7563,6 +7563,17 @@ var finite = (value, what) => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   throw new Error(`${what} must be a number, not "${show(value)}"`);
 };
+var nameOf = (value, what) => {
+  if (value === void 0 || value === null) return void 0;
+  if (typeof value !== "object") return show(value);
+  const parts = [value].flat();
+  if (parts.some((part) => typeof part?.type !== "string")) {
+    throw new Error(
+      `name of ${what} must be text, or a list of parts such as { type: area }`
+    );
+  }
+  return parts.length > 0 ? parts : void 0;
+};
 var compile = (code2, what, make) => {
   try {
     return make();
@@ -7710,7 +7721,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     index,
     id: `s${index}`,
     entity: entity2,
-    name: raw.name,
+    name: nameOf(raw.name, entity2),
     attribute: raw.attribute,
     type,
     curve: oneOf(
@@ -7841,7 +7852,7 @@ var normalizeConfig = (input) => {
       entity: line.entity,
       attribute: line.attribute,
       value: finite(line.value, "value of mark_lines"),
-      name: line.name,
+      name: nameOf(line.name, line.entity ?? "mark_lines"),
       color: line.color,
       yaxisId: line.yaxis_id
     };
@@ -7948,6 +7959,17 @@ var entity = {
   pattern: "^[a-z0-9_]+\\.[a-z0-9_]+$",
   patternErrorMessage: "Use an entity id such as sensor.power."
 };
+var namePart = object(
+  {
+    type: { enum: ["entity", "device", "parent_device", "area", "floor", "text"] },
+    text
+  },
+  ["type"]
+);
+var entityName = {
+  anyOf: [text, namePart, list(namePart)],
+  errorMessage: "Use a text, or a list of parts such as [{ type: area }, { type: entity }]."
+};
 var action = {
   title: "action",
   type: "object",
@@ -8018,7 +8040,7 @@ var seriesShow = object({
 });
 var SERIES = {
   entity,
-  name: text,
+  name: entityName,
   attribute: { type: "string" },
   type: { enum: [...SERIES_TYPES] },
   curve: { enum: [...CURVES, "monotoneCubic"] },
@@ -8082,7 +8104,7 @@ var markArea = object(
   {
     entity,
     attribute: { type: "string" },
-    name: text,
+    name: entityName,
     color,
     state: {
       anyOf: [
@@ -8100,7 +8122,7 @@ var markLine = {
     entity,
     attribute: { type: "string" },
     value: number,
-    name: text,
+    name: entityName,
     color,
     yaxis_id: text
   }),

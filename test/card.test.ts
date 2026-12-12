@@ -325,6 +325,46 @@ describe("echarts-card", () => {
     expect((yesterday?.itemStyle as Json).color).toBe((today?.itemStyle as Json).color);
   });
 
+  describe("with a name in parts", () => {
+    const parts = [{ type: "area" }, { type: "entity" }];
+    const config = { series: [{ entity: "sensor.temperature", name: parts }] };
+    const home = (area?: string): HomeAssistant => ({
+      ...fakeHass([temperature("21.5", NOW)], () => Promise.resolve(history)),
+      formatEntityName: area
+        ? (_, name) =>
+            name.map(({ type }) => (type === "area" ? area : "Sensor")).join(" ")
+        : undefined,
+    });
+
+    it("has Home Assistant put it together", async () => {
+      const card = await mount(config, home("Kitchen"));
+      expect(header(card)).toContain("Kitchen Sensor");
+      expect((lastOption()?.series as Json[])[0]?.name).toBe("Kitchen Sensor");
+    });
+
+    it("follows when the entity moves to another area", async () => {
+      const hass = home("Kitchen");
+      const card = await mount(config, hass);
+      card.hass = { ...hass, formatEntityName: home("Attic").formatEntityName };
+      await settle(card);
+      expect(header(card)).toContain("Attic Sensor");
+    });
+
+    it("falls back to the friendly name on an older Home Assistant", async () => {
+      const card = await mount(config, home());
+      expect(header(card)).toContain("Living room");
+    });
+
+    it("does not redraw a chart whose names are plain", async () => {
+      const hass = home("Kitchen");
+      const card = await mount({ series: [{ entity: "sensor.temperature" }] }, hass);
+      chart.setOption.mockClear();
+      card.hass = { ...hass, formatEntityName: home("Attic").formatEntityName };
+      await settle(card);
+      expect(chart.setOption).not.toHaveBeenCalled();
+    });
+  });
+
   describe("on an Energy dashboard", () => {
     const collection = () => {
       const listeners: ((data: { start: Date; end?: Date }) => void)[] = [];

@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import { normalizeConfig } from "../src/config";
 import type { Computed } from "../src/data/series";
 import { formatter } from "../src/format";
-import type { HassEntity, HomeAssistant } from "../src/ha";
+import { entityName, type HassEntity, type HomeAssistant } from "../src/ha";
 import { localizer } from "../src/localize";
 import type { BuildContext } from "../src/options";
 import { PALETTE, type Theme } from "../src/theme";
@@ -67,7 +67,9 @@ export const buildContext = (
     colors: config.series.map(
       (_, index) => PALETTE[index % PALETTE.length] ?? "#000000",
     ),
-    names: config.series.map((series) => series.name ?? series.entity),
+    names: config.series.map(
+      (series) => entityName(hass, series.entity, series.name) ?? series.entity,
+    ),
     units: config.series.map((series) => series.unit),
     decimals: config.series.map(() => undefined),
     theme: THEME,

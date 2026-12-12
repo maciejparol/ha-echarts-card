@@ -413,7 +413,7 @@ theme variable such as `var(--red-color)`.
 | Option                                           | Default           | Description                                                                                                                                                                                |
 | ------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `entity`                                         | **required**      |                                                                                                                                                                                            |
-| `name`                                           | friendly name     |                                                                                                                                                                                            |
+| `name`                                           | friendly name     | A text, or parts as in Home Assistant's own cards, e.g. `[{ type: area }, { type: entity }]`. See [names](#names-from-home-assistant).                                                     |
 | `attribute`                                      |                   | Show an attribute instead of the state.                                                                                                                                                    |
 | `type`                                           | `line`            | `line`, `area`, `column`, `scatter`, `band` (minimum to maximum, from statistics) or `boxplot` (a box per day, or per `group_by.duration`).                                                |
 | `curve`                                          | `smooth`          | `smooth`, `straight` or `stepline`.                                                                                                                                                        |
@@ -454,6 +454,31 @@ theme variable such as `var(--red-color)`.
 | `show.datalabels`                                | `false`           | Write every value on the chart.                                                                                                                                                            |
 | `show.pulse`                                     | `effects.pulse`   |                                                                                                                                                                                            |
 | `echarts`                                        |                   | ECharts options for this series only, e.g. `{ markArea: … }`.                                                                                                                              |
+
+### Names from Home Assistant
+
+A name can be put together from what Home Assistant knows about the entity,
+in the same format as in its own cards. It then follows when you rename the
+entity or move it to another area:
+
+```yaml
+all_series_config:
+  name:
+    - type: area
+    - type: entity
+series:
+  - entity: sensor.living_room_temperature
+  - entity: sensor.bedroom_temperature
+    name:
+      - type: text
+        text: Upstairs
+      - type: area
+```
+
+The parts are `entity`, `device`, `parent_device`, `area`, `floor` and
+`text`, joined with a space; those an entity does not have are left out.
+`mark_areas` and `mark_lines` take such names too. This needs Home Assistant
+2025.11 or later; before that, the card shows the friendly name.
 
 ### Y-axes
 

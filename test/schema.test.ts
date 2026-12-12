@@ -90,6 +90,22 @@ describe("the options' schema", () => {
     ]);
   });
 
+  it.each([
+    "Kitchen",
+    { type: "area" },
+    [{ type: "text", text: "Upstairs" }, { type: "area" }],
+  ])("takes %j as a name, as the card does", (name) => {
+    const series = [{ entity: "sensor.a", name }];
+    expect(issues({ series, mark_lines: [{ value: 1, name }] })).toEqual([]);
+    expect(() => normalizeConfig(card({ series }))).not.toThrow();
+  });
+
+  it("turns down a name in parts without a type, as the card does", () => {
+    const series = [{ entity: "sensor.a", name: [{ text: "Upstairs" }] }];
+    expect(issues({ series })).not.toEqual([]);
+    expect(() => normalizeConfig(card({ series }))).toThrow(/name of sensor.a/);
+  });
+
   it("takes the names apexcharts-card uses", () => {
     expect(
       issues({

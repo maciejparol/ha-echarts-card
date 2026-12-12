@@ -1,4 +1,5 @@
 import { toNumber } from "../data/history";
+import { entityName } from "../ha";
 import { alpha } from "../theme";
 import type { MarkLine, Series } from "../types";
 import { tooltipRow, type BuildContext, type Json } from "./common";
@@ -120,8 +121,7 @@ export const lineItems = (
       state,
       line.attribute === undefined && typeof own === "string" ? own : undefined,
     );
-    const friendly = entity?.attributes.friendly_name;
-    const name = line.name ?? (typeof friendly === "string" ? friendly : "");
+    const name = entityName(hass, line.entity, line.name) ?? "";
     const color = line.color ? context.resolve(line.color) : theme.secondary;
     return [
       {

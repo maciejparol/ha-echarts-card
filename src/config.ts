@@ -1,6 +1,7 @@
 import { parseActions } from "./actions";
 import { optionalDuration, parseDuration } from "./duration";
 import { DEFAULT_COLLECTION } from "./energy";
+import type { EntityName, NamePart } from "./ha";
 import {
   ALIGNS,
   CHART_TYPES,
@@ -96,6 +97,18 @@ const finite = (value: unknown, what: string): number | undefined => {
   if (value === undefined || value === null) return undefined;
   if (typeof value === "number" && Number.isFinite(value)) return value;
   throw new Error(`${what} must be a number, not "${show(value)}"`);
+};
+
+const nameOf = (value: unknown, what: string): EntityName | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object") return show(value);
+  const parts = [value].flat() as (Partial<NamePart> | null)[];
+  if (parts.some((part) => typeof part?.type !== "string")) {
+    throw new Error(
+      `name of ${what} must be text, or a list of parts such as { type: area }`,
+    );
+  }
+  return parts.length > 0 ? (parts as NamePart[]) : undefined;
 };
 
 const compile = (code: string, what: string, make: () => unknown): unknown => {
@@ -288,7 +301,7 @@ const normalizeSeries = (
     index,
     id: `s${index}`,
     entity,
-    name: raw.name,
+    name: nameOf(raw.name, entity),
     attribute: raw.attribute,
     type,
     curve:
@@ -443,7 +456,7 @@ export const normalizeConfig = (input: unknown): Config => {
       entity: line.entity,
       attribute: line.attribute,
       value: finite(line.value, "value of mark_lines"),
-      name: line.name,
+      name: nameOf(line.name, line.entity ?? "mark_lines"),
       color: line.color,
       yaxisId: line.yaxis_id,
     };

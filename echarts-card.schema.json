@@ -508,12 +508,70 @@
           "markdownDescription": "Required."
         },
         "name": {
-          "type": [
-            "string",
-            "number"
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "entity",
+                    "device",
+                    "parent_device",
+                    "area",
+                    "floor",
+                    "text"
+                  ]
+                },
+                "text": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "entity",
+                      "device",
+                      "parent_device",
+                      "area",
+                      "floor",
+                      "text"
+                    ]
+                  },
+                  "text": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
           ],
-          "description": "Default: friendly name.",
-          "markdownDescription": "Default: friendly name."
+          "errorMessage": "Use a text, or a list of parts such as [{ type: area }, { type: entity }].",
+          "description": "A text, or parts as in Home Assistant's own cards, e.g. [{ type: area }, { type: entity }]. See names. Default: friendly name.",
+          "markdownDescription": "A text, or parts as in Home Assistant's own cards, e.g. `[{ type: area }, { type: entity }]`. See [names](https://github.com/maciejparol/ha-echarts-card#names-from-home-assistant).\n\nDefault: friendly name."
         },
         "attribute": {
           "type": "string",
@@ -1192,10 +1250,68 @@
           "markdownDescription": "Its attribute instead of its state."
         },
         "name": {
-          "type": [
-            "string",
-            "number"
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "entity",
+                    "device",
+                    "parent_device",
+                    "area",
+                    "floor",
+                    "text"
+                  ]
+                },
+                "text": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "entity",
+                      "device",
+                      "parent_device",
+                      "area",
+                      "floor",
+                      "text"
+                    ]
+                  },
+                  "text": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
           ],
+          "errorMessage": "Use a text, or a list of parts such as [{ type: area }, { type: entity }].",
           "description": "Its name in the legend and the tooltip, and its color.",
           "markdownDescription": "Its name in the legend and the tooltip, and its color."
         },
@@ -1266,10 +1382,68 @@
           "markdownDescription": "A fixed value."
         },
         "name": {
-          "type": [
-            "string",
-            "number"
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "entity",
+                    "device",
+                    "parent_device",
+                    "area",
+                    "floor",
+                    "text"
+                  ]
+                },
+                "text": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "entity",
+                      "device",
+                      "parent_device",
+                      "area",
+                      "floor",
+                      "text"
+                    ]
+                  },
+                  "text": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
           ],
+          "errorMessage": "Use a text, or a list of parts such as [{ type: area }, { type: entity }].",
           "description": "The label, which ends with the value.",
           "markdownDescription": "The label, which ends with the value."
         },
