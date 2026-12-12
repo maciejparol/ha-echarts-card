@@ -4,7 +4,7 @@ import { LINE_FONT, textWidth, type FitNow } from "../labels";
 import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
 import { alpha, fade, type Theme } from "../theme";
 import type { Track } from "../tracks";
-import type { MarkLine, Point, Series, YAxisConfig } from "../types";
+import type { MarkLine, Point, Series, SeriesType, YAxisConfig } from "../types";
 import { convert } from "../units";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
 import { averageId, overlayItems } from "./overlays";
@@ -26,6 +26,7 @@ import {
 } from "./common";
 
 const DAY = 86_400_000;
+const UNROLLED: ReadonlySet<SeriesType> = new Set(["line", "area", "band"]);
 const PULSE_RECENT = 10 * 60_000;
 const AXIS_GAP = 52;
 const TOOLBOX_ROW = 10;
@@ -999,6 +1000,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
 
   return {
     ...baseOption(context),
+    entrance: shown.every(({ type }) => UNROLLED.has(type)) ? "curtain" : undefined,
     grid: {
       left: 6,
       right: 6,

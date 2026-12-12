@@ -60,6 +60,12 @@ vi.mock("echarts/core", async (original) => ({
   },
 }));
 
+const openCurtain = vi.fn();
+const drawCurtain = vi.fn<typeof import("../src/curtain").drawCurtain>(
+  () => openCurtain,
+);
+vi.mock("../src/curtain", () => ({ drawCurtain }));
+
 const { createChart } = await import("../src/echarts");
 
 const timeOption = { xAxis: { type: "time" }, dataZoom: [{ type: "inside" }] };
@@ -256,6 +262,106 @@ describe("the layer over the chart", () => {
     expect(fake.setCursorStyle).not.toHaveBeenCalled();
     fake.mouse.get("mousemove")?.({ offsetX: 103, offsetY: 52 });
     expect(fake.setCursorStyle).toHaveBeenCalledWith("pointer");
+  });
+});
+
+describe("the entrance of lines", () => {
+  beforeEach(() => {
+    fakes.length = 0;
+    drawCurtain.mockClear();
+    openCurtain.mockClear();
+  });
+
+  const option = (points: number[][], extra: Record<string, unknown> = {}) => ({
+    xAxis: { type: "time", min: 40_000 },
+    entrance: "curtain",
+    animation: true,
+    animationDuration: 900,
+    animationDurationUpdate: 450,
+    series: [{ id: "s0", type: "line", data: points }],
+    ...extra,
+  });
+  const point = [[50_000, 1]];
+  const start = (renderer: "canvas" | "svg" = "canvas") => {
+    const host = document.createElement("div");
+    host.innerHTML = "<canvas></canvas><canvas></canvas>";
+    const chart = createChart(host, renderer);
+    const [fake] = fakes;
+    if (!fake) throw new Error("no chart");
+    const drawn = (index: number) =>
+      fake.setOption.mock.calls[index]?.[0] as Record<string, unknown>;
+    return { host, chart, drawn };
+  };
+
+  it("waits for the data, then slides the curtain off a finished chart", () => {
+    const { host, chart, drawn } = start();
+    chart.setOption(option([]));
+    expect(drawCurtain).not.toHaveBeenCalled();
+    chart.setOption(option(point));
+    for (const index of [0, 1]) {
+      expect(drawn(index)).toMatchObject({
+        animation: true,
+        animationDuration: 0,
+        animationDurationUpdate: 0,
+        series: [{ zlevel: 1 }],
+      });
+    }
+    expect(drawn(1)).not.toHaveProperty("entrance");
+    expect(drawCurtain).toHaveBeenCalledExactlyOnceWith(
+      host.querySelectorAll("canvas")[1],
+      900,
+      0.1,
+    );
+  });
+
+  it("keeps the marks with their line", () => {
+    const { chart, drawn } = start();
+    const markPoint = { data: [] };
+    chart.setOption(
+      option([], { series: [{ id: "s0", type: "line", data: point, markPoint }] }),
+    );
+    expect(drawn(0).series).toEqual([
+      {
+        id: "s0",
+        type: "line",
+        zlevel: 1,
+        data: point,
+        markPoint: { zlevel: 1, data: [] },
+      },
+    ]);
+  });
+
+  it("moves with the data after that, until the card is set up anew", () => {
+    const { chart, drawn } = start();
+    chart.setOption(option(point));
+    chart.setOption(option(point));
+    expect(drawn(1)).toMatchObject({
+      animationDuration: 900,
+      animationDurationUpdate: 450,
+      series: [{ zlevel: 1 }],
+    });
+    expect(drawCurtain).toHaveBeenCalledTimes(1);
+    chart.setOption(option(point), { notMerge: true });
+    expect(openCurtain).toHaveBeenCalledTimes(1);
+    expect(drawCurtain).toHaveBeenCalledTimes(2);
+    chart.dispose();
+    expect(openCurtain).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves other charts, SVG and reduced motion as they are", () => {
+    const plain = start();
+    plain.chart.setOption(option(point, { entrance: undefined }));
+    plain.chart.setOption(option(point, { animation: false }), { notMerge: true });
+    plain.chart.setOption(option(point, { series: { type: "line" } }));
+    expect(plain.drawn(0)).toMatchObject({ animation: true });
+    expect(plain.drawn(0).series).toEqual([{ id: "s0", type: "line", data: point }]);
+    expect(plain.drawn(1).series).toEqual([{ id: "s0", type: "line", data: point }]);
+    expect(plain.drawn(2).series).toEqual({ type: "line" });
+    fakes.length = 0;
+    const svg = start("svg");
+    svg.chart.setOption(option(point));
+    expect(svg.drawn(0)).toMatchObject({ animation: true });
+    expect(drawCurtain).not.toHaveBeenCalled();
   });
 });
 
