@@ -11,6 +11,7 @@ import {
   formatSeriesValue,
   legendOption,
   lineData,
+  linePieces,
   thresholdColor,
   thresholdPieces,
   tooltipRow,
@@ -625,7 +626,8 @@ export const buildTimeseries = (source: BuildContext): Json => {
           width: series.strokeWidth,
           color: thresholds ? undefined : color,
           opacity: series.movingAverageMs === undefined ? 1 : 0.4,
-          cap: "round",
+          type: series.strokeDash ?? "solid",
+          cap: series.strokeDash === undefined ? "round" : "butt",
           join: "round",
           shadowBlur: glow && series.movingAverageMs === undefined ? 14 : 0,
           shadowColor: alpha(color, 0.5),
@@ -736,7 +738,10 @@ export const buildTimeseries = (source: BuildContext): Json => {
         show: false,
         seriesIndex: list.length,
         dimension: 1,
-        pieces: thresholdPieces(context, series),
+        pieces:
+          item.type === "line"
+            ? linePieces(context, series)
+            : thresholdPieces(context, series),
       });
     }
     list.push(item);

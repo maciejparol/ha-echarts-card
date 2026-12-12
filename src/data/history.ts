@@ -199,7 +199,7 @@ export const fetchStatistics = async (
     {
       type: "recorder/statistics_during_period",
       start_time: new Date(start).toISOString(),
-      end_time: new Date(end).toISOString(),
+      end_time: new Date(end - 1).toISOString(),
       period,
     },
     "statistic_ids",

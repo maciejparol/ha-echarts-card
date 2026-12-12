@@ -384,6 +384,7 @@ theme variable such as `var(--red-color)`.
 | `mark_lines`                                     |                   | Horizontal lines at a value or at an entity's state. See [marks](#marked-periods-and-reference-lines).                             |
 | `header.show`                                    | auto              | Shown when there is a title or states to show.                                                                                     |
 | `header.title`                                   | `title`           |                                                                                                                                    |
+| `header.standard_format`                         | `false`           | The title as on Home Assistant's own cards: larger, and as your theme styles it.                                                   |
 | `header.show_states`                             | `true` for `line` | Each series' value in the header.                                                                                                  |
 | `header.colorize_states`                         | `true`            | Values in the series' color.                                                                                                       |
 | `header.show_trend`                              | `true`            | How much the value changed over the window: ▲ 1.2 °C.                                                                              |
@@ -400,7 +401,7 @@ theme variable such as `var(--red-color)`.
 | `hours_12`                                       | your profile      | Force a 12- or 24-hour clock.                                                                                                      |
 | `group`                                          |                   | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment.                            |
 | `energy_date_selection`                          | `false`           | On an Energy dashboard, show the period picked in its date picker instead of `graph_span`. See [below](#on-the-energy-dashboard).  |
-| `collection_key`                                 | `energy`          | The date picker to follow, when the dashboard has several, as set on the picker.                                                   |
+| `collection_key`                                 | the dashboard's   | The date picker to follow, when it has a `collection_key` of its own: the same one as on the picker.                               |
 | `tap_action`, `hold_action`, `double_tap_action` | more info         | [Actions](https://www.home-assistant.io/dashboards/actions/) for the title, and for every series that sets none of its own.        |
 | `bin_size`                                       | auto              | Histograms: the width of each bar, in the series' unit.                                                                            |
 | `echarts_options`                                |                   | Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](#echarts_options).            |
@@ -417,6 +418,7 @@ theme variable such as `var(--red-color)`.
 | `color`                                          | palette           | Any CSS color, `var(--…)`, or a Home Assistant color name such as `red` or `primary`, as the color picker gives.                                                                           |
 | `opacity`                                        |                   | Of areas, columns and bands.                                                                                                                                                               |
 | `stroke_width`                                   | `2`               |                                                                                                                                                                                            |
+| `stroke_dash`                                    | `0`               | Dash a line or the edge of an area: how long the dashes and the gaps are, e.g. `5`, or a list of both, e.g. `[8, 4]`. See [recipes](#dashed-and-dotted-lines).                             |
 | `stack`                                          |                   | Series with the same `stack` are stacked, each point on the time it belongs to; see `stack_type`.                                                                                          |
 | `unit`                                           | the entity's      |                                                                                                                                                                                            |
 | `yaxis_id`                                       |                   | The `id` of the y-axis to use.                                                                                                                                                             |
@@ -512,7 +514,8 @@ series:
 
 Each area is in the legend, where a click hides it, and the tooltip says
 which areas the cursor is in. Lines follow their entity live and sit on the
-axis of their unit.
+axis of their unit, which stretches to show them unless its `min` and `max`
+are fixed.
 
 | Option                         | Description                                                                       |
 | ------------------------------ | --------------------------------------------------------------------------------- |
@@ -587,8 +590,9 @@ configurations work as they are.
 | `chart_type: line`, `scatter`, `pie`, `donut`                                                                                                                                                  | the same                                                                       |
 | `chart_type: radialBar`                                                                                                                                                                        | `chart_type: gauge` (or keep `radialBar`)                                      |
 | `graph_span`, `span.start`, `span.end`, `span.offset`, `update_interval`                                                                                                                       | the same                                                                       |
-| `header.show`, `title`, `show_states`, `colorize_states`                                                                                                                                       | the same                                                                       |
+| `header.show`, `title`, `standard_format`, `show_states`, `colorize_states`                                                                                                                    | the same                                                                       |
 | `series`: `entity`, `name`, `attribute`, `type`, `curve`, `color`, `opacity`, `stroke_width`, `unit`, `offset`, `invert`, `float_precision`, `yaxis_id`, `group_by`, `statistics`, `transform` | the same                                                                       |
+| `series.stroke_dash`                                                                                                                                                                           | the same                                                                       |
 | `series.show`: `in_header`, `in_chart`, `legend_value`, `extremas`, `datalabels`                                                                                                               | the same                                                                       |
 | `curve: monotoneCubic`                                                                                                                                                                         | `curve: smooth` (already monotone)                                             |
 | `group_by.func: raw`                                                                                                                                                                           | leave `group_by` out                                                           |
@@ -741,6 +745,21 @@ follow its length: hours up to two days, days up to five weeks, months
 beyond, unless the series sets its own `statistics.period`. Without a date
 picker on the dashboard the card keeps to its `graph_span`.
 
+The card follows the dashboard's date picker. When the picker has a
+`collection_key`, give the card the same one:
+
+```yaml
+- type: energy-date-selection
+  collection_key: energy_solar
+- type: custom:echarts-card
+  energy_date_selection: true
+  collection_key: energy_solar
+  series:
+    - entity: sensor.energy
+      type: column
+      statistics: true
+```
+
 ### Charts that move together
 
 ```yaml
@@ -779,6 +798,22 @@ was 80% of the time. Each value counts for as long as it held, so a sensor
 that reports more often when it changes does not tip the scales; columns
 count alike. All three hide with the series when you click it in the
 legend, and the tooltip adds the average at the cursor.
+
+### Dashed and dotted lines
+
+```yaml
+type: custom:echarts-card
+series:
+  - entity: sensor.power
+  - entity: sensor.power_forecast
+    stroke_dash: [8, 4]
+  - entity: sensor.power_limit
+    stroke_dash: [2, 4]
+```
+
+The lengths are in pixels, a dash and then a gap. Dashes as long as the line
+is wide, here `2`, look like dots; make them longer along with
+`stroke_width`.
 
 ### Each day as a box
 

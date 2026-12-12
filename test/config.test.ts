@@ -27,6 +27,18 @@ describe("normalizeConfig", () => {
     });
   });
 
+  it("takes the length of dashes, or a list of dashes and gaps", () => {
+    const dash = (stroke_dash: unknown) =>
+      config({ series: [{ entity: "sensor.a", stroke_dash }] }).series[0]?.strokeDash;
+    expect(dash(undefined)).toBeUndefined();
+    expect(dash(0)).toBeUndefined();
+    expect(dash(5)).toBe(5);
+    expect(dash([8, 4])).toEqual([8, 4]);
+    for (const wrong of [-5, "dashed", [], [8, -4], [0, 6], [8, "4"]]) {
+      expect(() => dash(wrong)).toThrow(/stroke_dash of sensor\.a/);
+    }
+  });
+
   it("takes an empty list of series, to be filled in later", () => {
     expect(config({ series: [] }).series).toEqual([]);
   });
@@ -49,6 +61,22 @@ describe("normalizeConfig", () => {
     const donut = config({ chart_type: "donut" });
     expect(donut.header.show).toBe(false);
     expect(donut.series[0]?.show.in_header).toBe(false);
+  });
+
+  it("shows the header for a title of its own, too", () => {
+    const headerOf = (extra: Record<string, unknown>) => config(extra).header;
+    expect(headerOf({ header: { show_states: false } }).show).toBe(false);
+    expect(headerOf({ header: { title: "Power", show_states: false } })).toMatchObject({
+      show: true,
+      title: "Power",
+    });
+    expect(headerOf({ chart_type: "donut", header: { title: "Rooms" } })).toMatchObject(
+      { show: true, title: "Rooms" },
+    );
+    expect(
+      headerOf({ title: "Card", header: { title: "Power", show_states: false } }),
+    ).toMatchObject({ show: true, title: "Power" });
+    expect(headerOf({ header: { show: false, title: "Power" } }).show).toBe(false);
   });
 
   it("sizes a timeline by its rows", () => {

@@ -28,6 +28,16 @@ class HaCard extends HTMLElement {
         color: var(--primary-text-color);
         transition: background-color 0.3s, border-color 0.3s;
       }
+      :host ::slotted(.card-header) {
+        color: var(--ha-card-header-color, var(--primary-text-color));
+        display: block;
+        font-size: var(--ha-card-header-font-size, 24px);
+        font-weight: 400;
+        letter-spacing: -0.012em;
+        line-height: 1.2;
+        margin: 0;
+        padding: 20px 16px 24px;
+      }
     </style><slot></slot>`;
   }
 }

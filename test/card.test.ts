@@ -250,6 +250,38 @@ describe("echarts-card", () => {
     expect(data.some(([, value]) => value === 90)).toBe(true);
   });
 
+  it("hands the title to Home Assistant's card, to style as on its own", async () => {
+    const hass = fakeHass(
+      [temperature("21.5", NOW - HOUR)],
+      vi.fn(() => Promise.resolve(history)),
+    );
+    const series = [{ entity: "sensor.temperature" }];
+    const parts = (card: EChartsCard) =>
+      [...(card.shadowRoot?.querySelector("ha-card")?.children ?? [])].map((part) => [
+        part.className,
+        part.querySelector(".title")?.textContent,
+      ]);
+    const own = await mount({ title: "Climate", series }, hass);
+    expect(parts(own)).toEqual([
+      ["header", "Climate"],
+      ["chart-wrap", undefined],
+    ]);
+    const standard = await mount(
+      { title: "Climate", header: { standard_format: true }, series },
+      hass,
+    );
+    expect(parts(standard)).toEqual([
+      ["card-header", undefined],
+      ["header below", undefined],
+      ["chart-wrap", undefined],
+    ]);
+    const title = standard.shadowRoot?.querySelector("ha-card > .card-header");
+    expect(title?.textContent).toBe("Climate");
+    expect(header(standard)).toContain("21.5 °C");
+    const untitled = await mount({ header: { standard_format: true }, series }, hass);
+    expect(parts(untitled)[0]).toEqual(["header", undefined]);
+  });
+
   it("colors the value in the header by its threshold", async () => {
     const card = await mount(
       {
@@ -332,7 +364,7 @@ describe("echarts-card", () => {
       expect(callWS).toHaveBeenCalledTimes(1);
       expect(windowOf(callWS.mock.lastCall)).toEqual([
         new Date(NOW - 7 * DAY).toISOString(),
-        new Date(NOW).toISOString(),
+        new Date(NOW - 1).toISOString(),
         "day",
       ]);
       energy.select(NOW - DAY, NOW);
@@ -340,7 +372,7 @@ describe("echarts-card", () => {
       expect(callWS).toHaveBeenCalledTimes(2);
       expect(windowOf(callWS.mock.lastCall)).toEqual([
         new Date(NOW - DAY).toISOString(),
-        new Date(NOW).toISOString(),
+        new Date(NOW - 1).toISOString(),
         "hour",
       ]);
     });
@@ -368,6 +400,73 @@ describe("echarts-card", () => {
       await vi.advanceTimersByTimeAsync(10_000);
       const [start, end] = windowOf(alone.mock.lastCall);
       expect(Date.parse(String(end)) - Date.parse(String(start))).toBe(DAY);
+    });
+
+    it("follows the dashboard's own date picker without a key", async () => {
+      const energy = collection();
+      const callWS = vi.fn<CallWS>(() => Promise.resolve({}));
+      const card = await mount(
+        {
+          energy_date_selection: true,
+          series: [{ entity: "sensor.temperature", statistics: true }],
+        },
+        {
+          ...withEnergy(callWS, { _energy_lovelace: energy }),
+          panelUrl: "lovelace",
+        },
+      );
+      energy.select(NOW - 2 * DAY, NOW - DAY);
+      await settle(card);
+      expect(windowOf(callWS.mock.lastCall)).toEqual([
+        new Date(NOW - 2 * DAY).toISOString(),
+        new Date(NOW - DAY - 1).toISOString(),
+        "hour",
+      ]);
+    });
+
+    it("leaves another dashboard's date picker for its own", async () => {
+      const own = collection();
+      const other = collection();
+      other.select(NOW - 3 * DAY, NOW - 2 * DAY);
+      const callWS = vi.fn<CallWS>(() => Promise.resolve({}));
+      const hass = withEnergy(callWS, {
+        _energy_lovelace: own,
+        _energy_other: other,
+      });
+      const card = await mount(
+        {
+          energy_date_selection: true,
+          series: [{ entity: "sensor.temperature", statistics: true }],
+        },
+        { ...hass, panelUrl: "other" },
+      );
+      expect(windowOf(callWS.mock.lastCall)[2]).toBe("hour");
+      card.hass = { ...hass, panelUrl: "lovelace" };
+      await settle(card);
+      expect(windowOf(callWS.mock.lastCall)).toEqual([
+        new Date(NOW - 7 * DAY).toISOString(),
+        new Date(NOW - 1).toISOString(),
+        "day",
+      ]);
+      expect(other.subscribe.mock.results[0]?.value).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps to its own window on a dashboard without a date picker", async () => {
+      const other = collection();
+      const callWS = vi.fn<CallWS>(() => Promise.resolve({}));
+      const hass = withEnergy(callWS, { _energy_other: other });
+      const card = await mount(
+        {
+          energy_date_selection: true,
+          series: [{ entity: "sensor.temperature", statistics: true }],
+        },
+        { ...hass, panelUrl: "other" },
+      );
+      card.hass = { ...hass, panelUrl: "lovelace" };
+      await settle(card);
+      await vi.advanceTimersByTimeAsync(10_000);
+      const [start, end] = windowOf(callWS.mock.lastCall);
+      expect(Date.parse(String(end)) - Date.parse(String(start))).toBe(DAY - 1);
     });
   });
 
@@ -486,6 +585,20 @@ describe("echarts-card", () => {
       handler("mousedown")({ seriesId: "s0-average", at: [0, 0] });
       handler("click")({ seriesId: "s0-average", at: [0, 0] });
       expect(fired).toHaveBeenCalledTimes(3);
+    });
+
+    it("keeps them on a title in Home Assistant's own format", async () => {
+      const card = await mountWith({
+        title: "Climate",
+        header: { standard_format: true },
+        tap_action: { action: "navigate", navigation_path: "/history" },
+      });
+      const fired = actionsOf(card);
+      press(card.shadowRoot?.querySelector(".card-header"));
+      expect(fired).toHaveBeenLastCalledWith(
+        "tap",
+        expect.objectContaining({ entity: "sensor.temperature" }),
+      );
     });
 
     it("needs an action in each", () => {
