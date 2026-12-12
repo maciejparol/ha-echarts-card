@@ -301,7 +301,7 @@ const normalizeSeries = (
     opacity: finite(raw.opacity, `opacity of ${entity}`),
     strokeWidth: finite(raw.stroke_width, `stroke_width of ${entity}`) ?? 2,
     strokeDash: dashOf(raw.stroke_dash, entity),
-    stack: raw.stack,
+    stack: raw.stack ?? raw.stack_group,
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
     offsetMs: optionalDuration(raw.offset) ?? 0,
@@ -481,6 +481,7 @@ export const normalizeConfig = (input: unknown): Config => {
     updateIntervalMs,
     height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
+    stacked: raw.stacked ?? false,
     stackType:
       raw.stack_type === "100%"
         ? "percent"

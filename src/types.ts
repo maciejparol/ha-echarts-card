@@ -93,6 +93,7 @@ export interface SeriesConfig extends ActionsConfig {
   stroke_width?: number;
   stroke_dash?: number | number[];
   stack?: string;
+  stack_group?: string;
   unit?: string;
   yaxis_id?: string;
   offset?: string;
@@ -159,6 +160,7 @@ export interface CardConfig extends ActionsConfig {
   update_interval?: string;
   height?: number | string;
   renderer?: "canvas" | "svg";
+  stacked?: boolean;
   stack_type?: StackType | "100%";
   colors?: string[];
   series?: SeriesConfig[];
@@ -279,6 +281,7 @@ export interface Config {
   updateIntervalMs: number;
   height: string;
   renderer: "canvas" | "svg";
+  stacked: boolean;
   stackType: StackType;
   colors?: string[];
   series: Series[];

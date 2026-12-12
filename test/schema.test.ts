@@ -94,10 +94,12 @@ describe("the options' schema", () => {
     expect(
       issues({
         chart_type: "radialBar",
+        stacked: true,
         stack_type: "100%",
         span: { start: "isoWeek" },
         series: [
           { entity: "sensor.a", curve: "monotoneCubic", group_by: { func: "raw" } },
+          { entity: "sensor.b", type: "column", stack_group: "energy" },
         ],
       }),
     ).toEqual([]);

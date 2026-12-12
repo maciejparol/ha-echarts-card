@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 2db1abd2e443ecbd
+// Built by pnpm run tools from sources cf0a766e78d15bc1
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7722,7 +7722,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     opacity: finite(raw.opacity, `opacity of ${entity2}`),
     strokeWidth: finite(raw.stroke_width, `stroke_width of ${entity2}`) ?? 2,
     strokeDash: dashOf(raw.stroke_dash, entity2),
-    stack: raw.stack,
+    stack: raw.stack ?? raw.stack_group,
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
     offsetMs: optionalDuration(raw.offset) ?? 0,
@@ -7875,6 +7875,7 @@ var normalizeConfig = (input) => {
     updateIntervalMs,
     height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
+    stacked: raw.stacked ?? false,
     stackType: raw.stack_type === "100%" ? "percent" : oneOf(STACK_TYPES, raw.stack_type, "stack_type") ?? "normal",
     colors: raw.colors,
     series: [...series, ...areas],
@@ -8032,6 +8033,7 @@ var SERIES = {
     errorMessage: "Use a length such as 5, or a list of them such as [8, 4]."
   },
   stack: text,
+  stack_group: text,
   unit: { type: "string" },
   yaxis_id: text,
   offset: duration,
@@ -8122,6 +8124,7 @@ var CARD = {
   update_interval: duration,
   height: { title: "CSS length", type: ["number", "string"] },
   renderer: { enum: ["canvas", "svg"] },
+  stacked: flag,
   stack_type: { enum: [...STACK_TYPES, "100%"] },
   colors: list(color),
   series: list(ref("series")),
@@ -8184,7 +8187,6 @@ var LEFTOVERS = {
   experimental: leftover(
     "From apexcharts-card: leave it out; color_threshold works without it."
   ),
-  stacked: leftover("From apexcharts-card: give the series to stack the same stack."),
   cache: leftover("Not needed: the card keeps what it has loaded."),
   locale: leftover("Not needed: the language comes from your profile.")
 };

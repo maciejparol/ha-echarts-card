@@ -254,6 +254,7 @@ theme variable such as `var(--red-color)`.
 | `series` | list of series | **required** | The [series](https://github.com/maciejparol/ha-echarts-card#series). |
 | `all_series_config` | series options |  | Options applied to every series, unless the series sets its own. |
 | `yaxis` | list of axes | one per unit | The [y-axes](https://github.com/maciejparol/ha-echarts-card#y-axes). |
+| `stacked` | true or false | `false` | Stack the series that have no `stack` of their own: columns on columns, areas on areas and lines on lines, each unit by itself. |
 | `stack_type` | one of normal, percent, 100% | `normal` | `percent` (or apexcharts' `100%`): each stack as shares of its whole, on an axis from 0 to 100%. |
 | `mark_areas` | list of areas |  | Periods to shade in, from another entity. See [marks](https://github.com/maciejparol/ha-echarts-card#marked-periods-and-reference-lines). |
 | `mark_lines` | list of lines |  | Horizontal lines at a value or at an entity's state. See [marks](https://github.com/maciejparol/ha-echarts-card#marked-periods-and-reference-lines). |
@@ -294,7 +295,7 @@ theme variable such as `var(--red-color)`.
 | `opacity` | number |  | Of areas, columns and bands. |
 | `stroke_width` | number | `2` |  |
 | `stroke_dash` | number or list of numbers | `0` | Dash a line or the edge of an area: how long the dashes and the gaps are, e.g. `5`, or a list of both, e.g. `[8, 4]`. See [recipes](https://github.com/maciejparol/ha-echarts-card#dashed-and-dotted-lines). |
-| `stack` | text |  | Series with the same `stack` are stacked, each point on the time it belongs to; see `stack_type`. |
+| `stack`, `stack_group` | text |  | Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is apexcharts' name for it. |
 | `unit` | text | the entity's |  |
 | `yaxis_id` | text |  | The `id` of the y-axis to use. |
 | `offset` | duration |  | Shift this series in time, e.g. `-1d` to compare with yesterday. |
@@ -441,6 +442,7 @@ configurations work as they are.
 | `graph_span`, `span.start`, `span.end`, `span.offset`, `update_interval` | the same |
 | `header.show`, `title`, `standard_format`, `show_states`, `colorize_states` | the same |
 | `series`: `entity`, `name`, `attribute`, `type`, `curve`, `color`, `opacity`, `stroke_width`, `unit`, `offset`, `invert`, `float_precision`, `yaxis_id`, `group_by`, `statistics`, `transform` | the same |
+| `stacked`, `stack_type`, `series.stack_group` | the same |
 | `series.stroke_dash` | the same |
 | `series.show`: `in_header`, `in_chart`, `legend_value`, `extremas`, `datalabels` | the same |
 | `curve: monotoneCubic` | `curve: smooth` (already monotone) |
