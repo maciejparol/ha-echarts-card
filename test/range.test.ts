@@ -334,9 +334,9 @@ describe("the texts of the bar", () => {
     expect(
       label("this_week", 0, "en", {
         range_label:
-          "EVAL:(start, end) => `${start.getDate()}-${end.getDate()} ${hass.language}`",
+          "EVAL:(start, end) => [start.getDate(), end.getDate(), hass.language].join()",
       }),
-    ).toBe("30-6 en");
+    ).toBe("30,6,en");
   });
 
   it("read moment.js patterns", () => {
