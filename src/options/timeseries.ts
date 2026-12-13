@@ -4,6 +4,7 @@ import { lengthOf } from "../duration";
 import { LINE_FONT, textWidth, type FitNow } from "../labels";
 import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
 import { alpha, fade, type Theme } from "../theme";
+import { bucketLength, isPast } from "../range";
 import type { Track } from "../tracks";
 import type { MarkLine, Point, Series, SeriesType, YAxisConfig } from "../types";
 import { convert } from "../units";
@@ -446,6 +447,12 @@ const changeText = (
   return `${arrow} ${formatSeriesValue(context, index, Math.abs(delta))}${share}`;
 };
 
+const loneColumn = (lists: readonly (readonly Point[])[]): number | undefined => {
+  const times = new Set(lists.flatMap((points) => points.map(([at]) => at)));
+  const [only] = times;
+  return times.size === 1 ? only : undefined;
+};
+
 const STACKABLE: ReadonlySet<Series["type"]> = new Set(["line", "area", "column"]);
 
 const stackAll = (context: BuildContext, shown: Series[]): Series[] => {
@@ -586,9 +593,16 @@ export const buildTimeseries = (source: BuildContext): Json => {
   const visualMaps: Json[] = [];
   const byId = new Map<string, Series>();
   const averages = new Map<string, Series>();
-  let marker = config.show.nowMarker ?? span.end > now + 60_000;
+  const past = isPast(config, span, now);
+  const away = config.range !== undefined && (past || span.start > now);
+  let marker = !away && (config.show.nowMarker ?? span.end > now + 60_000);
 
   const lines = shown.some(({ type }) => type === "line" || type === "area");
+  const lone = loneColumn(
+    shown.flatMap(({ type, index }) =>
+      type === "column" ? [stacked.get(index) ?? data[index]?.points ?? []] : [],
+    ),
+  );
 
   for (const series of shown) {
     const index = series.index;
@@ -657,7 +671,9 @@ export const buildTimeseries = (source: BuildContext): Json => {
                 },
               };
             })
-          : points,
+          : lone !== undefined && points.length > 0
+            ? [...points, [lone + bucketLength(span), null]]
+            : points,
         stack: series.stack,
         barMaxWidth: 28,
         barMinWidth: 2,
@@ -759,6 +775,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
       const last = points[lastIndex];
       if (
         series.show.pulse &&
+        !past &&
         last &&
         last[0] >= span.start &&
         Math.abs(last[0] - Math.min(now, span.end)) < PULSE_RECENT

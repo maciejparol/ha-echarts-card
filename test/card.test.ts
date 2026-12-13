@@ -484,6 +484,21 @@ describe("echarts-card", () => {
       ]);
     });
 
+    it("loads all of today's history after the day before", async () => {
+      const energy = collection();
+      const midnight = new Date(NOW).setHours(0, 0, 0, 0);
+      energy.select(midnight - DAY, midnight);
+      const callWS = vi.fn<CallWS>(() => Promise.resolve(history));
+      const card = await mount(
+        { energy_date_selection: true, series: [{ entity: "sensor.temperature" }] },
+        withEnergy(callWS, { _energy: energy }),
+      );
+      energy.select(midnight, midnight + DAY);
+      await settle(card);
+      const [start] = windowOf(callWS.mock.lastCall);
+      expect(Date.parse(String(start))).toBeLessThanOrEqual(midnight);
+    });
+
     it("finds a collection of its own key, or keeps to its own window", async () => {
       const energy = collection();
       const callWS = vi.fn<CallWS>(() => Promise.resolve(history));
@@ -574,6 +589,251 @@ describe("echarts-card", () => {
       await vi.advanceTimersByTimeAsync(10_000);
       const [start, end] = windowOf(callWS.mock.lastCall);
       expect(Date.parse(String(end)) - Date.parse(String(start))).toBe(DAY - 1);
+    });
+  });
+
+  describe("with a range_selector", () => {
+    const MIDNIGHT = new Date(NOW).setHours(0, 0, 0, 0);
+    const windowOf = (call: unknown[] | undefined) => {
+      const { start_time: start, end_time: end } = (call?.[0] ?? {}) as Json;
+      return [Date.parse(String(start)), Date.parse(String(end))];
+    };
+    const recorded = (message: Record<string, unknown>) => {
+      const from = Date.parse(message.start_time as string);
+      const to = Math.min(Date.parse(message.end_time as string), Date.now());
+      const states = [];
+      for (let at = Math.floor(from / HOUR) * HOUR; at <= to; at += HOUR) {
+        states.push({ s: String(Math.round((at - MIDNIGHT) / HOUR)), lu: at / 1000 });
+      }
+      return Promise.resolve({ "sensor.temperature": states });
+    };
+    const bar = (card: EChartsCard) => card.shadowRoot?.querySelector(".range");
+    const buttons = (card: EChartsCard) => [
+      ...(card.shadowRoot?.querySelectorAll<HTMLButtonElement>(".preset") ?? []),
+    ];
+    const pressed = (card: EChartsCard) =>
+      buttons(card)
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.textContent.trim());
+    const period = (card: EChartsCard) =>
+      card.shadowRoot?.querySelector(".period")?.textContent.trim();
+    const arrows = (card: EChartsCard) => [
+      ...(card.shadowRoot?.querySelectorAll<HTMLButtonElement>(".arrow") ?? []),
+    ];
+    const click = async (card: EChartsCard, button: HTMLElement | undefined | null) => {
+      button?.click();
+      await settle(card);
+    };
+    const open = async (
+      range: Record<string, unknown>,
+      rest: Record<string, unknown> = {},
+      callWS: CallWS = recorded,
+    ) => {
+      const ws = vi.fn<CallWS>(callWS);
+      const card = await mount(
+        {
+          range_selector: { navigation: true, ...range },
+          series: [{ entity: "sensor.temperature" }],
+          ...rest,
+        },
+        fakeHass([temperature("12", NOW)], ws),
+      );
+      return { card, ws };
+    };
+    const hours = () => [
+      ...new Set((firstSeriesData() as [number, number][]).map(([, value]) => value)),
+    ];
+
+    it("opens on its default and switches to another period", async () => {
+      const { card, ws } = await open({
+        presets: ["today", "last_6h"],
+        default: "last_6h",
+      });
+      expect(pressed(card)).toEqual(["6h"]);
+      expect(period(card)).toBe("Last 6 hours");
+      expect(windowOf(ws.mock.lastCall)[0]).toBe(NOW - 6 * HOUR);
+      await click(card, buttons(card)[0]);
+      expect(pressed(card)).toEqual(["Today"]);
+      expect(period(card)).toBe("Today");
+      expect(windowOf(ws.mock.lastCall)[0]).toBe(MIDNIGHT);
+      expect(hours()[0]).toBe(0);
+      expect(ws).toHaveBeenCalledTimes(2);
+    });
+
+    it("loads the whole day again on the way back from the day before", async () => {
+      const { card } = await open({ presets: ["today"] });
+      const today = hours();
+      expect(today).toHaveLength(13);
+      await click(card, arrows(card)[0]);
+      expect(period(card)).toBe("Yesterday");
+      expect(hours()[0]).toBe(-24);
+      expect(Math.max(...hours())).toBe(0);
+      await click(card, arrows(card)[1]);
+      expect(period(card)).toBe("Today");
+      expect(hours()).toEqual(today);
+    });
+
+    it("goes no further than it may, and back to now from its text or button", async () => {
+      const { card } = await open({ presets: ["today"], navigation: { max: 1 } });
+      const [back, forth] = arrows(card);
+      expect(forth?.disabled).toBe(false);
+      await click(card, forth);
+      expect(period(card)).toBe("Tomorrow");
+      expect(forth?.disabled).toBe(true);
+      await click(card, card.shadowRoot?.querySelector<HTMLElement>(".period"));
+      expect(period(card)).toBe("Today");
+      await click(card, back);
+      await click(card, back);
+      expect(period(card)).toBe("Thu, Dec 3");
+      await click(card, buttons(card)[0]);
+      expect(period(card)).toBe("Today");
+    });
+
+    it("leaves a period that has ended as it is", async () => {
+      const { card, ws } = await open({ presets: ["last_6h"] });
+      await click(card, arrows(card)[0]);
+      const calls = ws.mock.calls.length;
+      const drawn = hours();
+      const text = period(card);
+      vi.setSystemTime(NOW + HOUR + 60_000);
+      card.hass = fakeHass([temperature("99", NOW + HOUR + 60_000)], ws);
+      await vi.advanceTimersByTimeAsync(20 * 60_000);
+      await settle(card);
+      expect(ws).toHaveBeenCalledTimes(calls);
+      expect(hours()).toEqual(drawn);
+      expect(period(card)).toBe(text);
+      await click(card, buttons(card)[0]);
+      expect(hours().at(-1)).toBe(99);
+    });
+
+    it("keeps the chart until the new period has loaded", async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      let slow = false;
+      const { card } = await open({ presets: ["today", "last_6h"] }, {}, (message) =>
+        slow
+          ? new Promise((resolve) => {
+              answer = resolve;
+            })
+          : recorded(message),
+      );
+      const before = chart.setOption.mock.calls.length;
+      slow = true;
+      await click(card, buttons(card)[1]);
+      const box = () => card.shadowRoot?.querySelector(".chart")?.className;
+      expect(box()).toContain("turning");
+      expect(card.shadowRoot?.querySelector(".overlay")).toBeNull();
+      expect(chart.setOption).toHaveBeenCalledTimes(before);
+      answer(history);
+      await settle(card);
+      expect(box()).not.toContain("turning");
+      expect(chart.setOption).toHaveBeenCalledTimes(before + 1);
+      expect(chart.setOption.mock.lastCall?.[1]).toEqual({
+        notMerge: true,
+        keepHidden: true,
+      });
+    });
+
+    it("shows the last period asked for when they are clicked in a hurry", async () => {
+      const { card } = await open({ presets: ["today", "last_6h", "last_7d"] });
+      buttons(card)[2]?.click();
+      buttons(card)[1]?.click();
+      await settle(card);
+      expect(pressed(card)).toEqual(["6h"]);
+      expect(hours()).toEqual([6, 7, 8, 9, 10, 11, 12]);
+    });
+
+    it("says why a period did not load, and recovers with the next", async () => {
+      let fail = false;
+      const { card } = await open({ presets: ["today", "last_6h"] }, {}, (message) =>
+        fail ? Promise.reject(new Error("Too slow")) : recorded(message),
+      );
+      fail = true;
+      await click(card, buttons(card)[1]);
+      expect(card.shadowRoot?.querySelector(".error")?.textContent).toBe("Too slow");
+      fail = false;
+      await click(card, buttons(card)[0]);
+      expect(card.shadowRoot?.querySelector(".error")).toBeNull();
+      expect(hours()).toHaveLength(13);
+    });
+
+    it("applies a preset's own options, and takes them back", async () => {
+      const { card } = await open(
+        {
+          presets: [
+            "today",
+            { name: "last_6h", label: "Short", config: { title: "The last hours" } },
+          ],
+        },
+        { title: "Climate" },
+      );
+      await click(card, buttons(card)[1]);
+      expect(pressed(card)).toEqual(["Short"]);
+      expect(header(card)).toContain("The last hours");
+      await click(card, buttons(card)[0]);
+      expect(header(card)).toContain("Climate");
+    });
+
+    it("shows a gauge as it was at the end of a past period", async () => {
+      const { card, ws } = await open(
+        { presets: ["today"] },
+        { chart_type: "gauge", header: { show_states: true } },
+      );
+      expect(ws).not.toHaveBeenCalled();
+      await click(card, arrows(card)[0]);
+      expect(windowOf(ws.mock.lastCall)).toEqual([MIDNIGHT - DAY, MIDNIGHT]);
+    });
+
+    it("sits above the chart, below it or in the header", async () => {
+      const place = async (range: object, rest: object = {}) => {
+        const { card } = await open({ presets: ["today"], ...range }, { ...rest });
+        return bar(card)?.parentElement?.className ?? "card";
+      };
+      expect(await place({})).toBe("");
+      expect(await place({ position: "header" }, { title: "A" })).toBe("heading");
+      expect(
+        await place(
+          { position: "header" },
+          { title: "A", header: { standard_format: true } },
+        ),
+      ).toBe("card-header heading");
+      const { card } = await open({ presets: ["today"], position: "bottom" });
+      expect(bar(card)?.previousElementSibling?.className).toBe("chart-wrap");
+      const { card: bare } = await open(
+        { presets: ["today"], position: "header" },
+        { header: { show: false } },
+      );
+      expect(bar(bare)?.nextElementSibling?.className).toBe("chart-wrap");
+    });
+
+    it("can be a dropdown, and have icons or no arrows", async () => {
+      const { card } = await open({
+        type: "dropdown",
+        navigation: false,
+        presets: ["today", "last_6h"],
+      });
+      expect(arrows(card)).toHaveLength(0);
+      const select = card.shadowRoot?.querySelector("select");
+      expect(select?.value).toBe("today");
+      if (select) select.selectedIndex = 1;
+      select?.dispatchEvent(new Event("change"));
+      await settle(card);
+      expect(hours()[0]).toBe(6);
+      const { card: icons } = await open({
+        presets: [{ name: "today", icon: "mdi:calendar-today" }],
+      });
+      expect(buttons(icons)[0]?.querySelector("ha-icon")).not.toBeNull();
+      expect(buttons(icons)[0]?.getAttribute("aria-label")).toBe("Today");
+    });
+
+    it("takes the series that another card fills in later", async () => {
+      const { card } = await open({ presets: ["today"] }, { series: [] });
+      card.setConfig({
+        type: "custom:echarts-card",
+        range_selector: { presets: ["today"] },
+        series: [{ entity: "sensor.temperature" }],
+      });
+      await settle(card);
+      expect(hours()).toHaveLength(13);
     });
   });
 

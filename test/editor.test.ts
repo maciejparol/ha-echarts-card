@@ -47,6 +47,7 @@ describe("the visual editor", () => {
       .map((node) => [node.name, node.flatten]);
     expect(sections).toEqual([
       ["span", false],
+      ["range_selector", false],
       ["header", false],
       ["show", false],
       ["effects", false],

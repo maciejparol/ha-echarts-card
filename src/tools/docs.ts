@@ -241,6 +241,7 @@ const NAMES: Record<string, string> = {
   yaxis: "axes",
   mark_area: "areas",
   mark_line: "lines",
+  preset: "preset",
 };
 
 const plural = (kind: string): string =>

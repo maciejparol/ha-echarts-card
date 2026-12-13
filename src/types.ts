@@ -22,6 +22,17 @@ export const CHART_TYPES = [
 ] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
+export const CHART_ALIASES: Readonly<Record<string, ChartType>> = {
+  timeseries: "line",
+  scatter: "line",
+  doughnut: "donut",
+  radialbar: "gauge",
+  punchcard: "heatmap",
+  history: "timeline",
+  correlation: "xy",
+  windrose: "wind_rose",
+};
+
 export const SERIES_TYPES = [
   "line",
   "area",
@@ -81,6 +92,10 @@ export type Extremas = boolean | Exclude<(typeof EXTREMAS)[number], "on" | "off"
 
 export const LINE_ENDS = ["end", "now"] as const;
 type LineEnd = (typeof LINE_ENDS)[number];
+
+export const RANGE_TYPES = ["buttons", "dropdown"] as const;
+export const RANGE_POSITIONS = ["top", "header", "bottom"] as const;
+export const RANGE_ALIGNS = ["start", "center", "end"] as const;
 
 export interface Threshold {
   value: number;
@@ -170,12 +185,47 @@ export interface YAxisConfig {
   log?: boolean;
 }
 
+export interface SeriesChange extends Partial<SeriesConfig> {
+  index?: number;
+}
+
+export interface PresetOptions extends Partial<
+  Omit<CardConfig, "type" | "series" | "range_selector" | "energy_date_selection">
+> {
+  series?: SeriesChange[];
+}
+
+export interface PresetConfig {
+  name: string;
+  label?: string;
+  icon?: string;
+  range_label?: string;
+  config?: PresetOptions;
+}
+
+export interface NavigationConfig {
+  step?: string;
+  show_range?: boolean;
+  max?: number;
+}
+
+export interface RangeSelectorConfig {
+  presets?: (string | PresetConfig)[];
+  type?: (typeof RANGE_TYPES)[number];
+  position?: (typeof RANGE_POSITIONS)[number];
+  align?: (typeof RANGE_ALIGNS)[number];
+  default?: string;
+  adapt_period?: boolean;
+  navigation?: boolean | NavigationConfig;
+}
+
 export interface CardConfig extends ActionsConfig {
   type: string;
   title?: string;
   chart_type?: string;
   graph_span?: string;
   span?: { start?: SpanUnit; end?: SpanUnit; offset?: string };
+  range_selector?: RangeSelectorConfig;
   update_interval?: string;
   height?: number | string;
   renderer?: "canvas" | "svg";
@@ -292,12 +342,33 @@ export interface MarkLine {
   extendTo: LineEnd;
 }
 
+export type PeriodLabel = (start: Date, end: Date, hass: unknown) => unknown;
+
+export interface Preset {
+  name: string;
+  label?: string;
+  icon?: string;
+  period?: string | PeriodLabel;
+  options?: PresetOptions;
+}
+
+export interface RangeSelector {
+  type: (typeof RANGE_TYPES)[number];
+  position: (typeof RANGE_POSITIONS)[number];
+  align: (typeof RANGE_ALIGNS)[number];
+  first: string;
+  adapt: boolean;
+  navigation?: { step?: Duration; showRange: boolean; max: number };
+  presets: Preset[];
+}
+
 export interface Config {
   raw: CardConfig;
   title?: string;
   chartType: ChartType;
   graphSpan: Duration;
   span: { start?: SpanUnit; end?: SpanUnit; offset: Duration };
+  range?: RangeSelector;
   updateIntervalMs: number;
   height: string;
   renderer: "canvas" | "svg";

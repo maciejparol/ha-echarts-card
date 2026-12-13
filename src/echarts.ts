@@ -79,7 +79,7 @@ export interface ChartClick {
 export interface Chart {
   setOption(
     option: Option,
-    settings?: { notMerge?: boolean; replaceMerge?: string[] },
+    settings?: { notMerge?: boolean; replaceMerge?: string[]; keepHidden?: boolean },
   ): void;
   resize(): void;
   dispose(): void;
@@ -158,6 +158,15 @@ const hasData = (series: unknown): boolean =>
   (series as { data?: unknown }[]).some(
     ({ data }) => Array.isArray(data) && data.length > 0,
   );
+
+const withHidden = (option: Option, selected: Record<string, boolean>): Option => {
+  const legend = option.legend as { selected?: object } | undefined;
+  if (!legend || Array.isArray(legend)) return option;
+  return {
+    ...option,
+    legend: { ...legend, selected: { ...legend.selected, ...selected } },
+  };
+};
 
 const UPPER = { zlevel: 1 };
 const AT_ONCE = { animationDuration: 0, animationDurationUpdate: 0 };
@@ -354,11 +363,12 @@ export const createChart = (
   };
 
   return {
-    setOption: (option, settings) => {
+    setOption: (next, { keepHidden, ...settings } = {}) => {
+      const option = keepHidden ? withHidden(next, selected) : next;
       member.time = firstOf(option.xAxis)?.type === "time";
       member.zoom = Array.isArray(option.dataZoom) && option.dataZoom.length > 0;
       if (painted) fit(option);
-      if (settings?.notMerge) {
+      if (settings.notMerge) {
         const legend = option.legend as
           { selected?: Record<string, boolean> } | undefined;
         selected = legend?.selected ?? {};

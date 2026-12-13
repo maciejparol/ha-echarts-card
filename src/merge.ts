@@ -1,3 +1,5 @@
+import type { SeriesConfig } from "./types";
+
 type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json =>
@@ -39,3 +41,28 @@ export const deepMerge = (base: unknown, extra: unknown): unknown => {
   }
   return extra;
 };
+
+export const overlay = <T>(base: T, over: unknown): T => {
+  if (over === undefined) return base;
+  if (!isObject(base) || !isObject(over)) return over as T;
+  const result: Json = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    result[key] = overlay(base[key], value);
+  }
+  return result as T;
+};
+
+export const mergeSeries = (
+  base: Partial<SeriesConfig>,
+  own: SeriesConfig,
+): SeriesConfig => ({
+  ...base,
+  ...own,
+  show: { ...base.show, ...own.show },
+  group_by:
+    base.group_by || own.group_by ? { ...base.group_by, ...own.group_by } : undefined,
+  statistics:
+    typeof base.statistics === "object" && typeof own.statistics === "object"
+      ? { ...base.statistics, ...own.statistics }
+      : (own.statistics ?? base.statistics),
+});

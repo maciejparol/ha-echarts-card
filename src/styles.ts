@@ -41,6 +41,123 @@ export const cardStyles = css`
   .card-header.action:focus-visible {
     box-shadow: inset 0 0 0 2px var(--primary-color);
   }
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 10px 16px 2px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  .range.bottom {
+    padding: 0 16px 12px;
+  }
+  .range.center {
+    justify-content: center;
+  }
+  .range.end > .presets:only-child {
+    margin-left: auto;
+  }
+  .heading > .range {
+    margin-left: auto;
+    padding: 0;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent);
+  }
+  .range button,
+  .range select {
+    min-height: 28px;
+    margin: 0;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--secondary-text-color);
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+  }
+  .range select {
+    padding: 0 8px;
+    background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent);
+    color: var(--primary-text-color);
+  }
+  .range option {
+    background: var(--card-background-color, #fff);
+    color: var(--primary-text-color);
+  }
+  .range button:hover:enabled {
+    color: var(--primary-text-color);
+  }
+  .range button:focus-visible,
+  .range select:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+  .preset {
+    --mdc-icon-size: 18px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+  .range .preset[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--primary-color) 20%, transparent);
+    color: var(--primary-text-color);
+  }
+  .arrows {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: -6px;
+  }
+  .range.start .arrows {
+    margin: 0 -6px 0 0;
+  }
+  .arrow {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    padding: 0;
+  }
+  .range .arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .arrow svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .range .period {
+    min-width: 96px;
+    padding: 0 6px;
+    color: var(--primary-text-color);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .range .period:disabled {
+    cursor: default;
+  }
   .states {
     display: flex;
     flex-wrap: wrap;
@@ -119,6 +236,11 @@ export const cardStyles = css`
   .chart {
     position: absolute;
     inset: 6px 8px 8px;
+    transition: opacity 200ms ease;
+  }
+  .chart.turning {
+    opacity: 0.4;
+    transition-delay: 150ms;
   }
   .curtain {
     position: absolute;
@@ -325,7 +447,8 @@ export const cardStyles = css`
       stroke-dasharray: none;
       opacity: 0.3;
     }
-    .state {
+    .state,
+    .chart {
       transition: none;
     }
   }

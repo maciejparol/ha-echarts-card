@@ -50,6 +50,7 @@ interface GroupOptions {
   fill: Fill;
   start: number;
   end: number;
+  now?: number;
 }
 
 const edgesOf = (start: number, end: number, duration: Duration): number[] => {
@@ -76,7 +77,7 @@ const bucketOf = (edges: readonly number[], time: number, hint: number): number 
 };
 
 export const groupBy = (points: readonly Point[], options: GroupOptions): Point[] => {
-  const { func, duration, fill, start, end } = options;
+  const { func, duration, fill, start, end, now = Infinity } = options;
   const count = Math.ceil((end - start) / lengthOf(duration));
   if (count > MAX_BUCKETS) {
     throw new Error(
@@ -98,8 +99,11 @@ export const groupBy = (points: readonly Point[], options: GroupOptions): Point[
     bucket = bucketOf(edges, time, bucket);
     buckets[bucket]?.values.push(value);
   }
+  const known = buckets.findLastIndex(
+    ({ time, values }) => time <= now || values.length > 0,
+  );
   let last = before;
-  return buckets.map(({ time, values }): Point => {
+  return buckets.slice(0, known + 1).map(({ time, values }): Point => {
     if (values.length === 0) {
       if (fill === "zero") return [time, 0];
       if (fill === "null") return [time, null];

@@ -1,8 +1,9 @@
-import { CHART_ALIASES } from "../config";
 import { UNIT_MS } from "../duration";
 import type { NamePart } from "../ha";
+import { BUILT_IN_NAMES } from "../range";
 import {
   ALIGNS,
+  CHART_ALIASES,
   CHART_TYPES,
   CURVES,
   EXTREMAS,
@@ -10,11 +11,18 @@ import {
   FUNCS,
   SERIES_TYPES,
   LINE_ENDS,
+  RANGE_ALIGNS,
+  RANGE_POSITIONS,
+  RANGE_TYPES,
   SPAN_UNITS,
   STACK_TYPES,
   STAT_PERIODS,
   STAT_TYPES,
   type CardConfig,
+  type NavigationConfig,
+  type PresetConfig,
+  type RangeSelectorConfig,
+  type SeriesChange,
   type SeriesConfig,
   type Threshold,
   type YAxisConfig,
@@ -306,6 +314,49 @@ const markLine: Schema = {
 
 const spanUnit: Schema = { enum: [...SPAN_UNITS, "isoWeek"] };
 
+const preset = object(
+  {
+    name: text,
+    label: text,
+    icon: { type: "string" },
+    range_label: { type: "string" },
+    config: ref("preset_config"),
+  } satisfies Props<PresetConfig>,
+  ["name"],
+);
+
+const rangeSelector = object(
+  {
+    presets: list({
+      anyOf: [
+        {
+          title: "built-in preset",
+          type: "string",
+          pattern: String.raw`^(?:${BUILT_IN_NAMES.join("|")}|last_(?:\d+(?:\.\d+)?\s*(?:${UNITS})\s*)+)$`,
+        },
+        ref("preset"),
+      ],
+      errorMessage: `Use one of ${BUILT_IN_NAMES.join(", ")}, last_ and a duration such as last_24h, or a name with a config.`,
+    }),
+    type: { enum: [...RANGE_TYPES] },
+    position: { enum: [...RANGE_POSITIONS] },
+    align: { enum: [...RANGE_ALIGNS] },
+    default: text,
+    adapt_period: flag,
+    navigation: {
+      anyOf: [
+        flag,
+        object({
+          step: duration,
+          show_range: flag,
+          max: { type: "integer", minimum: 0 },
+        } satisfies Props<NavigationConfig>),
+      ],
+    },
+  } satisfies Props<RangeSelectorConfig>,
+  ["presets"],
+);
+
 const CARD = {
   type: { const: CARD_TYPE },
   title: text,
@@ -319,6 +370,7 @@ const CARD = {
     end: spanUnit,
     offset: duration,
   } satisfies Props<NonNullable<CardConfig["span"]>>),
+  range_selector: rangeSelector,
   update_interval: duration,
   height: { title: "CSS length", type: ["number", "string"] },
   renderer: { enum: ["canvas", "svg"] },
@@ -392,11 +444,33 @@ export const LEFTOVERS: Readonly<Record<string, Schema>> = {
   locale: leftover("Not needed: the language comes from your profile."),
 };
 
+const except = (
+  properties: Record<string, Schema>,
+  ...names: string[]
+): Record<string, Schema> =>
+  Object.fromEntries(
+    Object.entries(properties).filter(([name]) => !names.includes(name)),
+  );
+
 export const SCHEMA: Schema = {
   definitions: {
     card: object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type", "series"]),
     series_options: object(SERIES),
     series: { allOf: [ref("series_options")], required: ["entity"] },
+    preset,
+    preset_config: object({
+      ...except(CARD, "type", "series", "range_selector", "energy_date_selection"),
+      series: list(ref("series_change")),
+      ...LEFTOVERS,
+    }),
+    series_change: {
+      ...object({
+        ...SERIES,
+        index: { type: "integer", minimum: 0 },
+      } satisfies Props<SeriesChange>),
+      anyOf: [{ required: ["entity"] }, { required: ["index"] }],
+      errorMessage: "Give each change the entity or the index of a series.",
+    },
     yaxis,
     mark_area: markArea,
     mark_line: markLine,

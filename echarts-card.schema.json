@@ -116,6 +116,112 @@
           },
           "additionalProperties": false
         },
+        "range_selector": {
+          "type": "object",
+          "properties": {
+            "presets": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "title": "built-in preset",
+                    "type": "string",
+                    "pattern": "^(?:today|yesterday|this_week|last_week|this_month|last_month|this_year|last_year|last_(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+)$"
+                  },
+                  {
+                    "$ref": "#/definitions/preset"
+                  }
+                ],
+                "errorMessage": "Use one of today, yesterday, this_week, last_week, this_month, last_month, this_year, last_year, last_ and a duration such as last_24h, or a name with a config."
+              },
+              "description": "Buttons to switch the chart between periods, such as [today, this_week, this_month]. See switching periods.",
+              "markdownDescription": "Buttons to switch the chart between periods, such as `[today, this_week, this_month]`. See [switching periods](https://github.com/maciejparol/ha-echarts-card#switching-periods)."
+            },
+            "type": {
+              "enum": [
+                "buttons",
+                "dropdown"
+              ],
+              "description": "buttons or dropdown. Default: buttons.",
+              "markdownDescription": "`buttons` or `dropdown`.\n\nDefault: `buttons`.",
+              "default": "buttons"
+            },
+            "position": {
+              "enum": [
+                "top",
+                "header",
+                "bottom"
+              ],
+              "description": "top: above the chart, header: next to the title, or bottom: below the chart. Default: top.",
+              "markdownDescription": "`top`: above the chart, `header`: next to the title, or `bottom`: below the chart.\n\nDefault: `top`.",
+              "default": "top"
+            },
+            "align": {
+              "enum": [
+                "start",
+                "center",
+                "end"
+              ],
+              "description": "Where the presets go: start, center or end. Default: end.",
+              "markdownDescription": "Where the presets go: `start`, `center` or `end`.\n\nDefault: `end`.",
+              "default": "end"
+            },
+            "default": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "The name of the preset shown first. Default: the first preset.",
+              "markdownDescription": "The name of the preset shown first.\n\nDefault: the first preset."
+            },
+            "adapt_period": {
+              "type": "boolean",
+              "description": "In line charts, the built-in presets give series with statistics or group_by buckets to suit the period. Default: true.",
+              "markdownDescription": "In line charts, the built-in presets give series with `statistics` or `group_by` buckets to suit the period.\n\nDefault: `true`.",
+              "default": true
+            },
+            "navigation": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "step": {
+                      "title": "duration",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                    },
+                    "show_range": {
+                      "type": "boolean"
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "description": "true: arrows to the period before and after, with what is shown between them. Or a mapping with its options. Default: false.",
+              "markdownDescription": "`true`: arrows to the period before and after, with what is shown between them. Or a mapping with [its options](https://github.com/maciejparol/ha-echarts-card#switching-periods).\n\nDefault: `false`.",
+              "default": false
+            }
+          },
+          "required": [
+            "presets"
+          ],
+          "additionalProperties": false
+        },
         "update_interval": {
           "title": "duration",
           "anyOf": [
@@ -1166,6 +1272,966 @@
       "required": [
         "entity"
       ]
+    },
+    "preset": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "label": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "icon": {
+          "type": "string"
+        },
+        "range_label": {
+          "type": "string"
+        },
+        "config": {
+          "$ref": "#/definitions/preset_config"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "preset_config": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "chart_type": {
+          "title": "chart type",
+          "enum": [
+            "line",
+            "pie",
+            "donut",
+            "rose",
+            "gauge",
+            "radar",
+            "heatmap",
+            "calendar",
+            "timeline",
+            "sankey",
+            "xy",
+            "histogram",
+            "time_in_range",
+            "wind_rose",
+            "treemap",
+            "sunburst",
+            "timeseries",
+            "scatter",
+            "doughnut",
+            "radialbar",
+            "punchcard",
+            "history",
+            "correlation",
+            "windrose",
+            "radialBar"
+          ]
+        },
+        "graph_span": {
+          "title": "duration",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+        },
+        "span": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "enum": [
+                "minute",
+                "hour",
+                "day",
+                "week",
+                "month",
+                "year",
+                "isoWeek"
+              ]
+            },
+            "end": {
+              "enum": [
+                "minute",
+                "hour",
+                "day",
+                "week",
+                "month",
+                "year",
+                "isoWeek"
+              ]
+            },
+            "offset": {
+              "title": "duration",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+            }
+          },
+          "additionalProperties": false
+        },
+        "update_interval": {
+          "title": "duration",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+        },
+        "height": {
+          "title": "CSS length",
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "renderer": {
+          "enum": [
+            "canvas",
+            "svg"
+          ]
+        },
+        "stacked": {
+          "type": "boolean"
+        },
+        "stack_type": {
+          "enum": [
+            "normal",
+            "percent",
+            "100%"
+          ]
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "title": "color",
+            "type": "string"
+          }
+        },
+        "all_series_config": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/series_options"
+            }
+          ]
+        },
+        "yaxis": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/yaxis"
+          }
+        },
+        "mark_areas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/mark_area"
+          }
+        },
+        "mark_lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/mark_line"
+          }
+        },
+        "header": {
+          "type": "object",
+          "properties": {
+            "show": {
+              "type": "boolean"
+            },
+            "title": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "standard_format": {
+              "type": "boolean"
+            },
+            "show_states": {
+              "type": "boolean"
+            },
+            "colorize_states": {
+              "type": "boolean"
+            },
+            "show_trend": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "show": {
+          "type": "object",
+          "properties": {
+            "legend": {
+              "type": "boolean"
+            },
+            "zoom": {
+              "enum": [
+                true,
+                false,
+                "on",
+                "off",
+                "slider"
+              ]
+            },
+            "now_marker": {
+              "type": "boolean"
+            },
+            "toolbox": {
+              "type": "boolean"
+            },
+            "grid_lines": {
+              "type": "boolean"
+            },
+            "stack_total": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "effects": {
+          "type": "object",
+          "properties": {
+            "glow": {
+              "type": "boolean"
+            },
+            "gradient": {
+              "type": "boolean"
+            },
+            "pulse": {
+              "type": "boolean"
+            },
+            "animation": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "hours_12": {
+          "type": "boolean"
+        },
+        "group": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "collection_key": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "bin_size": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "echarts_options": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "tap_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }."
+        },
+        "hold_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }."
+        },
+        "double_tap_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }."
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/series_change"
+          }
+        },
+        "apex_config": {
+          "deprecationMessage": "From apexcharts-card: rename it to echarts_options, with ECharts' option names."
+        },
+        "now": {
+          "deprecationMessage": "From apexcharts-card: use show.now_marker instead."
+        },
+        "brush": {
+          "deprecationMessage": "From apexcharts-card: use show.zoom: slider instead."
+        },
+        "experimental": {
+          "deprecationMessage": "From apexcharts-card: leave it out; color_threshold works without it."
+        },
+        "cache": {
+          "deprecationMessage": "Not needed: the card keeps what it has loaded."
+        },
+        "locale": {
+          "deprecationMessage": "Not needed: the language comes from your profile."
+        }
+      },
+      "additionalProperties": false
+    },
+    "series_change": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "title": "entity or statistic id",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+[.:][a-z0-9_]+$",
+          "patternErrorMessage": "Use an entity id such as sensor.power, or a statistic's such as opower:energy."
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "entity",
+                    "device",
+                    "parent_device",
+                    "area",
+                    "floor",
+                    "text"
+                  ]
+                },
+                "text": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "entity",
+                      "device",
+                      "parent_device",
+                      "area",
+                      "floor",
+                      "text"
+                    ]
+                  },
+                  "text": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "errorMessage": "Use a text, or a list of parts such as [{ type: area }, { type: entity }]."
+        },
+        "attribute": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "line",
+            "area",
+            "column",
+            "scatter",
+            "band",
+            "boxplot"
+          ]
+        },
+        "curve": {
+          "enum": [
+            "smooth",
+            "straight",
+            "stepline",
+            "monotoneCubic"
+          ]
+        },
+        "color": {
+          "title": "color",
+          "type": "string"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "stroke_width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stroke_dash": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1
+            }
+          ],
+          "errorMessage": "Use a length such as 5, or a list of them such as [8, 4]."
+        },
+        "stack": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "stack_group": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "yaxis_id": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "offset": {
+          "title": "duration",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+        },
+        "compare": {
+          "anyOf": [
+            {
+              "title": "duration",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "offset": {
+                  "title": "duration",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "color": {
+                  "title": "color",
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+        },
+        "group_by": {
+          "type": "object",
+          "properties": {
+            "func": {
+              "enum": [
+                "avg",
+                "min",
+                "max",
+                "first",
+                "last",
+                "sum",
+                "median",
+                "delta",
+                "diff",
+                "count",
+                "raw"
+              ]
+            },
+            "duration": {
+              "title": "duration",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+            },
+            "fill": {
+              "enum": [
+                "last",
+                "zero",
+                "null",
+                null
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "statistics": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "mean",
+                    "min",
+                    "max",
+                    "sum",
+                    "state",
+                    "change"
+                  ]
+                },
+                "period": {
+                  "enum": [
+                    "5minute",
+                    "hour",
+                    "day",
+                    "week",
+                    "month"
+                  ]
+                },
+                "align": {
+                  "enum": [
+                    "start",
+                    "middle",
+                    "end"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "transform": {
+          "title": "JavaScript",
+          "type": "string"
+        },
+        "data_generator": {
+          "title": "JavaScript",
+          "type": "string"
+        },
+        "data_attribute": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "data_keys": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "invert": {
+          "type": "boolean"
+        },
+        "float_precision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "color_threshold": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "color": {
+                "title": "color",
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "color"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "aggregate": {
+          "enum": [
+            "avg",
+            "min",
+            "max",
+            "first",
+            "last",
+            "sum",
+            "median",
+            "delta",
+            "diff",
+            "count"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          ]
+        },
+        "state_colors": {
+          "type": "object",
+          "additionalProperties": {
+            "title": "color",
+            "type": "string"
+          }
+        },
+        "extend_to": {
+          "enum": [
+            "now",
+            "end",
+            false
+          ]
+        },
+        "trendline": {
+          "type": "boolean"
+        },
+        "moving_average": {
+          "title": "duration",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+        },
+        "percentiles": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          ]
+        },
+        "show": {
+          "type": "object",
+          "properties": {
+            "in_header": {
+              "type": "boolean",
+              "errorMessage": "Use true or false. For apexcharts-card's before_now, after_now or raw, set aggregate instead."
+            },
+            "in_chart": {
+              "type": "boolean"
+            },
+            "in_legend": {
+              "type": "boolean"
+            },
+            "legend_value": {
+              "type": "boolean"
+            },
+            "extremas": {
+              "enum": [
+                true,
+                false,
+                "on",
+                "off",
+                "min",
+                "max",
+                "time",
+                "min+time",
+                "max+time"
+              ]
+            },
+            "datalabels": {
+              "type": "boolean"
+            },
+            "pulse": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "echarts": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "tap_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }."
+        },
+        "hold_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }."
+        },
+        "double_tap_action": {
+          "title": "action",
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "examples": [
+                "more-info",
+                "toggle",
+                "navigate",
+                "url",
+                "perform-action",
+                "assist",
+                "fire-dom-event",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "errorMessage": "Use an action, such as { action: more-info }."
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "entity"
+          ]
+        },
+        {
+          "required": [
+            "index"
+          ]
+        }
+      ],
+      "errorMessage": "Give each change the entity or the index of a series."
     },
     "yaxis": {
       "type": "object",
