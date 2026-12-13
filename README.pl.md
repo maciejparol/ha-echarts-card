@@ -62,6 +62,8 @@ więc przesiadka zajmuje kilka minut.
 - **Akcje** jak w kartach Home Assistant: `tap_action`, `hold_action`,
   `double_tap_action` na wartościach w nagłówku i na seriach w wykresie
   (np. przejście do panelu Energia albo przełączenie encji).
+- **Przełączanie okresów** przyciskami albo z listy (dziś, tydzień, miesiąc,
+  rok, ostatnie 7 dni) i **strzałki** wstecz i naprzód (`range_selector`).
 - Na dashboardzie **Energia** wykres pokazuje okres wybrany w kalendarzu
   (`energy_date_selection: true`), ze statystykami godzinowymi, dziennymi
   albo miesięcznymi zależnie od jego długości.

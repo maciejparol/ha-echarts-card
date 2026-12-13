@@ -9,14 +9,20 @@ import {
 } from "./duration";
 import { DEFAULT_COLLECTION } from "./energy";
 import { isStatistic, type EntityName, type NamePart } from "./ha";
+import { mergeSeries } from "./merge";
+import { builtIn, BUILT_IN_NAMES, presetConfig } from "./range";
 import {
   ALIGNS,
+  CHART_ALIASES,
   CHART_TYPES,
   CURVES,
   EXTREMAS,
   FILLS,
   FUNCS,
   LINE_ENDS,
+  RANGE_ALIGNS,
+  RANGE_POSITIONS,
+  RANGE_TYPES,
   SERIES_TYPES,
   SPAN_UNITS,
   STACK_TYPES,
@@ -27,23 +33,17 @@ import {
   type Config,
   type Extremas,
   type Generator,
+  type NavigationConfig,
+  type PeriodLabel,
+  type Preset,
+  type PresetConfig,
+  type RangeSelector,
   type Series,
   type SeriesConfig,
   type SeriesType,
   type Threshold,
   type Transform,
 } from "./types";
-
-export const CHART_ALIASES: Readonly<Record<string, ChartType>> = {
-  timeseries: "line",
-  scatter: "line",
-  doughnut: "donut",
-  radialbar: "gauge",
-  punchcard: "heatmap",
-  history: "timeline",
-  correlation: "xy",
-  windrose: "wind_rose",
-};
 
 const DEFAULT_SPAN: Readonly<Record<ChartType, string>> = {
   line: "24h",
@@ -165,18 +165,6 @@ const thresholds = (value: unknown, entity: string): Threshold[] => {
     })
     .sort((a, b) => a.value - b.value);
 };
-
-const merge = (base: Partial<SeriesConfig>, own: SeriesConfig): SeriesConfig => ({
-  ...base,
-  ...own,
-  show: { ...base.show, ...own.show },
-  group_by:
-    base.group_by || own.group_by ? { ...base.group_by, ...own.group_by } : undefined,
-  statistics:
-    typeof base.statistics === "object" && typeof own.statistics === "object"
-      ? { ...base.statistics, ...own.statistics }
-      : (own.statistics ?? base.statistics),
-});
 
 const positiveDuration = (
   value: string | undefined,
@@ -403,6 +391,87 @@ const zoomOf = (value: unknown): boolean | "slider" => {
   throw new Error(`Invalid show.zoom "${show(value)}"; use one of: on, off, slider`);
 };
 
+const compilePeriod = (code: string, name: string): PeriodLabel =>
+  compile(code, `range_label of ${name}`, () => {
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    return new Function("start", "end", "hass", `return (${code})(start, end, hass);`);
+  }) as PeriodLabel;
+
+const EVAL = /^\s*EVAL:/;
+
+const presetOf = (raw: string | Partial<PresetConfig>): Preset => {
+  if (typeof raw === "string") {
+    if (builtIn(raw)) return { name: raw };
+    throw new Error(
+      `range_selector has no preset "${raw}"; use one of: ${BUILT_IN_NAMES.join(", ")}, last_ and a duration such as last_24h, or a name with a config`,
+    );
+  }
+  const { name, label, icon, range_label: period, config } = raw;
+  if (name === undefined) throw new Error("Each preset of range_selector needs a name");
+  return {
+    name: show(name),
+    label: label === undefined ? undefined : show(label),
+    icon,
+    period:
+      period !== undefined && EVAL.test(show(period))
+        ? compilePeriod(show(period).replace(EVAL, ""), show(name))
+        : period,
+    options: config,
+  };
+};
+
+const navigationOf = (
+  raw: boolean | NavigationConfig | undefined,
+): RangeSelector["navigation"] => {
+  if (!raw) return undefined;
+  const { step, show_range: showRange, max: limit } = raw === true ? {} : raw;
+  const max = finite(limit, "navigation.max of range_selector") ?? 0;
+  if (!Number.isInteger(max) || max < 0) {
+    throw new Error(
+      "navigation.max of range_selector must be a whole number, 0 or more",
+    );
+  }
+  const by = step === undefined ? undefined : calendarDuration(step);
+  if (by && lengthOf(by) <= 0) {
+    throw new Error("navigation.step of range_selector must be positive");
+  }
+  return { step: by, showRange: showRange ?? true, max };
+};
+
+const rangeOf = (raw: CardConfig): RangeSelector | undefined => {
+  const given = raw.range_selector;
+  if (!given) return undefined;
+  if (!Array.isArray(given.presets)) {
+    throw new Error(
+      "range_selector needs a list of presets, such as [today, this_week]",
+    );
+  }
+  const presets = given.presets.map(presetOf);
+  const names = presets.map(({ name }) => name);
+  const [first] = names;
+  if (first === undefined) return undefined;
+  const twice = names.find((name, index) => names.indexOf(name) !== index);
+  if (twice !== undefined) {
+    throw new Error(`range_selector has two presets named "${twice}"`);
+  }
+  const chosen = given.default === undefined ? first : show(given.default);
+  if (!names.includes(chosen)) {
+    throw new Error(
+      `default of range_selector is "${chosen}"; use one of: ${names.join(", ")}`,
+    );
+  }
+  return {
+    type: oneOf(RANGE_TYPES, given.type, "type of range_selector") ?? "buttons",
+    position:
+      oneOf(RANGE_POSITIONS, given.position, "position of range_selector") ?? "top",
+    align: oneOf(RANGE_ALIGNS, given.align, "align of range_selector") ?? "end",
+    first: chosen,
+    adapt: given.adapt_period ?? true,
+    navigation: navigationOf(given.navigation),
+    presets,
+  };
+};
+
 const RAW_KEYS = new Set(["echarts_options", "echarts"]);
 
 const withoutBlanks = (value: unknown): unknown => {
@@ -415,7 +484,7 @@ const withoutBlanks = (value: unknown): unknown => {
   );
 };
 
-export const normalizeConfig = (input: unknown): Config => {
+const readConfig = (input: unknown): Config => {
   if (!input || typeof input !== "object") throw new Error("Invalid configuration");
   const raw = withoutBlanks(input) as CardConfig;
   const named = raw.chart_type ?? "line";
@@ -438,7 +507,13 @@ export const normalizeConfig = (input: unknown): Config => {
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
   const series: Series[] = raw.series.map((item, index) =>
-    normalizeSeries(merge(base, item), index, chartType, defaultType, effects.pulse),
+    normalizeSeries(
+      mergeSeries(base, item),
+      index,
+      chartType,
+      defaultType,
+      effects.pulse,
+    ),
   );
   for (const item of series) item.actions = { ...actions, ...item.actions };
   series.push(...comparisons(series, chartType));
@@ -507,6 +582,10 @@ export const normalizeConfig = (input: unknown): Config => {
   const heading = header.title ?? title;
   const rowsHeight =
     chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
+  const range = rangeOf(raw);
+  if (range && raw.energy_date_selection === true) {
+    throw new Error("Use either range_selector or energy_date_selection");
+  }
   const binSize = finite(raw.bin_size, "bin_size");
   if (binSize !== undefined && binSize <= 0)
     throw new Error("bin_size must be positive");
@@ -521,6 +600,7 @@ export const normalizeConfig = (input: unknown): Config => {
       end: oneOf(SPAN_UNITS, spanUnit(span.end), "span.end"),
       offset: optionalDuration(span.offset),
     },
+    range,
     updateIntervalMs,
     height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
@@ -565,4 +645,30 @@ export const normalizeConfig = (input: unknown): Config => {
     binSize,
     echartsOptions: raw.echarts_options,
   };
+};
+
+export const withPreset = (
+  config: Config,
+  range: RangeSelector,
+  preset: Preset,
+): Config => {
+  try {
+    const shown = readConfig(presetConfig(config.raw, range, preset));
+    if (shown.energy) {
+      throw new Error("use either range_selector or energy_date_selection");
+    }
+    return { ...shown, range };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`range_selector, preset ${preset.name}: ${reason}`, {
+      cause: error,
+    });
+  }
+};
+
+export const normalizeConfig = (input: unknown): Config => {
+  const config = readConfig(input);
+  const { range } = config;
+  if (range) for (const preset of range.presets) withPreset(config, range, preset);
+  return config;
 };

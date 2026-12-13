@@ -61,6 +61,44 @@ describe("time series", () => {
     expect((option.legend as Json).show).toBe(false);
   });
 
+  it("shows neither now nor a pulse in a past period of a range_selector", () => {
+    const draw = (range: object, end: number) => {
+      const context = buildContext(
+        { series: [{ entity: "sensor.a" }], show: { now_marker: true }, ...range },
+        [
+          computed([
+            [end - HOUR, 1],
+            [end, 2],
+          ]),
+        ],
+      );
+      const option = buildOption({ ...context, span: { start: end - DAY, end } });
+      return [ids(option), Boolean(seriesOf(option)[0]?.markLine)];
+    };
+    const range = { range_selector: { presets: ["last_24h"] } };
+    expect(draw(range, NOW)).toEqual([["s0", "s0-pulse"], true]);
+    expect(draw(range, NOW - DAY)).toEqual([["s0"], false]);
+    expect(draw({}, NOW - DAY)).toEqual([["s0", "s0-pulse"], true]);
+  });
+
+  it("keeps a lone column as narrow as the ones to come", () => {
+    const data = (...times: number[][]) =>
+      seriesOf(
+        buildOption(
+          buildContext(
+            {
+              series: times.map((_, i) => ({ entity: `sensor.${i}`, type: "column" })),
+            },
+            times.map((list) => computed(list.map((at) => [at, 1]))),
+          ),
+        ),
+      ).map((item) => (item.data as unknown[]).length);
+    expect(data([START])).toEqual([2]);
+    expect(data([START], [START])).toEqual([2, 2]);
+    expect(data([START], [START + HOUR])).toEqual([1, 1]);
+    expect(data([START], [])).toEqual([2, 0]);
+  });
+
   it("leaves the pulse and the pointer to the layer over the chart", () => {
     const option = buildOption(
       buildContext({ series: [{ entity: "sensor.a" }] }, [line]),

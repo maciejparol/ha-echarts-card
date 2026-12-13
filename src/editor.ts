@@ -5,6 +5,9 @@ import {
   EXTREMAS,
   FUNCS,
   LINE_ENDS,
+  RANGE_ALIGNS,
+  RANGE_POSITIONS,
+  RANGE_TYPES,
   SERIES_TYPES,
   SPAN_UNITS,
   STACK_TYPES,
@@ -124,6 +127,17 @@ export const configForm = (t: Localize) => {
         { name: "end", selector: select(SPAN_UNITS) },
       ]),
       { name: "offset", label_key: "editor.window_offset", selector: text },
+    ]),
+    expandable("range_selector", "mdi:calendar-cursor", [
+      { name: "presets", selector: { object: {} } },
+      grid([
+        { name: "type", label_key: "editor.range_type", selector: select(RANGE_TYPES) },
+        { name: "position", selector: select(RANGE_POSITIONS) },
+        { name: "align", selector: select(RANGE_ALIGNS) },
+        { name: "default", selector: text },
+        { name: "navigation", selector: toggle },
+        { name: "adapt_period", selector: toggle },
+      ]),
     ]),
     expandable("header", "mdi:page-layout-header", [
       grid([

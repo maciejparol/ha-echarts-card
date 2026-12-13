@@ -142,6 +142,31 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "periods",
+    title: "Switching periods",
+    description:
+      "Buttons for the day, week, month and year, and arrows to the one before. The columns become hours, days or months to suit.",
+    wide: true,
+    config: {
+      title: "Energy used",
+      range_selector: {
+        presets: ["today", "this_week", "this_month", "this_year"],
+        default: "this_month",
+        navigation: true,
+      },
+      series: [
+        {
+          entity: "sensor.home_energy",
+          name: "Energy",
+          type: "column",
+          statistics: { type: "change" },
+          aggregate: "sum",
+        },
+      ],
+      header: { show_trend: false },
+    },
+  },
+  {
     id: "shares",
     title: "Shares of a whole",
     description:

@@ -225,6 +225,18 @@ describe("the layer over the chart", () => {
     expect(count(".beat")).toBe(1);
   });
 
+  it("keeps a series hidden when the period changes, but not in a new card", () => {
+    const { chart, fake } = draw();
+    const legend = { show: true, selected: { Solar: false } };
+    const drawn = () =>
+      (fake.setOption.mock.lastCall?.[0] as { legend?: unknown } | undefined)?.legend;
+    fake.handlers.get("legendselectchanged")?.({ selected: { Power: false } });
+    chart.setOption(lineOption({ legend }), { notMerge: true, keepHidden: true });
+    expect(drawn()).toEqual({ show: true, selected: { Solar: false, Power: false } });
+    chart.setOption(lineOption({ legend }), { notMerge: true });
+    expect(drawn()).toEqual(legend);
+  });
+
   it("drops what is outside the plot", () => {
     const { chart, fake, count } = draw();
     fake.pixel = [500, 50];

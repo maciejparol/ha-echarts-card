@@ -61,6 +61,7 @@ statistics.
 | `src/config.ts`                 | Checks the YAML and fills in the defaults; errors are shown on the card.           |
 | `src/data/`                     | History and statistics from the websocket, `group_by`, and what each series draws. |
 | `src/options/`                  | One builder per family of chart types, turning the data into ECharts options.      |
+| `src/range.ts`                  | The presets and arrows of `range_selector`: their windows, options and texts.      |
 | `src/theme.ts`, `src/format.ts` | Colors from the Home Assistant theme; numbers and dates in the user's language.    |
 | `src/echarts.ts`                | The parts of ECharts that are bundled.                                             |
 | `src/layer.ts`                  | The pointer, its dots and the pulse, over the chart so that it is not drawn again. |

@@ -204,6 +204,7 @@ export const loadSeries = async (
   chartType: ChartType,
   suited?: StatPeriod,
   info?: StatisticInfo,
+  past = false,
 ): Promise<Source> => {
   const { start: from, end: to } = offsetSpan(span, series.offset);
   const shown = shownAt(series, span);
@@ -266,6 +267,7 @@ export const loadSeries = async (
 
   if (
     SINGLE_VALUE.has(chartType) &&
+    !past &&
     (series.aggregate ?? "last") === "last" &&
     !series.groupBy &&
     isZero(series.offset)
@@ -508,7 +510,7 @@ export const computeSeries = (
   }
 
   if (series.groupBy) {
-    points = groupBy(points, { ...series.groupBy, start, end });
+    points = groupBy(points, { ...series.groupBy, start, end, now });
   } else {
     points = clip(points, start, end);
     const line = series.type === "line" || series.type === "area";

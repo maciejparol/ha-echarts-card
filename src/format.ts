@@ -1,5 +1,6 @@
 import { lengthOf, type Duration } from "./duration";
 import type { HomeAssistant } from "./ha";
+import { addUnits, startOf, type Span } from "./span";
 
 const NUMBER_LOCALES: Readonly<Record<string, string | undefined>> = {
   comma_decimal: "en-US",
@@ -47,7 +48,17 @@ export interface Formatter {
   duration(ms: number): string;
   percent(value: number): string;
   ago(duration: Duration): string;
+  period(span: Span, now: number): string;
+  length(duration: Duration): string | undefined;
 }
+
+const DAY = 86_400_000;
+const WHOLE = ["day", "week", "month", "year"] as const;
+const LENGTHS: [unit: "day" | "hour" | "minute", ms: number][] = [
+  ["day", DAY],
+  ["hour", 3_600_000],
+  ["minute", 60_000],
+];
 
 const AGO: [Intl.RelativeTimeFormatUnit, number][] = [
   ["week", 7 * 86_400_000],
@@ -88,6 +99,12 @@ export const formatter = (
   const weekday = dates({ weekday: "short" });
   const month = dates({ month: "short", year: "numeric" });
   const relative = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
+  const local = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(lang, options);
+  const long = (unit: "year" | "month" | "day" | "hour" | "minute", count: number) =>
+    new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "long" }).format(
+      count,
+    );
   const units = (unit: "day" | "hour" | "minute") =>
     new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "narrow" });
   const days = units("day");
@@ -133,6 +150,51 @@ export const formatter = (
       return relative.format(-Math.round(size / length), unit);
     },
     month: (at) => month.format(at),
+    period: ({ start, end }, now) => {
+      const unit = WHOLE.find(
+        (one) => start === startOf(start, one) && end === addUnits(start, one, 1),
+      );
+      if (unit === "year") return local({ year: "numeric" }).format(start);
+      if (unit === "month")
+        return local({ month: "long", year: "numeric" }).format(start);
+      if (unit === "day") {
+        const days = Math.round((start - startOf(now, "day")) / DAY);
+        if (Math.abs(days) <= 1) return relative.format(days, "day");
+        const sameYear = startOf(start, "year") === startOf(now, "year");
+        return local({
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          ...(sameYear ? {} : { year: "numeric" }),
+        }).format(start);
+      }
+      const days: Intl.DateTimeFormatOptions = {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      };
+      if (start === startOf(start, "day") && end === startOf(end, "day")) {
+        return local(days).formatRange(start, end - 1);
+      }
+      if (end - start > 2 * DAY) return dates(days).formatRange(start, end);
+      return dates({
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).formatRange(start, end);
+    },
+    length: ({ months, ms }) => {
+      if (months !== 0) {
+        if (ms !== 0 || months === 1) return undefined;
+        const years = months / 12;
+        return Number.isInteger(years) && years > 1
+          ? long("year", years)
+          : long("month", months);
+      }
+      const found = LENGTHS.find(([, size]) => ms % size === 0 && ms / size > 1);
+      return found && long(found[0], ms / found[1]);
+    },
     duration: (ms) => {
       const total = Math.round(Math.abs(ms) / 60_000);
       const day = Math.floor(total / 1440);

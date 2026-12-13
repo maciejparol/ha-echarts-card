@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 4a44da2c78863177
+// Built by pnpm run tools from sources 2dcccfb939a835bb
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -21,10 +21,10 @@ var __commonJS = (cb, mod) => function __require2() {
     throw mod = 0, e;
   }
 };
-var __copyProps = (to, from, except, desc) => {
+var __copyProps = (to, from, except2, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
+      if (!__hasOwnProp.call(to, key) && key !== except2)
         __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
   }
   return to;
@@ -1703,7 +1703,7 @@ var require_merge = __commonJS({
     var identity = require_identity();
     var Scalar2 = require_Scalar();
     var MERGE_KEY = "<<";
-    var merge2 = {
+    var merge = {
       identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
       default: "key",
       tag: "tag:yaml.org,2002:merge",
@@ -1713,7 +1713,7 @@ var require_merge = __commonJS({
       }),
       stringify: () => MERGE_KEY
     };
-    var isMergeKey = (ctx, key) => (merge2.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar2.Scalar.PLAIN) && merge2.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge2.tag && tag.default);
+    var isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar2.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
     function addMergeToJSMap(ctx, map, value) {
       const source = resolveAliasValue(ctx, value);
       if (identity.isSeq(source))
@@ -1752,7 +1752,7 @@ var require_merge = __commonJS({
     }
     exports.addMergeToJSMap = addMergeToJSMap;
     exports.isMergeKey = isMergeKey;
-    exports.merge = merge2;
+    exports.merge = merge;
   }
 });
 
@@ -1761,15 +1761,15 @@ var require_addPairToJSMap = __commonJS({
   "node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
     "use strict";
     var log = require_log();
-    var merge2 = require_merge();
+    var merge = require_merge();
     var stringify = require_stringify();
     var identity = require_identity();
     var toJS = require_toJS();
     function addPairToJSMap(ctx, map, { key, value }) {
       if (identity.isNode(key) && key.addToJSMap)
         key.addToJSMap(ctx, map, value);
-      else if (merge2.isMergeKey(ctx, key))
-        merge2.addMergeToJSMap(ctx, map, value);
+      else if (merge.isMergeKey(ctx, key))
+        merge.addMergeToJSMap(ctx, map, value);
       else {
         const jsKey = toJS.toJS(key, "", ctx);
         if (map instanceof Map) {
@@ -3160,7 +3160,7 @@ var require_schema3 = __commonJS({
     var bool = require_bool2();
     var float = require_float2();
     var int = require_int2();
-    var merge2 = require_merge();
+    var merge = require_merge();
     var omap = require_omap();
     var pairs = require_pairs();
     var set = require_set();
@@ -3180,7 +3180,7 @@ var require_schema3 = __commonJS({
       float.floatExp,
       float.float,
       binary.binary,
-      merge2.merge,
+      merge.merge,
       omap.omap,
       pairs.pairs,
       set.set,
@@ -3206,7 +3206,7 @@ var require_tags = __commonJS({
     var schema = require_schema();
     var schema$1 = require_schema2();
     var binary = require_binary();
-    var merge2 = require_merge();
+    var merge = require_merge();
     var omap = require_omap();
     var pairs = require_pairs();
     var schema$2 = require_schema3();
@@ -3231,7 +3231,7 @@ var require_tags = __commonJS({
       intOct: int.intOct,
       intTime: timestamp.intTime,
       map: map.map,
-      merge: merge2.merge,
+      merge: merge.merge,
       null: _null.nullTag,
       omap: omap.omap,
       pairs: pairs.pairs,
@@ -3241,7 +3241,7 @@ var require_tags = __commonJS({
     };
     var coreKnownTags = {
       "tag:yaml.org,2002:binary": binary.binary,
-      "tag:yaml.org,2002:merge": merge2.merge,
+      "tag:yaml.org,2002:merge": merge.merge,
       "tag:yaml.org,2002:omap": omap.omap,
       "tag:yaml.org,2002:pairs": pairs.pairs,
       "tag:yaml.org,2002:set": set.set,
@@ -3250,7 +3250,7 @@ var require_tags = __commonJS({
     function getTags(customTags, schemaName, addMergeTag) {
       const schemaTags = schemas.get(schemaName);
       if (schemaTags && !customTags) {
-        return addMergeTag && !schemaTags.includes(merge2.merge) ? schemaTags.concat(merge2.merge) : schemaTags.slice();
+        return addMergeTag && !schemaTags.includes(merge.merge) ? schemaTags.concat(merge.merge) : schemaTags.slice();
       }
       let tags = schemaTags;
       if (!tags) {
@@ -3268,7 +3268,7 @@ var require_tags = __commonJS({
         tags = customTags(tags.slice());
       }
       if (addMergeTag)
-        tags = tags.concat(merge2.merge);
+        tags = tags.concat(merge.merge);
       return tags.reduce((tags2, tag) => {
         const tagObj = typeof tag === "string" ? tagsByName[tag] : tag;
         if (!tagObj) {
@@ -3297,11 +3297,11 @@ var require_Schema = __commonJS({
     var tags = require_tags();
     var sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
     var Schema = class _Schema {
-      constructor({ compat, customTags, merge: merge2, resolveKnownTags, schema, sortMapEntries, toStringDefaults }) {
+      constructor({ compat, customTags, merge, resolveKnownTags, schema, sortMapEntries, toStringDefaults }) {
         this.compat = Array.isArray(compat) ? tags.getTags(compat, "compat") : compat ? tags.getTags(null, compat) : null;
         this.name = typeof schema === "string" && schema || "core";
         this.knownTags = resolveKnownTags ? tags.coreKnownTags : {};
-        this.tags = tags.getTags(customTags, this.name, merge2);
+        this.tags = tags.getTags(customTags, this.name, merge);
         this.toStringOptions = toStringDefaults ?? null;
         Object.defineProperty(this, identity.MAP, { value: map.map });
         Object.defineProperty(this, identity.SCALAR, { value: string.string });
@@ -7476,6 +7476,33 @@ var optionalDuration = (value) => value === void 0 ? NO_TIME : calendarDuration(
 // src/energy.ts
 var DEFAULT_COLLECTION = "energy";
 
+// src/merge.ts
+var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var overlay = (base, over) => {
+  if (over === void 0) return base;
+  if (!isObject(base) || !isObject(over)) return over;
+  const result = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    result[key] = overlay(base[key], value);
+  }
+  return result;
+};
+var mergeSeries = (base, own) => ({
+  ...base,
+  ...own,
+  show: { ...base.show, ...own.show },
+  group_by: base.group_by || own.group_by ? { ...base.group_by, ...own.group_by } : void 0,
+  statistics: typeof base.statistics === "object" && typeof own.statistics === "object" ? { ...base.statistics, ...own.statistics } : own.statistics ?? base.statistics
+});
+
+// src/format.ts
+var AGO = [
+  ["week", 7 * 864e5],
+  ["day", 864e5],
+  ["hour", 36e5],
+  ["minute", 6e4]
+];
+
 // src/types.ts
 var CHART_TYPES = [
   "line",
@@ -7495,6 +7522,16 @@ var CHART_TYPES = [
   "treemap",
   "sunburst"
 ];
+var CHART_ALIASES = {
+  timeseries: "line",
+  scatter: "line",
+  doughnut: "donut",
+  radialbar: "gauge",
+  punchcard: "heatmap",
+  history: "timeline",
+  correlation: "xy",
+  windrose: "wind_rose"
+};
 var SERIES_TYPES = [
   "line",
   "area",
@@ -7532,18 +7569,114 @@ var EXTREMAS = [
   "max+time"
 ];
 var LINE_ENDS = ["end", "now"];
+var RANGE_TYPES = ["buttons", "dropdown"];
+var RANGE_POSITIONS = ["top", "header", "bottom"];
+var RANGE_ALIGNS = ["start", "center", "end"];
+
+// src/range.ts
+var HOUR2 = 36e5;
+var DAY2 = 24 * HOUR2;
+var CALENDAR = {
+  today: { unit: "day", ago: 0 },
+  yesterday: { unit: "day", ago: 1 },
+  this_week: { unit: "week", ago: 0 },
+  last_week: { unit: "week", ago: 1 },
+  this_month: { unit: "month", ago: 0 },
+  last_month: { unit: "month", ago: 1 },
+  this_year: { unit: "year", ago: 0 },
+  last_year: { unit: "year", ago: 1 }
+};
+var BUILT_IN_NAMES = Object.keys(CALENDAR);
+var ROLLING = /^last_(\d.*)$/;
+var builtIn = (name) => {
+  const whole = CALENDAR[name];
+  if (whole) {
+    const { unit, ago } = whole;
+    return {
+      graph_span: `1${unit}`,
+      span: { start: unit, ...ago ? { offset: `-1${unit}` } : {} }
+    };
+  }
+  const length = ROLLING.exec(name)?.[1];
+  if (length === void 0) return void 0;
+  try {
+    return lengthOf(calendarDuration(length)) > 0 ? { graph_span: length, span: void 0 } : void 0;
+  } catch {
+    return void 0;
+  }
+};
+var bucketsFor = (length) => {
+  if (length <= 6 * HOUR2) return { period: "5minute", duration: "5min" };
+  if (length <= 2 * DAY2) return { period: "hour", duration: "1h" };
+  if (length <= 62 * DAY2) return { period: "day", duration: "1d" };
+  return { period: "month", duration: "1month" };
+};
+var adapt = (series, { period, duration: duration2 }) => {
+  const { statistics: statistics2, group_by: group, type, entity: entity2, data_generator: code2 } = series;
+  const fromStatistics = Boolean(statistics2) || type === "band" || isStatistic(entity2) && !code2;
+  return {
+    ...series,
+    ...fromStatistics ? {
+      statistics: { ...typeof statistics2 === "object" ? statistics2 : {}, period }
+    } : {},
+    ...group && group.func !== "raw" ? { group_by: { ...group, duration: duration2 } } : {}
+  };
+};
+var picked = (series, change) => {
+  const { index, entity: entity2, attribute } = change;
+  if (index !== void 0) {
+    if (series[index]) return index;
+    throw new Error(`there is no series with index ${index}; the first one is 0`);
+  }
+  if (entity2 === void 0) {
+    throw new Error(
+      "each change under series needs the entity or the index of a series"
+    );
+  }
+  const matches = series.flatMap(
+    (item, at2) => item.entity === entity2 && (attribute === void 0 || item.attribute === attribute) ? [at2] : []
+  );
+  const [at] = matches;
+  if (at === void 0) throw new Error(`no series has the entity ${entity2}`);
+  if (matches.length > 1) {
+    throw new Error(`more than one series has the entity ${entity2}; use index instead`);
+  }
+  return at;
+};
+var PICKS = /* @__PURE__ */ new Set(["index", "entity", "attribute"]);
+var changed = (series, change) => {
+  const at = picked(series, change);
+  const own = Object.fromEntries(
+    Object.entries(change).filter(([key]) => !PICKS.has(key))
+  );
+  return series.map((item, index) => index === at ? overlay(item, own) : item);
+};
+var drawsTime = ({ chart_type: type = "line" }) => (CHART_ALIASES[type.toLowerCase()] ?? type) === "line";
+var presetConfig = (raw, range, preset2) => {
+  const {
+    series: changes = [],
+    all_series_config: over,
+    span,
+    ...options
+  } = preset2.options ?? {};
+  const window2 = builtIn(preset2.name);
+  const config = {
+    ...overlay({ ...raw, ...window2 }, options),
+    range_selector: void 0,
+    all_series_config: void 0
+  };
+  if (span) config.span = span;
+  const buckets = range.adapt && window2 && drawsTime(config) ? bucketsFor(lengthOf(calendarDuration(window2.graph_span))) : void 0;
+  const series = (raw.series ?? []).map((item) => {
+    const own = mergeSeries(raw.all_series_config ?? {}, item);
+    return overlay(buckets ? adapt(own, buckets) : own, over);
+  });
+  if (series.length === 0) return { ...config, series };
+  return { ...config, series: changes.reduce(changed, series) };
+};
+var JUST_ENDED = 2 * 6e4;
 
 // src/config.ts
-var CHART_ALIASES = {
-  timeseries: "line",
-  scatter: "line",
-  doughnut: "donut",
-  radialbar: "gauge",
-  punchcard: "heatmap",
-  history: "timeline",
-  correlation: "xy",
-  windrose: "wind_rose"
-};
 var DEFAULT_SPAN = {
   line: "24h",
   pie: "24h",
@@ -7645,13 +7778,6 @@ var thresholds = (value, entity2) => {
     return item.name === void 0 ? { value: at, color: item.color } : { value: at, color: item.color, name: show(item.name) };
   }).sort((a, b) => a.value - b.value);
 };
-var merge = (base, own) => ({
-  ...base,
-  ...own,
-  show: { ...base.show, ...own.show },
-  group_by: base.group_by || own.group_by ? { ...base.group_by, ...own.group_by } : void 0,
-  statistics: typeof base.statistics === "object" && typeof own.statistics === "object" ? { ...base.statistics, ...own.statistics } : own.statistics ?? base.statistics
-});
 var positiveDuration = (value, what) => {
   if (value === void 0) return void 0;
   const ms = parseDuration(value);
@@ -7829,6 +7955,74 @@ var zoomOf = (value) => {
   if (value === "slider") return value;
   throw new Error(`Invalid show.zoom "${show(value)}"; use one of: on, off, slider`);
 };
+var compilePeriod = (code2, name) => compile(code2, `range_label of ${name}`, () => {
+  return new Function("start", "end", "hass", `return (${code2})(start, end, hass);`);
+});
+var EVAL = /^\s*EVAL:/;
+var presetOf = (raw) => {
+  if (typeof raw === "string") {
+    if (builtIn(raw)) return { name: raw };
+    throw new Error(
+      `range_selector has no preset "${raw}"; use one of: ${BUILT_IN_NAMES.join(", ")}, last_ and a duration such as last_24h, or a name with a config`
+    );
+  }
+  const { name, label, icon, range_label: period, config } = raw;
+  if (name === void 0) throw new Error("Each preset of range_selector needs a name");
+  return {
+    name: show(name),
+    label: label === void 0 ? void 0 : show(label),
+    icon,
+    period: period !== void 0 && EVAL.test(show(period)) ? compilePeriod(show(period).replace(EVAL, ""), show(name)) : period,
+    options: config
+  };
+};
+var navigationOf = (raw) => {
+  if (!raw) return void 0;
+  const { step, show_range: showRange, max: limit } = raw === true ? {} : raw;
+  const max = finite(limit, "navigation.max of range_selector") ?? 0;
+  if (!Number.isInteger(max) || max < 0) {
+    throw new Error(
+      "navigation.max of range_selector must be a whole number, 0 or more"
+    );
+  }
+  const by = step === void 0 ? void 0 : calendarDuration(step);
+  if (by && lengthOf(by) <= 0) {
+    throw new Error("navigation.step of range_selector must be positive");
+  }
+  return { step: by, showRange: showRange ?? true, max };
+};
+var rangeOf = (raw) => {
+  const given = raw.range_selector;
+  if (!given) return void 0;
+  if (!Array.isArray(given.presets)) {
+    throw new Error(
+      "range_selector needs a list of presets, such as [today, this_week]"
+    );
+  }
+  const presets = given.presets.map(presetOf);
+  const names = presets.map(({ name }) => name);
+  const [first] = names;
+  if (first === void 0) return void 0;
+  const twice = names.find((name, index) => names.indexOf(name) !== index);
+  if (twice !== void 0) {
+    throw new Error(`range_selector has two presets named "${twice}"`);
+  }
+  const chosen = given.default === void 0 ? first : show(given.default);
+  if (!names.includes(chosen)) {
+    throw new Error(
+      `default of range_selector is "${chosen}"; use one of: ${names.join(", ")}`
+    );
+  }
+  return {
+    type: oneOf(RANGE_TYPES, given.type, "type of range_selector") ?? "buttons",
+    position: oneOf(RANGE_POSITIONS, given.position, "position of range_selector") ?? "top",
+    align: oneOf(RANGE_ALIGNS, given.align, "align of range_selector") ?? "end",
+    first: chosen,
+    adapt: given.adapt_period ?? true,
+    navigation: navigationOf(given.navigation),
+    presets
+  };
+};
 var RAW_KEYS = /* @__PURE__ */ new Set(["echarts_options", "echarts"]);
 var withoutBlanks = (value) => {
   if (Array.isArray(value)) return value.map(withoutBlanks);
@@ -7837,7 +8031,7 @@ var withoutBlanks = (value) => {
     Object.entries(value).filter(([, item]) => item !== "").map(([key, item]) => [key, RAW_KEYS.has(key) ? item : withoutBlanks(item)])
   );
 };
-var normalizeConfig = (input) => {
+var readConfig = (input) => {
   if (!input || typeof input !== "object") throw new Error("Invalid configuration");
   const raw = withoutBlanks(input);
   const named2 = raw.chart_type ?? "line";
@@ -7858,7 +8052,13 @@ var normalizeConfig = (input) => {
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
   const series = raw.series.map(
-    (item, index) => normalizeSeries(merge(base, item), index, chartType, defaultType, effects.pulse)
+    (item, index) => normalizeSeries(
+      mergeSeries(base, item),
+      index,
+      chartType,
+      defaultType,
+      effects.pulse
+    )
   );
   for (const item of series) item.actions = { ...actions, ...item.actions };
   series.push(...comparisons(series, chartType));
@@ -7923,6 +8123,10 @@ var normalizeConfig = (input) => {
   const title = raw.title;
   const heading = header.title ?? title;
   const rowsHeight = chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
+  const range = rangeOf(raw);
+  if (range && raw.energy_date_selection === true) {
+    throw new Error("Use either range_selector or energy_date_selection");
+  }
   const binSize = finite(raw.bin_size, "bin_size");
   if (binSize !== void 0 && binSize <= 0)
     throw new Error("bin_size must be positive");
@@ -7936,6 +8140,7 @@ var normalizeConfig = (input) => {
       end: oneOf(SPAN_UNITS, spanUnit(span.end), "span.end"),
       offset: optionalDuration(span.offset)
     },
+    range,
     updateIntervalMs,
     height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
@@ -7971,6 +8176,26 @@ var normalizeConfig = (input) => {
     binSize,
     echartsOptions: raw.echarts_options
   };
+};
+var withPreset = (config, range, preset2) => {
+  try {
+    const shown2 = readConfig(presetConfig(config.raw, range, preset2));
+    if (shown2.energy) {
+      throw new Error("use either range_selector or energy_date_selection");
+    }
+    return { ...shown2, range };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`range_selector, preset ${preset2.name}: ${reason}`, {
+      cause: error
+    });
+  }
+};
+var normalizeConfig = (input) => {
+  const config = readConfig(input);
+  const { range } = config;
+  if (range) for (const preset2 of range.presets) withPreset(config, range, preset2);
+  return config;
 };
 
 // src/tools/schema.ts
@@ -8190,6 +8415,47 @@ var markLine = {
   errorMessage: "Give each mark line an entity or a value."
 };
 var spanUnit2 = { enum: [...SPAN_UNITS, "isoWeek"] };
+var preset = object(
+  {
+    name: text,
+    label: text,
+    icon: { type: "string" },
+    range_label: { type: "string" },
+    config: ref("preset_config")
+  },
+  ["name"]
+);
+var rangeSelector = object(
+  {
+    presets: list({
+      anyOf: [
+        {
+          title: "built-in preset",
+          type: "string",
+          pattern: String.raw`^(?:${BUILT_IN_NAMES.join("|")}|last_(?:\d+(?:\.\d+)?\s*(?:${UNITS})\s*)+)$`
+        },
+        ref("preset")
+      ],
+      errorMessage: `Use one of ${BUILT_IN_NAMES.join(", ")}, last_ and a duration such as last_24h, or a name with a config.`
+    }),
+    type: { enum: [...RANGE_TYPES] },
+    position: { enum: [...RANGE_POSITIONS] },
+    align: { enum: [...RANGE_ALIGNS] },
+    default: text,
+    adapt_period: flag,
+    navigation: {
+      anyOf: [
+        flag,
+        object({
+          step: duration,
+          show_range: flag,
+          max: { type: "integer", minimum: 0 }
+        })
+      ]
+    }
+  },
+  ["presets"]
+);
 var CARD = {
   type: { const: CARD_TYPE },
   title: text,
@@ -8203,6 +8469,7 @@ var CARD = {
     end: spanUnit2,
     offset: duration
   }),
+  range_selector: rangeSelector,
   update_interval: duration,
   height: { title: "CSS length", type: ["number", "string"] },
   renderer: { enum: ["canvas", "svg"] },
@@ -8272,11 +8539,28 @@ var LEFTOVERS = {
   cache: leftover("Not needed: the card keeps what it has loaded."),
   locale: leftover("Not needed: the language comes from your profile.")
 };
+var except = (properties, ...names) => Object.fromEntries(
+  Object.entries(properties).filter(([name]) => !names.includes(name))
+);
 var SCHEMA = {
   definitions: {
     card: object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type", "series"]),
     series_options: object(SERIES),
     series: { allOf: [ref("series_options")], required: ["entity"] },
+    preset,
+    preset_config: object({
+      ...except(CARD, "type", "series", "range_selector", "energy_date_selection"),
+      series: list(ref("series_change")),
+      ...LEFTOVERS
+    }),
+    series_change: {
+      ...object({
+        ...SERIES,
+        index: { type: "integer", minimum: 0 }
+      }),
+      anyOf: [{ required: ["entity"] }, { required: ["index"] }],
+      errorMessage: "Give each change the entity or the index of a series."
+    },
     yaxis,
     mark_area: markArea,
     mark_line: markLine

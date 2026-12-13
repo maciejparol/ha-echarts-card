@@ -1,4 +1,5 @@
 import type { HassEntity, HomeAssistant } from "../src/ha";
+import { addUnits, startOf } from "../src/span";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -119,6 +120,12 @@ const NUMERIC: Record<string, Numeric> = {
       Math.max(0, 3200 * daylight(at) * (0.75 + 0.5 * noise("cloud", at, 50 * MINUTE))),
   },
   "sensor.energy": {
+    name: "Energy",
+    unit: "kWh",
+    stateClass: "total_increasing",
+    value: (at) => 18_000 + at / HOUR / 2.2,
+  },
+  "sensor.home_energy": {
     name: "Energy",
     unit: "kWh",
     stateClass: "total_increasing",
@@ -287,13 +294,10 @@ const stateOf = (id: string, at: number): string => {
   return last?.s ?? "unknown";
 };
 
-const PERIODS: Record<string, number> = {
-  "5minute": 5 * MINUTE,
-  hour: HOUR,
-  day: DAY,
-  week: 7 * DAY,
-  month: 30 * DAY,
-};
+const PERIODS: Record<string, number> = { "5minute": 5 * MINUTE, hour: HOUR };
+const CALENDAR = ["day", "week", "month"] as const;
+const METERS = new Set(["sensor.energy", "sensor.home_energy"]);
+const UP_TO_NOW = new Set(["sensor.home_energy"]);
 
 const historyOf = (id: string, message: Record<string, unknown>) => {
   const start = Date.parse(message.start_time as string);
@@ -312,29 +316,35 @@ const historyOf = (id: string, message: Record<string, unknown>) => {
 const statisticsOf = (id: string, message: Record<string, unknown>) => {
   const numeric = NUMERIC[id];
   if (!numeric?.stateClass) return undefined;
-  const period = PERIODS[message.period as string] ?? HOUR;
+  const unit = CALENDAR.find((name) => name === message.period);
+  const length = PERIODS[message.period as string] ?? HOUR;
   const start = Date.parse(message.start_time as string);
   const end = Date.parse(message.end_time as string);
   const now = Date.now();
   const rows = [];
-  for (
-    let at = Math.floor(start / period) * period;
-    at < end && at + period <= now;
-    at += period
-  ) {
-    const samples = Array.from({ length: 12 }, (_, index) =>
-      (id === "sensor.energy" ? power : numeric.value)(at + (index * period) / 12),
+  let at = unit ? startOf(start, unit) : Math.floor(start / length) * length;
+  while (at < end) {
+    const next = unit ? addUnits(at, unit, 1) : at + length;
+    const until =
+      unit && UP_TO_NOW.has(id) ? Math.min(next, Math.floor(now / HOUR) * HOUR) : next;
+    if (until > now || until <= at) break;
+    const from = at;
+    const time = until - from;
+    const count = 12 * Math.max(1, Math.round(time / DAY));
+    const samples = Array.from({ length: count }, (_, index) =>
+      (METERS.has(id) ? power : numeric.value)(from + (index * time) / count),
     );
     const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
     rows.push({
-      start: at,
-      end: at + period,
+      start: from,
+      end: next,
       mean,
       min: Math.min(...samples),
       max: Math.max(...samples),
-      change: id === "sensor.energy" ? (mean * period) / HOUR / 1000 : undefined,
-      state: numeric.value(at + period),
+      change: METERS.has(id) ? (mean * time) / HOUR / 1000 : undefined,
+      state: numeric.value(until),
     });
+    at = next;
   }
   return rows;
 };

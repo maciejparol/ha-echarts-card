@@ -64,6 +64,15 @@ describe("groupBy", () => {
     ]);
   });
 
+  it("leaves out the buckets still to come, unless they have values", () => {
+    const ahead = { ...options, end: 100 };
+    const times = (list: typeof points, now: number) =>
+      groupBy(list, { ...ahead, now }).map(([at]) => at);
+    expect(times(points, 45)).toEqual([0, 20, 40]);
+    expect(times([...points, [70, 9]], 45)).toEqual([0, 20, 40, 60]);
+    expect(times([], -10)).toEqual([]);
+  });
+
   it("fills empty buckets as asked", () => {
     expect(groupBy(points, { ...options, fill: "zero" })[2]).toEqual([40, 0]);
     expect(groupBy(points, { ...options, fill: "null" })[2]).toEqual([40, null]);
