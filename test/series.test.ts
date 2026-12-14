@@ -118,7 +118,7 @@ describe("computeSeries", () => {
       { kind: "state" },
       context("gauge", hass),
     );
-    expect(result).toEqual({ points: [[NOW, 42]], value: 42, first: 42 });
+    expect(result).toEqual({ points: [[NOW, 42]], value: 42, first: null });
   });
 
   it("keeps the edges of bands", () => {

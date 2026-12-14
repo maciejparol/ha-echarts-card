@@ -36,7 +36,7 @@ const COMPASS = [
 const SECTOR = 360 / COMPASS.length;
 const UNDER_SCALE = ["N", "NNW"].map((point) => COMPASS.indexOf(point));
 const UNDER_INNER_SCALE = COMPASS.indexOf("NW");
-const SCALE_ROOM = 0.08;
+const SCALE_ROOM = 0.13;
 const RAMP = ["#06B6D4", "#3B82F6", "#8B5CF6", "#EC4899", "#EF4444"];
 const SPEED_BANDS = 5;
 
@@ -199,6 +199,7 @@ export const buildWindRose = (context: BuildContext): Json => {
       axisLabel: {
         color: theme.secondary,
         fontSize: 9,
+        verticalAlign: "top",
         formatter: (value: number) => (clear(value) ? fmt.percent(value) : ""),
       },
       splitLine: {

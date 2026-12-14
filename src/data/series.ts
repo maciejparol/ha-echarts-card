@@ -424,7 +424,12 @@ const lastValue = (points: readonly Point[]): number | null => {
 };
 
 const firstValue = (points: readonly Point[]): number | null => {
-  for (const [, value] of points) if (value !== null) return value;
+  let first: number | null = null;
+  for (const [, value] of points) {
+    if (value === null) continue;
+    if (first !== null) return first;
+    first = value;
+  }
   return null;
 };
 
@@ -446,7 +451,7 @@ export const computeSeries = (
 
   if (source.kind === "state") {
     const value = currentValue(series, hass);
-    return { points: value === null ? [] : [[now, value]], value, first: value };
+    return { points: value === null ? [] : [[now, value]], value, first: null };
   }
 
   if (source.kind === "band") {
