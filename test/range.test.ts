@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizeConfig, withPreset } from "../src/config";
 import { formatter } from "../src/format";
 import { localizer } from "../src/localize";
-import { formatPattern } from "../src/pattern";
+import { formatPattern, unreadable } from "../src/pattern";
 import { periodLabel, presetLabel, stepped } from "../src/range";
 import { computeSpan } from "../src/span";
 import type { Config, Preset } from "../src/types";
@@ -85,6 +85,18 @@ describe("the presets of range_selector", () => {
     [{ presets: ["today"], navigation: { max: 1.5 } }, "navigation.max"],
     [{ presets: ["today"], navigation: { step: "-1d" } }, "navigation.step"],
     [{ presets: [{ name: "a", range_label: "EVAL:(" }] }, "range_label of a"],
+    [
+      { presets: [{ name: "a", range_label: { YYYY: null } }] },
+      'range_label of a must be text; put it in quotes, such as "{YYYY}"',
+    ],
+    [
+      { presets: [{ name: "a", range_label: "Year {yyyy}" }] },
+      "range_label of a: {yyyy} is not a date",
+    ],
+    [
+      { presets: [{ name: "a", range_label: "Year {}" }] },
+      "range_label of a: {} is not a date",
+    ],
     [
       { presets: [{ name: "a", config: { graph_span: "5x" } }] },
       "range_selector, preset a: ",
@@ -339,6 +351,19 @@ describe("the texts of the bar", () => {
     ).toBe("30,6,en");
   });
 
+  it.each([
+    ["Rok {YYYY}", "Rok 2026"],
+    ["{YYYY}r.", "2026r."],
+    ["MAMA a {YY}", "MAMA a 26"],
+    ["Semaine {W}, {D MMMM YYYY}", "Semaine 32, 6 August 2026"],
+    ["{YYYY-MM-DDTHH:mm}", "2026-08-06T15:04"],
+    ["{[Week] W}", "Week 32"],
+    ["[{Q}]", "[3]"],
+  ])("read only what is in braces in %s", (pattern, text) => {
+    expect(formatPattern(pattern, at(2026, 8, 6, 15, 4), "en")).toBe(text);
+    expect(unreadable(pattern)).toBeUndefined();
+  });
+
   it("read moment.js patterns", () => {
     const time = at(2026, 8, 6, 15, 4);
     expect(formatPattern("YYYY-MM-DD HH:mm", time, "en")).toBe("2026-08-06 15:04");
@@ -346,6 +371,25 @@ describe("the texts of the bar", () => {
     expect(formatPattern("dddd, MMMM [Q]Q", time, "en")).toBe("Thursday, August Q3");
     expect(formatPattern("ddd M/D H A hh m", time, "en")).toBe("Thu 8/6 15 PM 03 4");
     expect(formatPattern("LL", time, "en")).toBe("August 6, 2026");
+    expect(formatPattern("YYYYMMDD, HHmm", time, "en")).toBe("20260806, 1504");
+    expect(formatPattern("YYYY-MM-DDTHH:mm", time, "en")).toBe("2026-08-06T15:04");
+  });
+
+  it.each([
+    ["Année YY", "Année 26"],
+    ["Anne\u0301e YY", "Anne\u0301e 26"],
+    ["N° Semaine W", "N° Semaine 32"],
+    ["Semaine du D MMMM", "Semaine du 6 August"],
+    ["Rok YYYY", "Rok 2026"],
+    ["Tydzień W", "Tydzień 32"],
+    ["saltinbanque, Minute, HOUR, SALE", "saltinbanque, Minute, HOUR, SALE"],
+    ["Cette semaine", "Cette semaine"],
+    ["YYYY年M月D日", "2026年8月6日"],
+    ["Неделя W, YYYYг.", "Неделя 32, 2026г."],
+    ["[MAMA] YYYY", "MAMA 2026"],
+    ["W[e] semaine", "32e semaine"],
+  ])("leave the words in %s as they are", (pattern, text) => {
+    expect(formatPattern(pattern, at(2026, 8, 6, 15, 4), "en")).toBe(text);
   });
 
   it.each([

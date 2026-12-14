@@ -454,17 +454,20 @@ leaves them as they are.
 
 A preset can also be a mapping:
 
-| Key           | Description                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | A built-in preset to start from, or a name of your own for the card as it is.                                                               |
-| `label`       | The text of the button. Built-in presets have one in your language.                                                                         |
-| `icon`        | An icon for the button instead of the text.                                                                                                 |
-| `range_label` | The text between the arrows: a pattern for the start of the period, or a function of its start and end as `EVAL:(start, end, hass) => "…"`. |
-| `config`      | The options of the card to change. Lists and `span` replace the card's; the rest is merged into it.                                         |
+| Key           | Description                                                                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | A built-in preset to start from, or a name of your own for the card as it is.                                                                                  |
+| `label`       | The text of the button. Built-in presets have one in your language.                                                                                            |
+| `icon`        | An icon for the button instead of the text.                                                                                                                    |
+| `range_label` | The text between the arrows, with the start of the period in braces, as in `Week {W}`, or a function of its start and end as `EVAL:(start, end, hass) => "…"`. |
+| `config`      | The options of the card to change. Lists and `span` replace the card's; the rest is merged into it.                                                            |
 
-Patterns are written as in moment.js, with `YYYY`, `YY`, `Q`, `MMMM` to `M`,
-`DD`, `D`, `dddd`, `ddd`, `WW`, `W`, `HH`, `H`, `hh`, `h`, `mm`, `m`, `A`,
-`a`, `L`, `LL`, `ll` and `[text]`: `[Week] W` gives "Week 49".
+In a `range_label`, what is in braces becomes the date and the rest stays as
+you wrote it: `Week {W}, {YYYY}` gives "Week 49, 2026". Braces take the letters
+of moment.js, one or several: `YYYY`, `YY`, `Q`, `MMMM` to `M`, `DD`, `D`,
+`dddd`, `ddd`, `WW`, `W`, `HH`, `H`, `hh`, `h`, `mm`, `m`, `A`, `a`, `L`, `LL`
+and `ll`, as in `{D MMMM}`. A text that starts with a brace needs quotes in
+YAML: `"{YYYY}"`. Patterns without braces, such as `[Week] W`, still work.
 
 Under `config`, `all_series_config` goes over every series, and `series`
 changes single ones, picked by `entity` (and `attribute`) or by `index`,
@@ -476,7 +479,7 @@ range_selector:
     - name: Live
     - name: this_year
       label: 12 months
-      range_label: YYYY
+      range_label: "{YYYY}"
       config:
         all_series_config: { type: column }
         series:

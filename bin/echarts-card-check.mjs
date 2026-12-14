@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 2dcccfb939a835bb
+// Built by pnpm run tools from sources 27f8cfc468e87217
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7495,6 +7495,18 @@ var mergeSeries = (base, own) => ({
   statistics: typeof base.statistics === "object" && typeof own.statistics === "object" ? { ...base.statistics, ...own.statistics } : own.statistics ?? base.statistics
 });
 
+// src/pattern.ts
+var BRACES = /\{([^{}]*)\}/g;
+var WORD = /\[([^\]]*)\]|[\p{Script=Latin}\p{M}]+/gu;
+var PART2 = /L{1,2}|ll|Y{4}|YY|Q|M{1,4}|D{1,2}|d{3,4}|W{1,2}|H{1,2}|h{1,2}|m{1,2}|A|a/g;
+var onlyParts = (word) => word.replace("DTH", "DH").replace(PART2, "") === "";
+var unreadable = (pattern) => [...pattern.matchAll(BRACES)].find(([, inside = ""]) => {
+  const words = [...inside.matchAll(WORD)].filter(
+    ([, literal]) => literal === void 0
+  );
+  return words.length === 0 || words.some(([word]) => !onlyParts(word));
+})?.[0];
+
 // src/format.ts
 var AGO = [
   ["week", 7 * 864e5],
@@ -7959,6 +7971,23 @@ var compilePeriod = (code2, name) => compile(code2, `range_label of ${name}`, ()
   return new Function("start", "end", "hass", `return (${code2})(start, end, hass);`);
 });
 var EVAL = /^\s*EVAL:/;
+var periodOf = (raw, name) => {
+  if (raw === void 0 || raw === null) return void 0;
+  if (typeof raw === "object") {
+    throw new Error(
+      `range_label of ${name} must be text; put it in quotes, such as "{YYYY}"`
+    );
+  }
+  const text2 = show(raw);
+  if (EVAL.test(text2)) return compilePeriod(text2.replace(EVAL, ""), name);
+  const wrong = unreadable(text2);
+  if (wrong !== void 0) {
+    throw new Error(
+      `range_label of ${name}: ${wrong} is not a date; use letters such as {YYYY}, {MMMM}, {D} or {W}`
+    );
+  }
+  return text2;
+};
 var presetOf = (raw) => {
   if (typeof raw === "string") {
     if (builtIn(raw)) return { name: raw };
@@ -7972,7 +8001,7 @@ var presetOf = (raw) => {
     name: show(name),
     label: label === void 0 ? void 0 : show(label),
     icon,
-    period: period !== void 0 && EVAL.test(show(period)) ? compilePeriod(show(period).replace(EVAL, ""), show(name)) : period,
+    period: periodOf(period, show(name)),
     options: config
   };
 };
