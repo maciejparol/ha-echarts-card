@@ -34,6 +34,7 @@ import { drawCurtain } from "./curtain";
 import { fitLabels, fitLineLabels } from "./labels";
 import { createLayer, strokeOf, type Mark } from "./layer";
 import { fitPills, type PillGeometry } from "./pills";
+import { fitRings } from "./rings";
 import { beatsOf, spotsAt, tracksOf, type Spot, type Tracked } from "./tracks";
 
 use([
@@ -356,6 +357,18 @@ export const createChart = (
     openCurtain = drawCurtain(upper, duration, left / chart.getWidth());
   };
 
+  const ringed = (option: Option) =>
+    fitRings(option, chart.getWidth(), chart.getHeight());
+  const refitRings = () => {
+    if (!painted) return;
+    const fitted = ringed(painted);
+    if (fitted === painted) return;
+    const [rings] = fitted.series as { id?: string; data?: unknown }[];
+    chart.setOption({
+      title: fitted.title,
+      series: [{ id: rings?.id, data: rings?.data }],
+    });
+  };
   const refit = () => {
     if (!painted) return;
     const series = fit(painted);
@@ -379,7 +392,7 @@ export const createChart = (
         animationDuration = 0,
         animationDurationUpdate,
       } = option as Motion;
-      const { entrance, ...given } = lighten(option);
+      const { entrance, ...given } = lighten(ringed(option));
       const curtain =
         entrance === "curtain" &&
         animation &&
@@ -398,7 +411,9 @@ export const createChart = (
       entered ||= entering;
     },
     resize: () => {
+      const size = [chart.getWidth(), chart.getHeight()].join();
       chart.resize();
+      if ([chart.getWidth(), chart.getHeight()].join() !== size) refitRings();
       refit();
       settle();
     },

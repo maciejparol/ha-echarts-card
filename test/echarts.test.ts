@@ -8,6 +8,7 @@ interface Fake {
   setOption: ReturnType<typeof vi.fn>;
   resize: ReturnType<typeof vi.fn>;
   pixel: [number, number] | undefined;
+  size: [number, number];
   getHeight: () => number;
   getWidth: () => number;
   getOption: () => Record<string, unknown>;
@@ -33,8 +34,9 @@ vi.mock("echarts/core", async (original) => ({
       setOption: vi.fn(),
       resize: vi.fn(),
       pixel: undefined,
-      getHeight: () => 200,
-      getWidth: () => 400,
+      size: [400, 200],
+      getHeight: () => fake.size[1],
+      getWidth: () => fake.size[0],
       getOption: () => ({ dataZoom: [fake.zoom] }),
       zoom: {},
       mouse: new Map(),
@@ -473,6 +475,47 @@ describe("labels inside bars", () => {
     );
     chart.resize();
     expect(drawn).toEqual([true, false, true]);
+  });
+});
+
+describe("names on the rings of a sunburst", () => {
+  beforeEach(() => {
+    fakes.length = 0;
+  });
+
+  it("are fitted again only when the card changes size", () => {
+    const chart = createChart(document.createElement("div"), "canvas");
+    const [fake] = fakes;
+    if (!fake) throw new Error("no chart");
+    const drawn: (boolean | undefined)[] = [];
+    fake.setOption.mockImplementation((option: unknown) => {
+      const { series } = option as {
+        series: { data: { label: { show?: boolean } }[] }[];
+      };
+      drawn.push(series[0]?.data[1]?.label.show);
+    });
+    fake.size = [100, 100];
+    chart.setOption({
+      series: [
+        {
+          id: "sunburst",
+          type: "sunburst",
+          radius: ["24%", "94%"],
+          label: { rotate: "radial", fontSize: 11 },
+          data: [
+            { name: "House", value: 95, children: [{ name: "Kitchen", value: 95 }] },
+            { name: "Workshop", value: 5 },
+          ],
+        },
+      ],
+    });
+    chart.resize();
+    expect(drawn).toEqual([false]);
+    fake.resize.mockImplementation(() => {
+      fake.size = [600, 600];
+    });
+    chart.resize();
+    expect(drawn).toEqual([false, undefined]);
   });
 });
 
