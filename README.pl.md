@@ -246,6 +246,22 @@ napiszesz. W klamrach działają m.in. `YYYY` (rok), `MMMM` (nazwa miesiąca),
 weź w cudzysłów: `"{YYYY}"`. Wszystkie symbole i pozostałe opcje są w
 [README.md](README.md#switching-periods).
 
+### Przesuwanie przycisków narzędzi
+
+Przyciski z `show.toolbox` są nad wykresem, po prawej. Przesuwa je
+`echarts_options`, które przyjmuje każdą
+[opcję ECharts](https://echarts.apache.org/en/option.html). Pod wykresem, z
+miejscem dla nich:
+
+```yaml
+show: { toolbox: true }
+echarts_options:
+  toolbox: { top: auto, bottom: 0 }
+  grid: { top: 12, bottom: 52 }
+```
+
+Po lewej: `toolbox: { left: 0, right: auto }`.
+
 ## Przesiadka z apexcharts-card
 
 Zmień typ na `custom:echarts-card`, a `apex_config` na `echarts_options`
