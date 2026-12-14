@@ -453,12 +453,19 @@ export const buildRadar = (context: BuildContext): Json => {
   };
 };
 
+export const flows = ({ config, data }: Pick<BuildContext, "config" | "data">) =>
+  config.series.flatMap((series) => {
+    const { index, source, show } = series;
+    const size = Math.abs(data[index]?.value ?? 0);
+    if (!source || !show.in_chart || size === 0 || size < config.minFlow) return [];
+    return [{ series, source, size }];
+  });
+
 export const buildSankey = (context: BuildContext): Json => {
   const { theme, names, colors, fmt } = context;
   const shown = visible(context);
   const unitOf = shared(context, shown);
   const nodes = new Map<string, { color: string; entity?: string }>();
-  const links: Json[] = [];
   let extra = shown.length;
   const nodeFor = (name: string, color?: string, entity?: string) => {
     const known = nodes.get(name);
@@ -475,17 +482,13 @@ export const buildSankey = (context: BuildContext): Json => {
     const name = names[series.index] ?? series.entity;
     nodeFor(name, colors[series.index], series.entity);
   }
-  for (const series of shown) {
-    if (!series.source) continue;
-    nodeFor(series.source);
-    const value = context.data[series.index]?.value ?? null;
-    if (value === null || value === 0) continue;
-    links.push({
-      source: series.source,
-      target: names[series.index] ?? series.entity,
-      value: Math.abs(value),
-    });
-  }
+  for (const series of shown) if (series.source) nodeFor(series.source);
+  const links = flows(context).map(({ series, source, size }) => ({
+    source,
+    target: names[series.index] ?? series.entity,
+    value: size,
+  }));
+  const used = new Set(links.flatMap(({ source, target }) => [source, target]));
   const format = (value: number) =>
     unitOf === undefined
       ? fmt.number(value)
@@ -525,11 +528,13 @@ export const buildSankey = (context: BuildContext): Json => {
         layoutIterations: 64,
         draggable: false,
         emphasis: { focus: "adjacency" },
-        data: [...nodes].map(([name, node]) => ({
-          name,
-          entity: node.entity,
-          itemStyle: { color: node.color, borderWidth: 0 },
-        })),
+        data: [...nodes]
+          .filter(([name]) => used.has(name))
+          .map(([name, node]) => ({
+            name,
+            entity: node.entity,
+            itemStyle: { color: node.color, borderWidth: 0 },
+          })),
         links,
         lineStyle: { color: "gradient", curveness: 0.5, opacity: 0.35 },
         label: {

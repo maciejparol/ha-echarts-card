@@ -277,7 +277,25 @@ series:
     source: House
 ```
 
-Each series is a flow from `source` into the node with the series' name.
+Each series is a flow from `source` into the node with the series' name. A
+node that nothing flows through is left out until something does. To leave out
+small flows too, set the smallest one to show, such as `min_flow: 0.1`.
+
+A negative value is drawn by its size, in the same direction. For a battery
+whose power is negative while it charges, add a series for each direction; the
+one at zero is left out:
+
+```yaml
+series:
+  - entity: sensor.battery_power
+    name: House
+    source: Battery
+    transform: return Math.max(x, 0);
+  - entity: sensor.battery_power
+    name: Battery
+    source: House
+    transform: return Math.max(-x, 0);
+```
 
 ### Correlation
 
@@ -415,6 +433,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `collection_key`                                 | the dashboard's   | The date picker to follow, when it has a `collection_key` of its own: the same one as on the picker.                                 |
 | `tap_action`, `hold_action`, `double_tap_action` | more info         | [Actions](https://www.home-assistant.io/dashboards/actions/) for the title, and for every series that sets none of its own.          |
 | `bin_size`                                       | auto              | Histograms: the width of each bar, in the series' unit.                                                                              |
+| `min_flow`                                       | `0`               | Sankeys: leave out flows smaller than this, in the series' unit.                                                                     |
 | `echarts_options`                                |                   | Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](#echarts_options).              |
 
 ### Switching periods

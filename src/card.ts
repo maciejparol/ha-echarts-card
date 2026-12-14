@@ -33,6 +33,7 @@ import {
 import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
 import { formatSeriesValue, thresholdColor } from "./options/common";
+import { flows } from "./options/single";
 import { isPast, periodLabel, presetLabel, stepped } from "./range";
 import { computeSpan, type Span } from "./span";
 import { cardStyles } from "./styles";
@@ -759,6 +760,8 @@ export class EChartsCard extends LitElement {
     const computed = this.computed.filter(
       (_, index) => !this.config?.series[index]?.role,
     );
+    if (chartType === "sankey" && this.config)
+      return flows({ config: this.config, data: this.computed }).length === 0;
     if (SINGLE_VALUE.has(chartType))
       return computed.every((data) => data.value === null);
     if (chartType === "timeline") return computed.every((data) => !data.states?.length);

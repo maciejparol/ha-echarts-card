@@ -130,5 +130,6 @@ export const it: Record<Key, string> = {
   "editor.stack_type": "Tipo di impilamento",
   "editor.hours_12": "Formato 12 ore",
   "editor.bin_size": "Larghezza delle barre dell'istogramma",
+  "editor.min_flow": "Flusso minimo del sankey",
   "editor.all_series_config": "Opzioni per tutte le serie",
 };

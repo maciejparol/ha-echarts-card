@@ -605,6 +605,8 @@ const readConfig = (input: unknown): Config => {
   const binSize = finite(raw.bin_size, "bin_size");
   if (binSize !== undefined && binSize <= 0)
     throw new Error("bin_size must be positive");
+  const minFlow = finite(raw.min_flow, "min_flow") ?? 0;
+  if (minFlow < 0) throw new Error("min_flow must not be negative");
 
   return {
     raw,
@@ -659,6 +661,7 @@ const readConfig = (input: unknown): Config => {
           }
         : undefined,
     binSize,
+    minFlow,
     echartsOptions: raw.echarts_options,
   };
 };

@@ -225,6 +225,8 @@ describe("normalizeConfig", () => {
     [{ chart_type: "pyramid" }, /chart_type/],
     [{ span: { start: "day", end: "day" } }, /span/],
     [{ graph_span: "soon" }, /duration/],
+    [{ min_flow: -1 }, /min_flow must not be negative/],
+    [{ min_flow: "0.1" }, /min_flow must be a number/],
     [{ series: [{ entity: "sensor.a", type: "bubble" }] }, /type of sensor.a/],
     [{ series: [{ entity: "sensor.a", group_by: { func: "mode" } }] }, /group_by func/],
     [{ series: [{ entity: "sensor.a", transform: "return (" }] }, /Invalid transform/],

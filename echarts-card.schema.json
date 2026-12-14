@@ -473,6 +473,13 @@
           "description": "Histograms: the width of each bar, in the series' unit. Default: auto.",
           "markdownDescription": "Histograms: the width of each bar, in the series' unit.\n\nDefault: auto."
         },
+        "min_flow": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Sankeys: leave out flows smaller than this, in the series' unit. Default: 0.",
+          "markdownDescription": "Sankeys: leave out flows smaller than this, in the series' unit.\n\nDefault: `0`.",
+          "default": 0
+        },
         "echarts_options": {
           "type": "object",
           "additionalProperties": true,
@@ -1557,6 +1564,10 @@
         "bin_size": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "min_flow": {
+          "type": "number",
+          "minimum": 0
         },
         "echarts_options": {
           "type": "object",

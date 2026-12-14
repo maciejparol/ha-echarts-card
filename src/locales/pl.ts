@@ -130,5 +130,6 @@ export const pl: Record<Key, string> = {
   "editor.stack_type": "Rodzaj stosu",
   "editor.hours_12": "Zegar 12-godzinny",
   "editor.bin_size": "Szerokość słupka histogramu",
+  "editor.min_flow": "Najmniejszy przepływ sankey",
   "editor.all_series_config": "Opcje dla każdej serii",
 };

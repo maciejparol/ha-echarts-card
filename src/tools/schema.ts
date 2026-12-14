@@ -409,6 +409,7 @@ const CARD = {
   energy_date_selection: flag,
   collection_key: text,
   bin_size: { type: "number", exclusiveMinimum: 0 },
+  min_flow: { type: "number", minimum: 0 },
   echarts_options: anything,
   tap_action: action,
   hold_action: action,
