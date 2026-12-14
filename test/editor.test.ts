@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { normalizeConfig } from "../src/config";
 import { configForm, defaultsOf } from "../src/editor";
 import { EChartsCardEditor, EDITOR_TYPE } from "../src/editor-element";
@@ -191,7 +191,12 @@ describe("the visual editor", () => {
       computeLabel: (item: Node) => string;
     }
 
-    const open = async (config: Record<string, unknown>, version = "2026.12.0") => {
+    const open = async (
+      config: Record<string, unknown>,
+      version = "2026.12.0",
+      callWS: (message: Record<string, unknown>) => Promise<unknown> = () =>
+        Promise.resolve([]),
+    ) => {
       if (!customElements.get(EDITOR_TYPE)) {
         customElements.define(EDITOR_TYPE, EChartsCardEditor);
       }
@@ -203,7 +208,7 @@ describe("the visual editor", () => {
         saved.push(next);
         editor.setConfig(next);
       });
-      const hass = fakeHass();
+      const hass = fakeHass([], callWS);
       editor.hass = { ...hass, config: { ...hass.config, version } };
       editor.setConfig(config);
       document.body.append(editor);
@@ -314,6 +319,56 @@ describe("the visual editor", () => {
         const recent = await open(config, version);
         expect(recent.form().data.series).not.toEqual(config.series);
       }
+    });
+
+    it("offers statistics without an entity for the series", async () => {
+      const callWS = vi.fn(() =>
+        Promise.resolve([{ statistic_id: "opower:energy", name: "Electricity" }]),
+      );
+      const config = {
+        type: "custom:echarts-card",
+        series: [{ entity: "opower:energy" }],
+      };
+      const { editor, form } = await open(config, undefined, callWS);
+      const entity = () => {
+        const series = form().schema.find((node) => node.name === "series");
+        return fieldsOf(series?.selector).entity?.selector;
+      };
+      await vi.waitFor(() => {
+        expect(entity()).toEqual({
+          entity: {
+            extra_options: [
+              {
+                id: "opower:energy",
+                primary: "Electricity",
+                secondary: "opower:energy",
+                icon_path: expect.any(String) as string,
+                sorting_label: "Electricity_opower:energy",
+                search_labels: {
+                  entityName: "Electricity",
+                  friendlyName: "Electricity",
+                  entityId: "opower:energy",
+                },
+              },
+            ],
+          },
+        });
+      });
+      const { schema } = form();
+      editor.hass = { ...fakeHass([], callWS) };
+      editor.setConfig({ ...config, title: "A" });
+      await editor.updateComplete;
+      expect(form().schema).toBe(schema);
+      expect(callWS).toHaveBeenCalledTimes(1);
+    });
+
+    it("works without the recorder", async () => {
+      const callWS = vi.fn(() => Promise.reject(new Error("Unknown command")));
+      const config = { type: "custom:echarts-card", series: [{ entity: "sensor.a" }] };
+      const { editor, form } = await open(config, undefined, callWS);
+      await editor.updateComplete;
+      expect(callWS).toHaveBeenCalledTimes(1);
+      expect(form().data).toEqual(config);
     });
 
     it("opens for a configuration with mistakes", async () => {

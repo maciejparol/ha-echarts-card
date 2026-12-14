@@ -720,7 +720,9 @@ ECharts options, `all_series_config`, state colors and the `config` of a
 preset are fields for YAML.
 
 The editor writes only what you change, and leaves the rest of the YAML as
-you wrote it. A name made of parts is shown as JSON.
+you wrote it. A name made of parts is shown as JSON. Before Home Assistant
+2026.5, [statistics without an entity](#statistics-without-an-entity) can only
+be added in YAML.
 
 ## Checking configurations
 
@@ -929,7 +931,8 @@ series:
 
 Some integrations, such as Opower or Tibber, write long-term statistics
 without making an entity for them. Their ids have a colon instead of a dot;
-find yours in **Developer tools → Statistics**. Use one as the `entity` of a
+find yours in **Developer tools → Statistics**, or in the list of entities in
+the visual editor, from Home Assistant 2026.5. Use one as the `entity` of a
 series: its name and unit come from the statistic, `statistics` is on by
 itself, and shows the `change` of what adds up, such as energy, and the
 `mean` of the rest. Suppliers often send them a day or two late, so pick a
