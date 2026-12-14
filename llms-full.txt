@@ -402,6 +402,16 @@ or the preset once more, to come back to now. Instead of `true` it takes:
 | `show_range` | `true` | The text between the arrows. |
 | `max` | `0` | How many steps past now they may go, such as for forecasts. |
 
+They go under `navigation`, not directly under `range_selector`:
+
+```yaml
+range_selector:
+  navigation:
+    step: 1d
+    show_range: false
+  presets: [last_24h, last_7d]
+```
+
 A period that has ended is loaded once and then left as it is, and donuts and
 gauges show the last value in it. The card opens on its default again when
 the page is reloaded.
