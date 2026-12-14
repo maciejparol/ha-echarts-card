@@ -276,7 +276,22 @@ series:
 klamrach, zamienia się w datę początku okresu, a reszta zostaje tak, jak ją
 napiszesz. W klamrach działają m.in. `YYYY` (rok), `MMMM` (nazwa miesiąca),
 `D` (dzień), `W` (tydzień) i `Q` (kwartał). Tekst, który zaczyna się od klamry,
-weź w cudzysłów: `"{YYYY}"`. Wszystkie symbole i pozostałe opcje są w
+weź w cudzysłów: `"{YYYY}"`.
+
+Zamiast `true` można podać w `navigation` opcje strzałek: `step` to długość
+kroku, `show_range: false` ukrywa tekst między nimi, a `max` to liczba kroków,
+o które można wyjść w przyszłość. Wpisuje się je pod `navigation`, a nie
+bezpośrednio pod `range_selector`:
+
+```yaml
+range_selector:
+  navigation:
+    step: 1d
+    show_range: false
+  presets: [last_24h, last_7d]
+```
+
+Wszystkie symbole i pozostałe opcje są w
 [README.md](README.md#switching-periods).
 
 ### Przesuwanie przycisków narzędzi
