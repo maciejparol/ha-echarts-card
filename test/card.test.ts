@@ -179,6 +179,48 @@ describe("echarts-card", () => {
     expect(text).toContain("Living room");
   });
 
+  it.each([
+    ["21.5", 1, "0.0 °C"],
+    ["21.46", 1, "0.0 °C"],
+    ["21.54", 1, "0.0 °C"],
+    ["21.56", 1, "▼ 0.1 °C"],
+    ["21.44", 1, "▲ 0.1 °C"],
+    ["21.46", 2, "▲ 0.04 °C"],
+  ])(
+    "shows a change from %s with %d decimals as %s",
+    async (first, float_precision, shown) => {
+      const start = { s: first, lu: (NOW - 2 * HOUR) / 1000 };
+      const loaded = {
+        "sensor.temperature": [start, history["sensor.temperature"][1]],
+      };
+      const card = await mount(
+        { series: [{ entity: "sensor.temperature", float_precision }] },
+        fakeHass([temperature("21.5", NOW - HOUR)], () => Promise.resolve(loaded)),
+      );
+      expect(header(card)).toContain("21.5");
+      const trend = card.shadowRoot?.querySelector(".trend")?.textContent;
+      expect(trend?.replace(/\s+/g, " ").trim()).toBe(shown);
+    },
+  );
+
+  it("shows no change for a single value, which has nothing to compare with", async () => {
+    const trends = async (config: Record<string, unknown>) => {
+      const card = await mount(
+        { header: { show_states: true }, ...config },
+        fakeHass([temperature("21.5", NOW - HOUR)], () => Promise.resolve(history)),
+      );
+      expect(header(card)).toContain("21.5");
+      return card.shadowRoot?.querySelectorAll(".trend").length;
+    };
+    const series = [{ entity: "sensor.temperature", show: { in_header: true } }];
+    const days = { func: "last", duration: "30d" };
+    expect(await trends({ chart_type: "gauge", series })).toBe(0);
+    expect(
+      await trends({ series: [{ ...series[0], type: "column", group_by: days }] }),
+    ).toBe(0);
+    expect(await trends({ series })).toBe(1);
+  });
+
   it("adds new states as they come, without loading the history again", async () => {
     const callWS = vi.fn(() => Promise.resolve(history));
     const card = await mount(

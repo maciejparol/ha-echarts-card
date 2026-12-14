@@ -100,7 +100,9 @@ describe("wind rose", () => {
       );
       const label = (option.radiusAxis as Json).axisLabel as {
         formatter: (value: number) => string;
+        verticalAlign: string;
       };
+      expect(label.verticalAlign).toBe("top");
       return (values: number[]) => values.map(label.formatter);
     };
     const north = scale([

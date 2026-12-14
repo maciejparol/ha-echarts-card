@@ -713,7 +713,11 @@ export class EChartsCard extends LitElement {
     const delta =
       config?.header.showTrend && data.value !== null && data.first !== null
         ? data.value - data.first
-        : 0;
+        : null;
+    const flat =
+      delta !== null &&
+      fmt.number(Math.abs(delta), decimals) === fmt.number(0, decimals);
+    const arrow = delta === null || flat ? "" : delta > 0 ? "▲ " : "▼ ";
     const press = this.pressable(
       this.target(`state-${series.id}`, series.entity, series.actions),
     );
@@ -737,10 +741,9 @@ export class EChartsCard extends LitElement {
         ${data.value === null ? "—" : fmt.number(data.value, decimals)}
         <span class="unit">${context.units[index] ?? ""}</span>
         ${
-          delta
+          delta !== null
             ? html`<span class="trend"
-                >${delta > 0 ? "▲" : "▼"}
-                ${fmt.value(Math.abs(delta), context.units[index], decimals)}</span
+                >${arrow}${fmt.value(Math.abs(delta), context.units[index], decimals)}</span
               >`
             : nothing
         }
