@@ -131,5 +131,6 @@ export const fr: Record<Key, string> = {
   "editor.stack_type": "Type d'empilement",
   "editor.hours_12": "Format 12 heures",
   "editor.bin_size": "Largeur des barres de l'histogramme",
+  "editor.min_flow": "Flux minimal du sankey",
   "editor.all_series_config": "Options pour toutes les séries",
 };

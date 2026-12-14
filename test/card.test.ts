@@ -1117,6 +1117,29 @@ describe("echarts-card", () => {
     expect(title()).toBe("Tabela danych");
   });
 
+  it("says there is no data while nothing flows in a sankey", async () => {
+    const card = await mount(
+      {
+        chart_type: "sankey",
+        min_flow: 0.5,
+        series: [{ entity: "sensor.temperature", source: "Grid" }],
+      },
+      fakeHass([temperature("0", NOW)]),
+    );
+    const overlay = () => card.shadowRoot?.querySelector(".overlay")?.textContent;
+    expect(overlay()).toContain("No data");
+    expect(firstSeriesData()).toEqual([]);
+    card.hass = fakeHass([temperature("0.4", NOW + 1_000)]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await card.updateComplete;
+    expect(overlay()).toContain("No data");
+    card.hass = fakeHass([temperature("2", NOW + 2_000)]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await card.updateComplete;
+    expect(overlay()).toBeUndefined();
+    expect(firstSeriesData()).toHaveLength(2);
+  });
+
   it("shows a gauge from the current state without loading history", async () => {
     const callWS = vi.fn(() => Promise.resolve({}));
     await mount(

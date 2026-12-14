@@ -191,6 +191,37 @@ series:
 ```
 
 ```yaml
+# Dokąd popłynęła dziś energia; bez przepływów poniżej 0,1 kWh
+type: custom:echarts-card
+chart_type: sankey
+min_flow: 0.1
+series:
+  - { entity: sensor.siec_dzis, name: Dom, source: Sieć }
+  - { entity: sensor.fotowoltaika_dzis, name: Dom, source: Fotowoltaika }
+  - { entity: sensor.pompa_ciepla_dzis, name: Pompa ciepła, source: Dom }
+  - { entity: sensor.samochod_dzis, name: Samochód, source: Dom }
+```
+
+Węzeł, przez który nic nie płynie, znika z wykresu, dopóki coś nie popłynie.
+`min_flow` ukrywa też przepływy mniejsze niż podana wartość.
+
+Ujemna wartość jest rysowana według wielkości, w tę samą stronę. Dla baterii,
+której moc jest ujemna podczas ładowania, dodaj po serii na kierunek; ta z
+zerem znika:
+
+```yaml
+series:
+  - entity: sensor.bateria_moc
+    name: Dom
+    source: Bateria
+    transform: return Math.max(x, 0);
+  - entity: sensor.bateria_moc
+    name: Bateria
+    source: Dom
+    transform: return Math.max(-x, 0);
+```
+
+```yaml
 # Kiedy grzała pompa ciepła i jaka była temperatura zadana
 type: custom:echarts-card
 mark_areas:

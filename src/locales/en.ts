@@ -128,6 +128,7 @@ export const en = {
   "editor.stack_type": "Stacking",
   "editor.hours_12": "12-hour clock",
   "editor.bin_size": "Histogram bar width",
+  "editor.min_flow": "Smallest sankey flow",
   "editor.all_series_config": "Options for every series",
 };
 

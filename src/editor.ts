@@ -286,6 +286,10 @@ export const configForm = (t: Localize) => {
             name: "bin_size",
             selector: { number: { min: 0, step: 0.1, mode: "box" } },
           },
+          {
+            name: "min_flow",
+            selector: { number: { min: 0, step: "any", mode: "box" } },
+          },
         ]),
         { name: "all_series_config", selector: { object: {} } },
         { name: "echarts_options", selector: { object: {} } },

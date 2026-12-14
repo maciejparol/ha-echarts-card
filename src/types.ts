@@ -264,6 +264,7 @@ export interface CardConfig extends ActionsConfig {
   energy_date_selection?: boolean;
   collection_key?: string;
   bin_size?: number;
+  min_flow?: number;
   echarts_options?: Record<string, unknown>;
 }
 
@@ -400,6 +401,7 @@ export interface Config {
   group?: string;
   energy?: { key: string };
   binSize?: number;
+  minFlow: number;
   echartsOptions?: Record<string, unknown>;
 }
 

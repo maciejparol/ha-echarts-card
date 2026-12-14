@@ -131,5 +131,6 @@ export const de: Record<Key, string> = {
   "editor.stack_type": "Stapelart",
   "editor.hours_12": "12-Stunden-Format",
   "editor.bin_size": "Balkenbreite im Histogramm",
+  "editor.min_flow": "Kleinster Sankey-Fluss",
   "editor.all_series_config": "Optionen für alle Reihen",
 };

@@ -130,5 +130,6 @@ export const nl: Record<Key, string> = {
   "editor.stack_type": "Stapeltype",
   "editor.hours_12": "12-uursklok",
   "editor.bin_size": "Breedte van de histogrambalken",
+  "editor.min_flow": "Kleinste stroom in de sankey",
   "editor.all_series_config": "Opties voor alle reeksen",
 };

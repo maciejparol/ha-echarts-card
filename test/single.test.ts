@@ -256,8 +256,10 @@ describe("radar", () => {
 });
 
 describe("sankey", () => {
-  const sankey = (series: Json[], values: ReturnType<typeof valued>) =>
-    buildOption(buildContext({ chart_type: "sankey", series }, values));
+  const sankey = (series: Json[], values: ReturnType<typeof valued>, raw: Json = {}) =>
+    buildOption(buildContext({ chart_type: "sankey", series, ...raw }, values));
+  const nodesOf = (option: Json) =>
+    (seriesOf(option)[0]?.data as Json[]).map((node) => node.name);
 
   it("links only what flows, by its size", () => {
     const option = sankey(
@@ -273,12 +275,53 @@ describe("sankey", () => {
       { source: "Grid", target: "A", value: 10 },
       { source: "House", target: "C", value: 5 },
     ]);
-    expect((flow?.data as Json[]).map((node) => node.name)).toEqual([
-      "A",
-      "B",
-      "C",
-      "Grid",
-      "House",
+    expect(nodesOf(option)).toEqual(["A", "C", "Grid", "House"]);
+  });
+
+  it("leaves out nodes that nothing flows through, and keeps the others' colors", () => {
+    const series = [
+      { ...A, source: "Grid" },
+      { ...B, source: "Solar" },
+      { ...C, source: "Grid" },
+    ];
+    const colorsOf = (option: Json) =>
+      new Map(
+        (seriesOf(option)[0]?.data as Json[]).map((node) => [
+          node.name,
+          (node.itemStyle as Json).color,
+        ]),
+      );
+    const all = colorsOf(sankey(series, valued(10, 20, 5)));
+    const some = colorsOf(sankey(series, valued(10, 0, 5)));
+    expect([...some.keys()]).toEqual(["A", "C", "Grid"]);
+    expect([...some].map(([name]) => all.get(name))).toEqual([...some.values()]);
+    expect(nodesOf(sankey(series, valued(0, 0, null)))).toEqual([]);
+  });
+
+  it("turns a battery around with a series for each direction", () => {
+    const series = [
+      { ...A, name: "House", source: "Battery" },
+      { ...B, name: "Battery", source: "House" },
+    ];
+    const linksOf = (option: Json) => seriesOf(option)[0]?.links;
+    expect(linksOf(sankey(series, valued(2, 0)))).toEqual([
+      { source: "Battery", target: "House", value: 2 },
+    ]);
+    expect(linksOf(sankey(series, valued(0, 2)))).toEqual([
+      { source: "House", target: "Battery", value: 2 },
+    ]);
+  });
+
+  it("leaves out flows smaller than min_flow", () => {
+    const series = [
+      { ...A, source: "Grid" },
+      { ...B, source: "A" },
+      { ...C, source: "A" },
+    ];
+    const option = sankey(series, valued(-10, 0.1, 0.09), { min_flow: 0.1 });
+    expect(nodesOf(option)).toEqual(["A", "B", "Grid"]);
+    expect((seriesOf(option)[0]?.links as Json[]).map((link) => link.value)).toEqual([
+      10, 0.1,
     ]);
   });
 

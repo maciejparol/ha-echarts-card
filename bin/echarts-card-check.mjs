@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 27f8cfc468e87217
+// Built by pnpm run tools from sources 5e62460858029467
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -8159,6 +8159,8 @@ var readConfig = (input) => {
   const binSize = finite(raw.bin_size, "bin_size");
   if (binSize !== void 0 && binSize <= 0)
     throw new Error("bin_size must be positive");
+  const minFlow = finite(raw.min_flow, "min_flow") ?? 0;
+  if (minFlow < 0) throw new Error("min_flow must not be negative");
   return {
     raw,
     title,
@@ -8203,6 +8205,7 @@ var readConfig = (input) => {
       key: raw.collection_key === void 0 ? DEFAULT_COLLECTION : show(raw.collection_key)
     } : void 0,
     binSize,
+    minFlow,
     echartsOptions: raw.echarts_options
   };
 };
@@ -8537,6 +8540,7 @@ var CARD = {
   energy_date_selection: flag,
   collection_key: text,
   bin_size: { type: "number", exclusiveMinimum: 0 },
+  min_flow: { type: "number", minimum: 0 },
   echarts_options: anything,
   tap_action: action,
   hold_action: action,
