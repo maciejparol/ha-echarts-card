@@ -20,6 +20,7 @@ import {
   thresholdColor,
   thresholdPieces,
   tooltipRow,
+  tooltipRule,
   tooltipStyle,
   tooltipTitle,
   visible,
@@ -1050,10 +1051,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
     return (
       (title ? tooltipTitle(title) : "") +
       rows.join("") +
-      (totals.length
-        ? `<div style="border-top:1px solid ${alpha(theme.secondary, 0.25)};margin-top:4px"></div>` +
-          totals.join("")
-        : "") +
+      (totals.length ? tooltipRule(theme.secondary) + totals.join("") : "") +
       areas.join("")
     );
   };
