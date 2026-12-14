@@ -1,3 +1,4 @@
+import { canBend, shorten, type Arc } from "./arcs";
 import { textWidth } from "./labels";
 
 type Json = Record<string, unknown>;
@@ -5,7 +6,9 @@ type Json = Record<string, unknown>;
 interface Ring {
   name?: string;
   value?: number;
-  label?: Json;
+  label?: Json & { color?: string };
+  emphasis?: Json;
+  arc?: Arc;
   children?: Ring[];
 }
 
@@ -13,7 +16,13 @@ interface Sunburst {
   type?: string;
   radius?: unknown;
   data?: Ring[];
-  label?: { fontSize?: number; rotate?: unknown; width?: unknown };
+  label?: {
+    rotate?: unknown;
+    fontSize?: number;
+    fontWeight?: string | number;
+    fontFamily?: string;
+    minAngle?: number;
+  };
 }
 
 interface Title {
@@ -21,6 +30,15 @@ interface Title {
   textStyle?: { fontSize?: number };
 }
 
+const FITTED = new Set([
+  "rotate",
+  "fontSize",
+  "fontWeight",
+  "fontFamily",
+  "minAngle",
+  "overflow",
+]);
+const HIDDEN = { show: false };
 const EDGE = 4;
 const TRUNCATION_MARGIN = 1;
 const SMALLEST_LABEL = 18;
@@ -63,19 +81,21 @@ export const fitRings = <T extends Json>(
   const [inner, outer] = (Array.isArray(series.radius) ? series.radius : []).map(
     shareOf,
   );
-  const size = label?.fontSize;
-  if (
-    inner === undefined ||
-    outer === undefined ||
-    size === undefined ||
-    label?.rotate !== "radial" ||
-    label.width !== undefined
-  ) {
-    return option;
-  }
+  if (inner === undefined || outer === undefined) return option;
   const half = Math.min(width, height) / 2;
   const family = (option.textStyle as { fontFamily?: string } | undefined)?.fontFamily;
   const font = family ?? "sans-serif";
+  const title = fitTotal(option.title, half * inner, font);
+  const size = label?.fontSize;
+  if (
+    size === undefined ||
+    label?.rotate !== "radial" ||
+    Object.keys(label).some((key) => !FITTED.has(key))
+  ) {
+    return title === option.title ? option : { ...option, title };
+  }
+  const nameFont = `${label.fontWeight ?? "normal"} ${size}px ${label.fontFamily ?? font}`;
+  const smallest = ((label.minAngle ?? 0) * Math.PI) / 180;
   const thick = (half * (outer - inner)) / levelsOf(data);
   const total = data.reduce((sum, { value = 0 }) => sum + value, 0);
   const across = thick - 2 * EDGE;
@@ -92,26 +112,45 @@ export const fitRings = <T extends Json>(
 
   const fitted = (ring: Ring, level: number): Ring => {
     const from = half * inner + thick * level;
-    const bent = along(from, total ? (2 * Math.PI * (ring.value ?? 0)) / total : 0);
-    const needed = textWidth(ring.name ?? "", `${size}px ${font}`);
+    const angle = total ? (2 * Math.PI * (ring.value ?? 0)) / total : 0;
+    const name = ring.name ?? "";
+    const curved = canBend(name);
+    const bent = curved
+      ? Math.min(angle, Math.PI) * (from + thick / 2) - 2 * EDGE
+      : along(from, angle);
+    const needed = textWidth(name, nameFont);
     const tangential = bent >= needed || bent > across;
     const room = tangential ? bent : across;
     const fits = room >= needed;
+    const legible = fits || room >= SMALLEST_LABEL;
+    const children = ring.children?.map((child) => fitted(child, level + 1));
+    if (curved && tangential) {
+      const shown = angle >= smallest && thick >= size && legible;
+      const text = shown ? shorten(name, room, nameFont) : "";
+      return {
+        ...ring,
+        label: { ...ring.label, ...HIDDEN },
+        emphasis: { label: HIDDEN },
+        arc: text ? { text, font: nameFont, color: ring.label?.color } : undefined,
+        children,
+      };
+    }
     return {
       ...ring,
+      ...(legible ? {} : { emphasis: { label: HIDDEN } }),
       label: {
         ...ring.label,
         rotate: tangential ? "tangential" : "radial",
         width: fits ? Math.ceil(needed) + TRUNCATION_MARGIN : Math.floor(room),
-        ...(fits || room >= SMALLEST_LABEL ? {} : { show: false }),
+        ...(legible ? {} : HIDDEN),
       },
-      children: ring.children?.map((child) => fitted(child, level + 1)),
+      children,
     };
   };
 
   return {
     ...option,
-    title: fitTotal(option.title, half * inner, font),
+    title,
     series: [
       { ...series, data: data.map((ring) => fitted(ring, 0)) },
       ...list.slice(1),
