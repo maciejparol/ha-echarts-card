@@ -1,3 +1,4 @@
+import { textWidth } from "../labels";
 import { alpha } from "../theme";
 import {
   baseOption,
@@ -236,14 +237,15 @@ export const buildGauge = (context: BuildContext): Json => {
           pointer: { show: false },
           anchor: { show: false },
           axisTick: { show: false },
-          splitLine: { show: false },
+          splitLine: { show: false, length: 0, distance: 0 },
           axisLabel: {
             show: true,
-            distance: 22,
+            distance: -2,
+            lineHeight: 26,
             color: theme.secondary,
             fontSize: 10,
             formatter: (tick: number) =>
-              tick === min || tick === max ? fmt.compact(tick, decimals) : "",
+              tick === min || tick === max ? `\n${fmt.compact(tick, decimals)}` : "",
           },
           splitNumber: 1,
           title: {
@@ -453,6 +455,11 @@ export const buildRadar = (context: BuildContext): Json => {
   };
 };
 
+const NODE_NAME = 11;
+const NODE_VALUE = 13;
+const NODE_LABEL = 120;
+const NODE_MARGIN = 14;
+
 export const flows = ({ config, data }: Pick<BuildContext, "config" | "data">) =>
   config.series.flatMap((series) => {
     const { index, source, show } = series;
@@ -494,6 +501,19 @@ export const buildSankey = (context: BuildContext): Json => {
       ? fmt.number(value)
       : formatSeriesValue(context, unitOf, value);
 
+  const sources = new Set(links.map(({ source }) => source));
+  const ends = new Map<string, number>();
+  for (const { target, value } of links) {
+    if (!sources.has(target)) ends.set(target, (ends.get(target) ?? 0) + value);
+  }
+  const widest = Math.max(
+    0,
+    ...[...ends].flatMap(([name, value]) => [
+      textWidth(name, `${NODE_NAME}px ${theme.font}`),
+      textWidth(format(value), `700 ${NODE_VALUE}px ${theme.font}`),
+    ]),
+  );
+
   return {
     ...baseOption(context),
     tooltip: {
@@ -519,7 +539,7 @@ export const buildSankey = (context: BuildContext): Json => {
         id: "sankey",
         type: "sankey",
         left: 8,
-        right: "20%",
+        right: Math.min(Math.ceil(widest), NODE_LABEL) + NODE_MARGIN,
         top: 12,
         bottom: 12,
         nodeWidth: 14,
@@ -540,11 +560,18 @@ export const buildSankey = (context: BuildContext): Json => {
         label: {
           color: theme.text,
           fontSize: 12,
+          width: NODE_LABEL,
+          overflow: "truncate",
           formatter: (params: { name?: string; value?: number }) =>
             `{name|${params.name ?? ""}}\n{value|${format(params.value ?? 0)}}`,
           rich: {
-            name: { color: theme.secondary, fontSize: 11, lineHeight: 15 },
-            value: { color: theme.text, fontSize: 13, fontWeight: 700, lineHeight: 17 },
+            name: { color: theme.secondary, fontSize: NODE_NAME, lineHeight: 15 },
+            value: {
+              color: theme.text,
+              fontSize: NODE_VALUE,
+              fontWeight: 700,
+              lineHeight: 17,
+            },
           },
         },
       },

@@ -117,9 +117,9 @@ describe("gauge", () => {
       expect(format(empty?.detail)(5)).toBe("{value|—}");
     });
 
-    it("labels only both ends of its scale", () => {
+    it("labels only both ends of its scale, a line below them", () => {
       const label = format(dial?.axisLabel);
-      expect([0, 25, 50].map(label)).toEqual(["0", "", "50"]);
+      expect([0, 25, 50].map(label)).toEqual(["\n0", "", "\n50"]);
     });
 
     it("colors its value and its track by thresholds", () => {
@@ -296,6 +296,18 @@ describe("sankey", () => {
     expect([...some.keys()]).toEqual(["A", "C", "Grid"]);
     expect([...some].map(([name]) => all.get(name))).toEqual([...some.values()]);
     expect(nodesOf(sankey(series, valued(0, 0, null)))).toEqual([]);
+  });
+
+  it("leaves room for the labels of the last nodes, up to a limit", () => {
+    const roomFor = (name: string, source = "Grid") =>
+      seriesOf(sankey([{ ...A, name, source }], valued(10)))[0]?.right as number;
+    expect(roomFor("Everything else")).toBeGreaterThan(roomFor("Car"));
+    expect(roomFor("Car", "A source with a long name")).toBe(roomFor("Car"));
+    const long = "Everything else in the house and the garden";
+    expect(roomFor(long)).toBe(roomFor(`${long} and the garage`));
+    const [flow] = seriesOf(sankey([{ ...A, source: "Grid" }], valued(10)));
+    expect(flow?.label).toMatchObject({ overflow: "truncate" });
+    expect(roomFor(long)).toBeGreaterThan((flow?.label as { width: number }).width);
   });
 
   it("turns a battery around with a series for each direction", () => {
