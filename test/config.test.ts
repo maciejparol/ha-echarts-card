@@ -82,6 +82,31 @@ describe("normalizeConfig", () => {
     expect(headerOf({ header: { show: false, title: "Power" } }).show).toBe(false);
   });
 
+  it("takes the size and the layout of the header", () => {
+    const headerOf = (header?: Record<string, unknown>) => config({ header }).header;
+    expect(headerOf()).toMatchObject({ size: "medium", mode: "stacked" });
+    expect(headerOf({ size: "small", mode: "table" })).toMatchObject({
+      size: "small",
+      mode: "table",
+    });
+    expect(() => headerOf({ size: "tiny" })).toThrow(
+      'Invalid size of header "tiny"; use one of: small, medium, large',
+    );
+    expect(() => headerOf({ mode: "list" })).toThrow(
+      'Invalid mode of header "list"; use one of: stacked, compact, table',
+    );
+  });
+
+  it("leaves the change out of a compact header, unless asked for", () => {
+    const trendOf = (header: Record<string, unknown>) =>
+      config({ header }).header.showTrend;
+    expect(trendOf({})).toBe(true);
+    expect(trendOf({ mode: "table" })).toBe(true);
+    expect(trendOf({ mode: "compact" })).toBe(false);
+    expect(trendOf({ mode: "compact", show_trend: true })).toBe(true);
+    expect(trendOf({ mode: "table", show_trend: false })).toBe(false);
+  });
+
   it("sizes a timeline by its rows", () => {
     const timeline = config({
       chart_type: "timeline",

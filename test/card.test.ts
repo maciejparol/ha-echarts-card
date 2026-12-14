@@ -391,6 +391,47 @@ describe("echarts-card", () => {
     expect(parts(untitled)[0]).toEqual(["header", undefined]);
   });
 
+  it("lays the values of the header out as asked", async () => {
+    const hass = fakeHass(
+      [temperature("21.5", NOW - HOUR)],
+      vi.fn(() => Promise.resolve(history)),
+    );
+    const series = [{ entity: "sensor.temperature" }];
+    const partsOf = (element: Element | null | undefined) =>
+      [...(element?.children ?? [])].map((part) => part.className);
+    const layout = async (options: Record<string, unknown>) => {
+      const card = await mount({ header: options, series }, hass);
+      const states = card.shadowRoot?.querySelector(".states");
+      return {
+        header: states?.parentElement?.className,
+        states: states?.className,
+        state: partsOf(states?.querySelector(".state")),
+        value: partsOf(states?.querySelector(".value")),
+      };
+    };
+    expect(await layout({})).toEqual({
+      header: "header",
+      states: "states stacked",
+      state: ["value", "name"],
+      value: ["unit", "trend"],
+    });
+    expect(await layout({ mode: "table", size: "small" })).toEqual({
+      header: "header small",
+      states: "states table",
+      state: ["name", "value", "trend"],
+      value: ["unit"],
+    });
+    expect(await layout({ mode: "compact", size: "large" })).toEqual({
+      header: "header large",
+      states: "states compact",
+      state: ["name", "value"],
+      value: ["unit"],
+    });
+    expect(
+      await layout({ title: "Climate", standard_format: true, size: "small" }),
+    ).toMatchObject({ header: "header below small" });
+  });
+
   it("colors the value in the header by its threshold", async () => {
     const card = await mount(
       {

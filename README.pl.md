@@ -131,6 +131,10 @@ W nagłówku widać ostatnią wartość każdej serii i jej zmianę w oknie
 wykresu; kliknięcie wartości, wycinka czy pierścienia otwiera encję. Linie
 rosną na żywo, a okno przesuwa się z zegarem.
 
+Przy wielu seriach `header: { mode: table }` daje każdej wiersz zamiast dużej
+wartości, `mode: compact` ustawia nazwy i wartości obok siebie, a `size: small`
+zmniejsza cały nagłówek.
+
 ## Rodzaje wykresów
 
 | `chart_type`           | Pokazuje                                | Każda seria daje                                                                        |

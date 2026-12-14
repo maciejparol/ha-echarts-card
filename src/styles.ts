@@ -13,10 +13,33 @@ export const cardStyles = css`
     position: relative;
   }
   .header {
+    --title-size: var(--ha-font-size-l, 16px);
+    --value-size: 28px;
+    --line-size: 16px;
+    --unit-size: 14px;
+    --name-size: 12px;
+    --trend-size: 11px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 14px 16px 0;
+  }
+  .header.small {
+    --title-size: var(--ha-font-size-m, 14px);
+    --value-size: 22px;
+    --line-size: 14px;
+    --unit-size: 12px;
+    --name-size: 11px;
+    --trend-size: 10px;
+    gap: 6px;
+  }
+  .header.large {
+    --title-size: var(--ha-font-size-xl, 20px);
+    --value-size: 36px;
+    --line-size: 20px;
+    --unit-size: 17px;
+    --name-size: 14px;
+    --trend-size: 13px;
   }
   .header.below {
     margin-top: calc(var(--ha-space-2, 8px) * -1);
@@ -24,7 +47,7 @@ export const cardStyles = css`
   }
   .title {
     color: var(--primary-text-color);
-    font-size: var(--ha-font-size-l, 16px);
+    font-size: var(--title-size);
     font-weight: var(--ha-font-weight-medium, 500);
     letter-spacing: 0.1px;
     line-height: 1.3;
@@ -184,7 +207,7 @@ export const cardStyles = css`
     align-items: baseline;
     gap: 4px;
     color: var(--state-color, var(--primary-text-color));
-    font-size: 28px;
+    font-size: var(--value-size);
     font-weight: 650;
     letter-spacing: -0.5px;
     line-height: 1.15;
@@ -193,7 +216,7 @@ export const cardStyles = css`
   }
   .unit {
     color: var(--secondary-text-color);
-    font-size: 14px;
+    font-size: var(--unit-size);
     font-weight: 500;
     letter-spacing: 0;
   }
@@ -204,16 +227,17 @@ export const cardStyles = css`
     border-radius: 999px;
     color: var(--secondary-text-color);
     background: color-mix(in srgb, var(--secondary-text-color) 13%, transparent);
-    font-size: 11px;
+    font-size: var(--trend-size);
     font-weight: 600;
     letter-spacing: 0;
+    white-space: nowrap;
   }
   .name {
     display: flex;
     align-items: center;
     gap: 6px;
     color: var(--secondary-text-color);
-    font-size: 12px;
+    font-size: var(--name-size);
     white-space: nowrap;
   }
   .label {
@@ -227,6 +251,52 @@ export const cardStyles = css`
     border-radius: 50%;
     background: var(--dot);
     box-shadow: 0 0 8px var(--dot);
+  }
+  .compact,
+  .table {
+    --value-size: var(--line-size);
+    --unit-size: var(--name-size);
+  }
+  .states.compact {
+    gap: 4px 20px;
+  }
+  .compact > .state {
+    flex-direction: row;
+    align-items: baseline;
+    max-width: 100%;
+  }
+  .states.table {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 0;
+  }
+  .heading > .table {
+    flex: 1 1 auto;
+  }
+  .table > .state {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    gap: 0;
+  }
+  .compact .name,
+  .table .name {
+    align-items: baseline;
+    min-width: 0;
+  }
+  .compact .value,
+  .table .value {
+    letter-spacing: 0;
+  }
+  .compact .value {
+    margin-left: 4px;
+  }
+  .table .value,
+  .table .trend {
+    justify-self: end;
+    margin-left: 12px;
   }
   .chart-wrap {
     position: relative;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 5e62460858029467
+// Built by pnpm run tools from sources dd10558dd3a811e4
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7584,6 +7584,8 @@ var LINE_ENDS = ["end", "now"];
 var RANGE_TYPES = ["buttons", "dropdown"];
 var RANGE_POSITIONS = ["top", "header", "bottom"];
 var RANGE_ALIGNS = ["start", "center", "end"];
+var HEADER_SIZES = ["small", "medium", "large"];
+var HEADER_MODES = ["stacked", "compact", "table"];
 
 // src/range.ts
 var HOUR2 = 36e5;
@@ -8149,6 +8151,7 @@ var readConfig = (input) => {
   );
   const header = raw.header ?? {};
   const showStates = header.show_states ?? chartType === "line";
+  const headerMode = oneOf(HEADER_MODES, header.mode, "mode of header") ?? "stacked";
   const title = raw.title;
   const heading = header.title ?? title;
   const rowsHeight = chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
@@ -8186,9 +8189,11 @@ var readConfig = (input) => {
       show: header.show ?? (heading !== void 0 || showStates),
       title: heading,
       standard: header.standard_format ?? false,
+      size: oneOf(HEADER_SIZES, header.size, "size of header") ?? "medium",
+      mode: headerMode,
       showStates,
       colorize: header.colorize_states ?? true,
-      showTrend: header.show_trend ?? true
+      showTrend: header.show_trend ?? headerMode !== "compact"
     },
     show: {
       legend: raw.show?.legend,
@@ -8517,6 +8522,8 @@ var CARD = {
     show: flag,
     title: text,
     standard_format: flag,
+    size: { enum: [...HEADER_SIZES] },
+    mode: { enum: [...HEADER_MODES] },
     show_states: flag,
     colorize_states: flag,
     show_trend: flag

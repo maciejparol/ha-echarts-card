@@ -56,6 +56,25 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "rooms",
+    title: "Many series",
+    description:
+      "The header as a table, with a row for each room, in place of the large values and the legend.",
+    config: {
+      title: "Power by room",
+      graph_span: "12h",
+      header: { mode: "table" },
+      show: { legend: false },
+      series: [
+        { entity: "sensor.kitchen_power", name: "Kitchen" },
+        { entity: "sensor.living_room_power", name: "Living room" },
+        { entity: "sensor.office_power", name: "Office" },
+        { entity: "sensor.bedroom_power", name: "Bedroom" },
+        { entity: "sensor.laundry_power", name: "Laundry" },
+      ],
+    },
+  },
+  {
     id: "marks",
     title: "Marked periods",
     description:

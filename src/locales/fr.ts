@@ -80,6 +80,8 @@ export const fr: Record<Key, string> = {
   "editor.colorize_states": "Valeurs aux couleurs des séries",
   "editor.show_trend": "Variation sur la fenêtre",
   "editor.standard_format": "Titre comme sur les cartes de Home Assistant",
+  "editor.header_mode": "Disposition des valeurs",
+  "editor.header_size": "Taille de l'en-tête",
   "editor.display": "Affichage",
   "editor.legend": "Légende",
   "editor.zoom": "Zoom",
