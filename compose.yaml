@@ -2,7 +2,7 @@ name: echarts-card
 
 services:
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:2026.12.0
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2
     ports:
       - "${HA_PORT:-8123}:8123"
     environment:
