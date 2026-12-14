@@ -1,4 +1,4 @@
-import type { HomeAssistant } from "../ha";
+import { isStatistic, type HomeAssistant } from "../ha";
 import type { Align, Point, StatPeriod, StatType } from "../types";
 
 export interface RawState {
@@ -244,6 +244,22 @@ export const fetchStatisticInfo = async (
       },
     ]),
   );
+};
+
+export interface ExternalStatistic {
+  id: string;
+  name: string;
+}
+
+export const fetchExternalStatistics = async (
+  hass: HomeAssistant,
+): Promise<ExternalStatistic[]> => {
+  const found = (await hass.callWS({ type: "recorder/list_statistic_ids" })) as
+    StatisticMetadata[] | null;
+  return (Array.isArray(found) ? found : [])
+    .filter((item) => isStatistic(item.statistic_id))
+    .map(({ statistic_id: id, name }) => ({ id, name: name ?? id }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 };
 
 const HOUR = 3_600_000;

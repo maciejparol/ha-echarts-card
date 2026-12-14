@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  fetchExternalStatistics,
   fetchHistory,
   fetchStatistics,
   parseHistory,
@@ -195,6 +196,24 @@ describe("asking together", () => {
     expect(band).toBe(rows["sensor.a"]);
     expect(mean).toBe(rows["sensor.a"]);
     expect(change).toBe(rows["sensor.b"]);
+  });
+
+  it("lists the statistics without an entity by name", async () => {
+    const callWS = vi.fn(() =>
+      Promise.resolve([
+        { statistic_id: "sensor.a", name: null },
+        { statistic_id: "tibber:energy", name: "Tibber" },
+        { statistic_id: "opower:gas", name: null },
+        { statistic_id: "opower:energy", name: "Electricity" },
+      ]),
+    );
+    expect(await fetchExternalStatistics(fakeHass([], callWS))).toEqual([
+      { id: "opower:energy", name: "Electricity" },
+      { id: "opower:gas", name: "opower:gas" },
+      { id: "tibber:energy", name: "Tibber" },
+    ]);
+    expect(callWS).toHaveBeenCalledWith({ type: "recorder/list_statistic_ids" });
+    expect(await fetchExternalStatistics(fakeHass())).toEqual([]);
   });
 
   it("keeps a failure to the series that caused it", async () => {

@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from "lit";
 import { normalizeConfig } from "./config";
+import { fetchExternalStatistics, type ExternalStatistic } from "./data/history";
 import { configForm, defaultsOf, type Defaults } from "./editor";
 import { fromForm, same, toForm, type Json } from "./form";
 import type { HomeAssistant } from "./ha";
@@ -28,7 +29,8 @@ export class EChartsCardEditor extends LitElement {
 
   private shown: Json = {};
   private sent: { config: Json; shown: Json } | undefined;
-  private defaults = "";
+  private statistics: ExternalStatistic[] | undefined;
+  private built = "";
   private form: ReturnType<typeof configForm> | undefined;
 
   setConfig(config: Json): void {
@@ -37,13 +39,31 @@ export class EChartsCardEditor extends LitElement {
       this.sent && same(this.sent.config, config)
         ? this.sent.shown
         : toForm(config, LISTS_IN_YAML.test(this.hass?.config.version ?? ""));
+    this.buildForm(config);
+  }
+
+  protected override willUpdate(): void {
+    if (!this.hass || this.statistics) return;
+    this.statistics = [];
+    void this.loadStatistics(this.hass);
+  }
+
+  private async loadStatistics(hass: HomeAssistant): Promise<void> {
+    this.statistics = await fetchExternalStatistics(hass).catch(() => []);
+    if (!this.config || this.statistics.length === 0) return;
+    this.buildForm(this.config);
+    this.requestUpdate();
+  }
+
+  private buildForm(config: Json): void {
     const defaults = defaultsFor(config);
-    const key = JSON.stringify(defaults);
-    if (this.form && key === this.defaults) return;
-    this.defaults = key;
+    const key = JSON.stringify([defaults, this.statistics ?? []]);
+    if (this.form && key === this.built) return;
+    this.built = key;
     this.form = configForm(
       localizer(document.documentElement.lang || navigator.language),
       defaults,
+      this.statistics,
     );
   }
 

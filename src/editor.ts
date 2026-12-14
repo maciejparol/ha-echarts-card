@@ -1,3 +1,4 @@
+import type { ExternalStatistic } from "./data/history";
 import type { Key, Localize } from "./localize";
 import {
   ALIGNS,
@@ -89,7 +90,29 @@ export const defaultsOf = (config: Config | undefined): Defaults => ({
   inHeader: !config || config.chartType === "line",
 });
 
-export const configForm = (t: Localize, defaults = defaultsOf(undefined)) => {
+const BARS = "M4 20v-9h4v9zm6 0V4h4v16zm6 0v-6h4v6z";
+
+const entityOrStatistic = (statistics: readonly ExternalStatistic[]): Schema => ({
+  entity:
+    statistics.length > 0
+      ? {
+          extra_options: statistics.map(({ id, name }) => ({
+            id,
+            primary: name,
+            secondary: id,
+            icon_path: BARS,
+            sorting_label: `${name}_${id}`,
+            search_labels: { entityName: name, friendlyName: name, entityId: id },
+          })),
+        }
+      : {},
+});
+
+export const configForm = (
+  t: Localize,
+  defaults = defaultsOf(undefined),
+  statistics: readonly ExternalStatistic[] = [],
+) => {
   const label = (key: string) => t(`editor.${key}` as Key);
   const fields = (entries: Field[]) =>
     Object.fromEntries(
@@ -106,7 +129,7 @@ export const configForm = (t: Localize, defaults = defaultsOf(undefined)) => {
   const group = (entries: Field[]) => ({ object: { fields: fields(entries) } });
 
   const series = fields([
-    ["entity", { entity: {} }, { required: true }],
+    ["entity", entityOrStatistic(statistics), { required: true }],
     ["name", text],
     ["type", select(SERIES_TYPES)],
     ["color", color],
