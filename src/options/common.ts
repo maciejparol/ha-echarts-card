@@ -96,9 +96,12 @@ export const tooltipStyle = (theme: Theme): Json => ({
 
 export const tooltipRow = (color: string, name: string, value: string): string =>
   `<div style="display:flex;align-items:center;gap:8px;line-height:22px">` +
-  `<span style="width:8px;height:8px;border-radius:50%;background:${color};box-shadow:0 0 8px ${alpha(color, 0.8)}"></span>` +
+  `<span style="width:8px;height:8px;border-radius:50%;background:${escapeHtml(color)};box-shadow:0 0 8px ${escapeHtml(alpha(color, 0.8))}"></span>` +
   `<span style="flex:1;opacity:.8">${escapeHtml(name)}</span>` +
   `<b style="margin-left:16px;font-variant-numeric:tabular-nums">${escapeHtml(value)}</b></div>`;
+
+export const tooltipRule = (color: string): string =>
+  `<div style="border-top:1px solid ${escapeHtml(alpha(color, 0.25))};margin-top:4px"></div>`;
 
 export const tooltipTitle = (text: string): string =>
   `<div style="font-weight:600;margin-bottom:4px;opacity:.9">${escapeHtml(text)}</div>`;

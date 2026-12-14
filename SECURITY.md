@@ -20,7 +20,8 @@ the impact you see.
 
 The card runs in the browser, inside the Home Assistant frontend. It reads
 history and statistics through the frontend's own websocket connection and
-sends nothing anywhere else. Names and states shown in tooltips are escaped.
+sends nothing anywhere else. Names, states and colors shown in tooltips are
+escaped.
 
 `transform`, `data_generator` and `EVAL:` strings in `echarts_options` are
 JavaScript from the dashboard's configuration, run as written, like in
