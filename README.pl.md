@@ -71,10 +71,10 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
   czasowa jak w Twoim profilu; interfejs po polsku i w sześciu innych
   językach.
-- **Edytor wizualny** dla prawie wszystkich opcji, w zwijanych sekcjach:
-  serie z kolorami i akcjami, okno czasu, nagłówek, wygląd, efekty, osie Y,
-  znaczniki, interakcje. Generatory danych, progi kolorów i ustawienia
-  statystyk zostają w YAML.
+- **Edytor wizualny** dla wszystkich opcji, w zwijanych sekcjach: serie z
+  kolorami, statystykami i akcjami, okno czasu, wybór okresu, nagłówek,
+  wygląd, efekty, osie Y, znaczniki, interakcje. Zmienia w YAML tylko to, co
+  zmienisz w formularzu.
 
 ## Instalacja
 
@@ -276,7 +276,21 @@ series:
 klamrach, zamienia się w datę początku okresu, a reszta zostaje tak, jak ją
 napiszesz. W klamrach działają m.in. `YYYY` (rok), `MMMM` (nazwa miesiąca),
 `D` (dzień), `W` (tydzień) i `Q` (kwartał). Tekst, który zaczyna się od klamry,
-weź w cudzysłów: `"{YYYY}"`. Wszystkie symbole i pozostałe opcje są w
+weź w cudzysłów: `"{YYYY}"`.
+
+Strzałki mają też swoje opcje: `step` to długość kroku, `show_range: false`
+ukrywa tekst między nimi, a `max` to liczba kroków, o które można wyjść w
+przyszłość. Zostają na miejscu, gdy `navigation` jest wyłączone:
+
+```yaml
+range_selector:
+  navigation: true
+  step: 1d
+  show_range: false
+  presets: [last_24h, last_7d]
+```
+
+Wszystkie symbole i pozostałe opcje są w
 [README.md](README.md#switching-periods).
 
 ### Przesuwanie przycisków narzędzi

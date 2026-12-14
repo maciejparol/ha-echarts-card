@@ -1,4 +1,5 @@
 import { CARD_TYPE, EChartsCard } from "./card";
+import { EChartsCardEditor, EDITOR_TYPE } from "./editor-element";
 import { localizer } from "./localize";
 
 const DOCUMENTATION = "https://github.com/maciejparol/ha-echarts-card";
@@ -14,10 +15,14 @@ declare global {
   }
   interface HTMLElementTagNameMap {
     "echarts-card": EChartsCard;
+    "echarts-card-editor": EChartsCardEditor;
   }
 }
 
 if (!customElements.get(CARD_TYPE)) customElements.define(CARD_TYPE, EChartsCard);
+if (!customElements.get(EDITOR_TYPE)) {
+  customElements.define(EDITOR_TYPE, EChartsCardEditor);
+}
 
 const t = localizer(document.documentElement.lang || navigator.language);
 

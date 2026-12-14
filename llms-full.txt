@@ -277,7 +277,10 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `span.offset` | duration |  | Move the whole window, e.g. `-1d` for yesterday. |
 | `range_selector.presets` | list of items |  | Buttons to switch the chart between periods, such as `[today, this_week, this_month]`. See [switching periods](https://github.com/maciejparol/ha-echarts-card#switching-periods). |
 | `range_selector.default` | text | the first preset | The name of the preset shown first. |
-| `range_selector.navigation` | true or false or mapping | `false` | `true`: arrows to the period before and after, with what is shown between them. Or a mapping with [its options](https://github.com/maciejparol/ha-echarts-card#switching-periods). |
+| `range_selector.navigation` | true or false or mapping | `false` | `true`: arrows to the period before and after, with what is shown between them. See [switching periods](https://github.com/maciejparol/ha-echarts-card#switching-periods). |
+| `range_selector.step` | duration | the `graph_span` | With `navigation`: how far the arrows go, such as `1d`. |
+| `range_selector.show_range` | true or false | `true` | With `navigation`: the text between the arrows. |
+| `range_selector.max` | whole number | `0` | With `navigation`: how many steps past now the arrows may go, such as for forecasts. |
 | `range_selector.type` | one of buttons, dropdown | `buttons` | `buttons` or `dropdown`. |
 | `range_selector.position` | one of top, header, bottom | `top` | `top`: above the chart, `header`: next to the title, or `bottom`: below the chart. |
 | `range_selector.align` | one of start, center, end | `end` | Where the presets go: `start`, `center` or `end`. |
@@ -394,13 +397,19 @@ range_selector:
 
 With `navigation`, the arrows go one period back or forth, by the calendar:
 from March to February, whatever their length. Click the text between them,
-or the preset once more, to come back to now. Instead of `true` it takes:
+or the preset once more, to come back to now. `step`, `show_range` and `max`
+change how they work, and stay in place when `navigation` is `false`:
 
-| Key | Default | Description |
-| --- | --- | --- |
-| `step` | the `graph_span` | How far the arrows go, such as `1d`. |
-| `show_range` | `true` | The text between the arrows. |
-| `max` | `0` | How many steps past now they may go, such as for forecasts. |
+```yaml
+range_selector:
+  navigation: true
+  step: 1d
+  show_range: false
+  max: 2
+  presets: [last_24h, last_7d]
+```
+
+Written under `navigation`, as in `navigation: { step: 1d }`, they work too.
 
 A period that has ended is loaded once and then left as it is, and donuts and
 gauges show the last value in it. The card opens on its default again when

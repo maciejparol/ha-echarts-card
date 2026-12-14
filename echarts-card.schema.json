@@ -212,9 +212,37 @@
                   "additionalProperties": false
                 }
               ],
-              "description": "true: arrows to the period before and after, with what is shown between them. Or a mapping with its options. Default: false.",
-              "markdownDescription": "`true`: arrows to the period before and after, with what is shown between them. Or a mapping with [its options](https://github.com/maciejparol/ha-echarts-card#switching-periods).\n\nDefault: `false`.",
+              "description": "true: arrows to the period before and after, with what is shown between them. See switching periods. Default: false.",
+              "markdownDescription": "`true`: arrows to the period before and after, with what is shown between them. See [switching periods](https://github.com/maciejparol/ha-echarts-card#switching-periods).\n\nDefault: `false`.",
               "default": false
+            },
+            "step": {
+              "title": "duration",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
+              "description": "With navigation: how far the arrows go, such as 1d. Default: the graph_span.",
+              "markdownDescription": "With `navigation`: how far the arrows go, such as `1d`.\n\nDefault: the `graph_span`."
+            },
+            "show_range": {
+              "type": "boolean",
+              "description": "With navigation: the text between the arrows. Default: true.",
+              "markdownDescription": "With `navigation`: the text between the arrows.\n\nDefault: `true`.",
+              "default": true
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "With navigation: how many steps past now the arrows may go, such as for forecasts. Default: 0.",
+              "markdownDescription": "With `navigation`: how many steps past now the arrows may go, such as for forecasts.\n\nDefault: `0`.",
+              "default": 0
             }
           },
           "required": [

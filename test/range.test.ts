@@ -49,6 +49,21 @@ describe("the presets of range_selector", () => {
     });
   });
 
+  it("take the options of the arrows next to navigation, or under it", () => {
+    const presets = ["last_7d"];
+    const settings = { step: "1d", show_range: false, max: 2 };
+    const flat = read({ presets, navigation: true, ...settings });
+    expect(flat.range?.navigation).toMatchObject({ showRange: false, max: 2 });
+    expect(flat.range).toEqual(read({ presets, navigation: settings }).range);
+    expect(
+      read({ presets, navigation: { step: "6h" }, ...settings }).range?.navigation,
+    ).toEqual({ step: { months: 0, ms: 6 * HOUR }, showRange: false, max: 2 });
+    expect(read({ presets, ...settings }).range?.navigation).toBeUndefined();
+    expect(
+      read({ presets, navigation: false, ...settings }).range?.navigation,
+    ).toBeUndefined();
+  });
+
   it("show no bar when there are none", () => {
     expect(read({ presets: [] }).range).toBeUndefined();
     expect(read(undefined).range).toBeUndefined();
@@ -84,6 +99,8 @@ describe("the presets of range_selector", () => {
     [{ presets: ["today"], type: "tabs" }, "type of range_selector"],
     [{ presets: ["today"], navigation: { max: 1.5 } }, "navigation.max"],
     [{ presets: ["today"], navigation: { step: "-1d" } }, "navigation.step"],
+    [{ presets: ["today"], navigation: true, max: -1 }, /^max of range_selector/],
+    [{ presets: ["today"], navigation: true, step: "0h" }, /^step of range_selector/],
     [{ presets: [{ name: "a", range_label: "EVAL:(" }] }, "range_label of a"],
     [
       { presets: [{ name: "a", range_label: { YYYY: null } }] },

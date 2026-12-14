@@ -212,7 +212,7 @@ export interface NavigationConfig {
   max?: number;
 }
 
-export interface RangeSelectorConfig {
+export interface RangeSelectorConfig extends NavigationConfig {
   presets?: (string | PresetConfig)[];
   type?: (typeof RANGE_TYPES)[number];
   position?: (typeof RANGE_POSITIONS)[number];

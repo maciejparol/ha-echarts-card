@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources dd10558dd3a811e4
+// Built by pnpm run tools from sources 9b83461f4c099161
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -8007,18 +8007,20 @@ var presetOf = (raw) => {
     options: config
   };
 };
-var navigationOf = (raw) => {
-  if (!raw) return void 0;
-  const { step, show_range: showRange, max: limit } = raw === true ? {} : raw;
-  const max = finite(limit, "navigation.max of range_selector") ?? 0;
+var navigationOf = (given) => {
+  const { navigation: navigation2 } = given;
+  if (!navigation2) return void 0;
+  const nested = navigation2 === true ? {} : navigation2;
+  const named2 = (key) => `${nested[key] === void 0 ? "" : "navigation."}${key} of range_selector`;
+  const step = nested.step ?? given.step;
+  const showRange = nested.show_range ?? given.show_range;
+  const max = finite(nested.max ?? given.max, named2("max")) ?? 0;
   if (!Number.isInteger(max) || max < 0) {
-    throw new Error(
-      "navigation.max of range_selector must be a whole number, 0 or more"
-    );
+    throw new Error(`${named2("max")} must be a whole number, 0 or more`);
   }
   const by = step === void 0 ? void 0 : calendarDuration(step);
   if (by && lengthOf(by) <= 0) {
-    throw new Error("navigation.step of range_selector must be positive");
+    throw new Error(`${named2("step")} must be positive`);
   }
   return { step: by, showRange: showRange ?? true, max };
 };
@@ -8050,7 +8052,7 @@ var rangeOf = (raw) => {
     align: oneOf(RANGE_ALIGNS, given.align, "align of range_selector") ?? "end",
     first: chosen,
     adapt: given.adapt_period ?? true,
-    navigation: navigationOf(given.navigation),
+    navigation: navigationOf(given),
     presets
   };
 };
@@ -8462,6 +8464,11 @@ var preset = object(
   },
   ["name"]
 );
+var navigation = {
+  step: duration,
+  show_range: flag,
+  max: { type: "integer", minimum: 0 }
+};
 var rangeSelector = object(
   {
     presets: list({
@@ -8480,16 +8487,8 @@ var rangeSelector = object(
     align: { enum: [...RANGE_ALIGNS] },
     default: text,
     adapt_period: flag,
-    navigation: {
-      anyOf: [
-        flag,
-        object({
-          step: duration,
-          show_range: flag,
-          max: { type: "integer", minimum: 0 }
-        })
-      ]
-    }
+    navigation: { anyOf: [flag, object(navigation)] },
+    ...navigation
   },
   ["presets"]
 );
