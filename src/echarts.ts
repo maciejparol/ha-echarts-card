@@ -30,6 +30,7 @@ import {
 } from "echarts/components";
 import { init, use, type EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
+import { createArcs } from "./arcs";
 import { drawCurtain } from "./curtain";
 import { fitLabels, fitLineLabels } from "./labels";
 import { createLayer, strokeOf, type Mark } from "./layer";
@@ -192,6 +193,7 @@ export const createChart = (
 ): Chart => {
   const chart = init(element, undefined, { renderer });
   const layer = createLayer(element);
+  const arcs = createArcs(chart);
   let tracks: Tracked[] = [];
   let stroke: ReturnType<typeof strokeOf> | undefined;
   let selected: Record<string, boolean> = {};
@@ -334,6 +336,7 @@ export const createChart = (
   };
   let painted: Option | undefined;
   let entered = false;
+  let bent = false;
   let openCurtain: (() => void) | undefined;
 
   const onUpperLayer = (option: Option): Option => ({
@@ -368,6 +371,7 @@ export const createChart = (
       title: fitted.title,
       series: [{ id: rings?.id, data: rings?.data }],
     });
+    arcs.draw();
   };
   const refit = () => {
     if (!painted) return;
@@ -392,7 +396,8 @@ export const createChart = (
         animationDuration = 0,
         animationDurationUpdate,
       } = option as Motion;
-      const { entrance, ...given } = lighten(ringed(option));
+      const fitted = ringed(option);
+      const { entrance, ...given } = lighten(fitted);
       const curtain =
         entrance === "curtain" &&
         animation &&
@@ -401,6 +406,8 @@ export const createChart = (
       const entering = !entered && hasData(option.series);
       if (entering) openCurtain?.();
       chart.setOption(curtain ? onUpperLayer(given) : given, settings);
+      if (fitted !== option || bent) arcs.draw();
+      bent = fitted !== option;
       painted = option;
       refit();
       if (entering && curtain) enter(option, animationDuration);

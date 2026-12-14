@@ -12,6 +12,7 @@ interface Fake {
   getHeight: () => number;
   getWidth: () => number;
   getOption: () => Record<string, unknown>;
+  getModel: () => { getSeriesByType: () => unknown[] };
   zoom: { startValue?: number; endValue?: number };
   mouse: Map<string, (event: { offsetX: number; offsetY: number }) => void>;
   setCursorStyle: ReturnType<typeof vi.fn>;
@@ -38,6 +39,7 @@ vi.mock("echarts/core", async (original) => ({
       getHeight: () => fake.size[1],
       getWidth: () => fake.size[0],
       getOption: () => ({ dataZoom: [fake.zoom] }),
+      getModel: () => ({ getSeriesByType: () => [] }),
       zoom: {},
       mouse: new Map(),
       setCursorStyle: vi.fn(),
