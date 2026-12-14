@@ -91,6 +91,24 @@ describe("the options' schema", () => {
   });
 
   it.each([
+    ["size", "small"],
+    ["size", "large"],
+    ["mode", "stacked"],
+    ["mode", "compact"],
+    ["mode", "table"],
+  ])("takes %s: %s for the header, as the card does", (option, value) => {
+    const header = { [option]: value };
+    expect(issues({ header })).toEqual([]);
+    expect(() => normalizeConfig(card({ header }))).not.toThrow();
+  });
+
+  it.each(["size", "mode"])("turns down another %s, as the card does", (option) => {
+    const header = { [option]: "tiny" };
+    expect(issues({ header })).toMatchObject([{ path: ["header", option] }]);
+    expect(() => normalizeConfig(card({ header }))).toThrow(`${option} of header`);
+  });
+
+  it.each([
     "Kitchen",
     { type: "area" },
     [{ type: "text", text: "Upstairs" }, { type: "area" }],

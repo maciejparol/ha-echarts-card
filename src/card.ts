@@ -644,11 +644,12 @@ export class EChartsCard extends LitElement {
       : [];
     const states =
       shown.length && context
-        ? html`<div class="states">
+        ? html`<div class="states ${config.header.mode}">
             ${shown.map((series) => this.renderState(series, context))}
           </div>`
         : nothing;
     const title = config.header.title;
+    const size = config.header.size === "medium" ? "" : ` ${config.header.size}`;
     const range = this.rangePlace() === "header" ? this.renderRange() : nothing;
     if (title && config.header.standard) {
       return html`${
@@ -658,17 +659,17 @@ export class EChartsCard extends LitElement {
                 ${this.renderTitle(title, "name-only")} ${range}
               </div>`
         }
-        <div class="header below">${states}</div>`;
+        <div class="header below${size}">${states}</div>`;
     }
     if (range !== nothing) {
-      return html`<div class="header">
+      return html`<div class="header${size}">
         <div class="heading">
           ${title ? this.renderTitle(title, "title") : states} ${range}
         </div>
         ${title ? states : nothing}
       </div>`;
     }
-    return html`<div class="header">
+    return html`<div class="header${size}">
       ${title ? this.renderTitle(title, "title") : nothing} ${states}
     </div>`;
   }
@@ -718,6 +719,21 @@ export class EChartsCard extends LitElement {
       delta !== null &&
       fmt.number(Math.abs(delta), decimals) === fmt.number(0, decimals);
     const arrow = delta === null || flat ? "" : delta > 0 ? "▲ " : "▼ ";
+    const trend =
+      delta === null
+        ? nothing
+        : html`<span class="trend"
+            >${arrow}${fmt.value(Math.abs(delta), context.units[index], decimals)}</span
+          >`;
+    const stacked = config?.header.mode === "stacked";
+    const value = html`<div class="value">
+      ${data.value === null ? "—" : fmt.number(data.value, decimals)}
+      <span class="unit">${context.units[index] ?? ""}</span>
+      ${stacked ? trend : nothing}
+    </div>`;
+    const name = html`<div class="name">
+      <span class="dot"></span><span class="label">${context.names[index]}</span>
+    </div>`;
     const press = this.pressable(
       this.target(`state-${series.id}`, series.entity, series.actions),
     );
@@ -737,20 +753,7 @@ export class EChartsCard extends LitElement {
       @contextmenu=${press.menu}
       @keydown=${press.key}
     >
-      <div class="value">
-        ${data.value === null ? "—" : fmt.number(data.value, decimals)}
-        <span class="unit">${context.units[index] ?? ""}</span>
-        ${
-          delta !== null
-            ? html`<span class="trend"
-                >${arrow}${fmt.value(Math.abs(delta), context.units[index], decimals)}</span
-              >`
-            : nothing
-        }
-      </div>
-      <div class="name">
-        <span class="dot"></span><span class="label">${context.names[index]}</span>
-      </div>
+      ${stacked ? [value, name] : [name, value, trend]}
     </div>`;
   }
 

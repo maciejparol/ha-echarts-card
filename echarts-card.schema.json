@@ -340,9 +340,29 @@
             },
             "standard_format": {
               "type": "boolean",
-              "description": "The title as on Home Assistant's own cards: larger, and as your theme styles it. Default: false.",
-              "markdownDescription": "The title as on Home Assistant's own cards: larger, and as your theme styles it.\n\nDefault: `false`.",
+              "description": "The title, not the values, as on Home Assistant's own cards: larger, and as your theme styles it. Default: false.",
+              "markdownDescription": "The title, not the values, as on Home Assistant's own cards: larger, and as your theme styles it.\n\nDefault: `false`.",
               "default": false
+            },
+            "size": {
+              "enum": [
+                "small",
+                "medium",
+                "large"
+              ],
+              "description": "The title and the values small, medium or large. With standard_format, the title keeps its own size. Default: medium.",
+              "markdownDescription": "The title and the values `small`, `medium` or `large`. With `standard_format`, the title keeps its own size.\n\nDefault: `medium`.",
+              "default": "medium"
+            },
+            "mode": {
+              "enum": [
+                "stacked",
+                "compact",
+                "table"
+              ],
+              "description": "stacked: the name under a large value, compact: both on one line, or table: a row for each series. Default: stacked.",
+              "markdownDescription": "`stacked`: the name under a large value, `compact`: both on one line, or `table`: a row for each series.\n\nDefault: `stacked`.",
+              "default": "stacked"
             },
             "show_states": {
               "type": "boolean",
@@ -357,9 +377,8 @@
             },
             "show_trend": {
               "type": "boolean",
-              "description": "How much the value changed over the window: ▲ 1.2 °C. Default: true.",
-              "markdownDescription": "How much the value changed over the window: ▲ 1.2 °C.\n\nDefault: `true`.",
-              "default": true
+              "description": "How much the value changed over the window: ▲ 1.2 °C. Shown unless header.mode is compact. Default: auto.",
+              "markdownDescription": "How much the value changed over the window: ▲ 1.2 °C. Shown unless `header.mode` is `compact`.\n\nDefault: auto."
             }
           },
           "additionalProperties": false
@@ -1485,6 +1504,20 @@
             },
             "standard_format": {
               "type": "boolean"
+            },
+            "size": {
+              "enum": [
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "mode": {
+              "enum": [
+                "stacked",
+                "compact",
+                "table"
+              ]
             },
             "show_states": {
               "type": "boolean"

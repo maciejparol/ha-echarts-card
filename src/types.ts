@@ -97,6 +97,9 @@ export const RANGE_TYPES = ["buttons", "dropdown"] as const;
 export const RANGE_POSITIONS = ["top", "header", "bottom"] as const;
 export const RANGE_ALIGNS = ["start", "center", "end"] as const;
 
+export const HEADER_SIZES = ["small", "medium", "large"] as const;
+export const HEADER_MODES = ["stacked", "compact", "table"] as const;
+
 export interface Threshold {
   value: number;
   color: string;
@@ -241,6 +244,8 @@ export interface CardConfig extends ActionsConfig {
     show?: boolean;
     title?: string;
     standard_format?: boolean;
+    size?: (typeof HEADER_SIZES)[number];
+    mode?: (typeof HEADER_MODES)[number];
     show_states?: boolean;
     colorize_states?: boolean;
     show_trend?: boolean;
@@ -384,6 +389,8 @@ export interface Config {
     show: boolean;
     title?: string;
     standard: boolean;
+    size: (typeof HEADER_SIZES)[number];
+    mode: (typeof HEADER_MODES)[number];
     showStates: boolean;
     colorize: boolean;
     showTrend: boolean;

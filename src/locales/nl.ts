@@ -79,6 +79,8 @@ export const nl: Record<Key, string> = {
   "editor.colorize_states": "Waarden in de kleuren van de reeksen",
   "editor.show_trend": "Verandering over het venster",
   "editor.standard_format": "Titel zoals op de kaarten van Home Assistant",
+  "editor.header_mode": "Indeling van de waarden",
+  "editor.header_size": "Grootte van de kop",
   "editor.display": "Weergave",
   "editor.legend": "Legenda",
   "editor.zoom": "Zoom",

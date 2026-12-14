@@ -20,6 +20,8 @@ import {
   EXTREMAS,
   FILLS,
   FUNCS,
+  HEADER_MODES,
+  HEADER_SIZES,
   LINE_ENDS,
   RANGE_ALIGNS,
   RANGE_POSITIONS,
@@ -594,6 +596,7 @@ const readConfig = (input: unknown): Config => {
 
   const header = raw.header ?? {};
   const showStates = header.show_states ?? chartType === "line";
+  const headerMode = oneOf(HEADER_MODES, header.mode, "mode of header") ?? "stacked";
   const title = raw.title;
   const heading = header.title ?? title;
   const rowsHeight =
@@ -636,9 +639,11 @@ const readConfig = (input: unknown): Config => {
       show: header.show ?? (heading !== undefined || showStates),
       title: heading,
       standard: header.standard_format ?? false,
+      size: oneOf(HEADER_SIZES, header.size, "size of header") ?? "medium",
+      mode: headerMode,
       showStates,
       colorize: header.colorize_states ?? true,
-      showTrend: header.show_trend ?? true,
+      showTrend: header.show_trend ?? headerMode !== "compact",
     },
     show: {
       legend: raw.show?.legend,

@@ -79,6 +79,8 @@ export const it: Record<Key, string> = {
   "editor.colorize_states": "Valori nei colori delle serie",
   "editor.show_trend": "Variazione nella finestra",
   "editor.standard_format": "Titolo come nelle schede di Home Assistant",
+  "editor.header_mode": "Disposizione dei valori",
+  "editor.header_size": "Dimensione dell'intestazione",
   "editor.display": "Visualizzazione",
   "editor.legend": "Legenda",
   "editor.zoom": "Zoom",

@@ -162,6 +162,10 @@ The header shows each series' latest value and how it changed over the
 window; click a value, a slice or a ring to open the entity. Lines grow live
 as states change, and the window slides with the clock.
 
+With many series, `header: { mode: table }` gives each a row instead of a
+large value, `mode: compact` puts names and values side by side, and
+`size: small` makes all of it smaller.
+
 ## Chart types
 
 Set `chart_type`. Every type takes the same `series` list.
@@ -397,10 +401,12 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `mark_lines`                                     |                   | Horizontal lines at a value or at an entity's state. See [marks](#marked-periods-and-reference-lines).                               |
 | `header.show`                                    | auto              | Shown when there is a title or states to show.                                                                                       |
 | `header.title`                                   | `title`           |                                                                                                                                      |
-| `header.standard_format`                         | `false`           | The title as on Home Assistant's own cards: larger, and as your theme styles it.                                                     |
+| `header.standard_format`                         | `false`           | The title, not the values, as on Home Assistant's own cards: larger, and as your theme styles it.                                    |
+| `header.mode`                                    | `stacked`         | `stacked`: the name under a large value, `compact`: both on one line, or `table`: a row for each series.                             |
+| `header.size`                                    | `medium`          | The title and the values `small`, `medium` or `large`. With `standard_format`, the title keeps its own size.                         |
 | `header.show_states`                             | `true` for `line` | Each series' value in the header.                                                                                                    |
 | `header.colorize_states`                         | `true`            | Values in the series' color.                                                                                                         |
-| `header.show_trend`                              | `true`            | How much the value changed over the window: ▲ 1.2 °C.                                                                                |
+| `header.show_trend`                              | auto              | How much the value changed over the window: ▲ 1.2 °C. Shown unless `header.mode` is `compact`.                                       |
 | `show.legend`                                    | auto              | Shown for more than one series.                                                                                                      |
 | `show.zoom`                                      | `false`           | `true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below. Draws every point, for zooming in.          |
 | `show.now_marker`                                | auto              | A line at the current time; shown when the window reaches into the future.                                                           |
@@ -809,7 +815,7 @@ are ignored; the [configuration check](#checking-configurations) names them.
 | `chart_type: radialBar`                                                                                                                                                                                       | `chart_type: gauge` (or keep `radialBar`)                                          |
 | `graph_span`, `span.start`, `span.end`, `span.offset`, `update_interval`                                                                                                                                      | the same                                                                           |
 | `range_selector` with the built-in presets, `energy_date_selection: true`                                                                                                                                     | the same                                                                           |
-| `header.show`, `title`, `standard_format`, `show_states`, `colorize_states`                                                                                                                                   | the same                                                                           |
+| `header.show`, `title`, `standard_format`, `show_states`, `colorize_states`, `mode`, `size`                                                                                                                   | the same                                                                           |
 | `series`: `entity`, `name`, `attribute`, `type`, `curve`, `color`, `opacity`, `stroke_width`, `stroke_dash`, `unit`, `offset`, `invert`, `float_precision`, `yaxis_id`, `group_by`, `statistics`, `transform` | the same                                                                           |
 | `series.show`: `in_header`, `in_chart`, `in_legend`, `legend_value`, `extremas`, `datalabels`                                                                                                                 | the same                                                                           |
 | `stacked`, `series.stack_group`                                                                                                                                                                               | the same                                                                           |
