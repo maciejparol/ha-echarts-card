@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { normalizeConfig } from "../src/config";
-import { configForm } from "../src/editor";
+import { configForm, defaultsOf } from "../src/editor";
+import { EChartsCardEditor, EDITOR_TYPE } from "../src/editor-element";
 import { LANGUAGES, localizer } from "../src/localize";
 import { resolveColor } from "../src/theme";
+import { SCHEMA, type Schema } from "../src/tools/schema";
+import { fakeHass } from "./fixtures";
 
 type Node = Record<string, unknown>;
 
@@ -23,7 +26,102 @@ const fieldLabels = (selector: unknown): string[] => {
   ]);
 };
 
+const fieldsOf = (selector: unknown): Record<string, Node> =>
+  (selector as { object?: { fields?: Record<string, Node> } } | undefined)?.object
+    ?.fields ?? {};
+
+const pathsIn = (fields: Record<string, Node>, path: string): string[] =>
+  Object.entries(fields).flatMap(([name, field]) => [
+    path + name,
+    ...pathsIn(fieldsOf(field.selector), `${path}${name}.`),
+  ]);
+
+const paths = (nodes: Node[], path = ""): string[] =>
+  nodes.flatMap((node) => {
+    const name = String(node.name);
+    const own = node.type === "grid" || node.flatten ? path : `${path}${name}.`;
+    return Array.isArray(node.schema)
+      ? [own.slice(0, -1), ...paths(node.schema as Node[], own)]
+      : [path + name, ...pathsIn(fieldsOf(node.selector), `${path}${name}.`)];
+  });
+
+const definition = (schema: Schema): Schema => {
+  const name = (schema.$ref ?? schema.allOf?.[0]?.$ref)?.split("/").at(-1);
+  return name ? definition(SCHEMA.definitions?.[name] ?? {}) : schema;
+};
+
+const IN_YAML = new Set(["all_series_config", "range_selector.presets.config"]);
+const ANOTHER_NAME = new Set([
+  "type",
+  "series.stack_group",
+  "range_selector.navigation.step",
+  "range_selector.navigation.show_range",
+  "range_selector.navigation.max",
+]);
+const NAME_PART = /(^|\.)name\.(type|text)$/;
+
+const optionsIn = (schema: Schema, path = ""): string[] => {
+  const node = definition(schema);
+  const inner = [...(node.anyOf ?? []), ...(node.items ? [node.items] : [])];
+  return [
+    ...inner.flatMap((item) => optionsIn(item, path)),
+    ...Object.entries(node.properties ?? {}).flatMap(([name, child]) => {
+      const own = path ? `${path}.${name}` : name;
+      if (child.deprecationMessage) return [];
+      const nested = IN_YAML.has(own) || /(^|\.)\w*tap_action$|hold_action$/.test(own);
+      return [own, ...(nested ? [] : optionsIn(child, own))];
+    }),
+  ];
+};
+
 describe("the visual editor", () => {
+  it("has a field for every option of the card", () => {
+    const form = new Set(paths(configForm(localizer("en")).schema));
+    const host = new Set(["grid_options", "layout_options", "view_layout"]);
+    const options = optionsIn(SCHEMA.definitions?.card ?? {}).filter(
+      (option) =>
+        !ANOTHER_NAME.has(option) &&
+        !NAME_PART.test(option) &&
+        !host.has(option) &&
+        !["visibility", "card_mod"].includes(option),
+    );
+    expect(options).toContain("range_selector.show_range");
+    expect(options).toContain("series.group_by.fill");
+    expect(options.filter((option) => !form.has(option))).toEqual([]);
+  });
+
+  it("shows what is on by default as on", () => {
+    const toggles = (config: Record<string, unknown>) => {
+      const read = normalizeConfig({ type: "custom:echarts-card", ...config });
+      const found: Record<string, unknown> = {};
+      walk(configForm(localizer("en"), defaultsOf(read)).schema, (node) => {
+        if (JSON.stringify(node.selector) === '{"boolean":{}}') {
+          found[String(node.name)] = node.default ?? false;
+        }
+      });
+      return found;
+    };
+    const one = [{ entity: "sensor.a" }];
+    expect(toggles({ series: one })).toMatchObject({
+      show: true,
+      show_states: true,
+      show_trend: true,
+      show_range: true,
+      adapt_period: true,
+      navigation: false,
+      legend: false,
+      glow: true,
+    });
+    expect(
+      toggles({ series: [...one, ...one], header: { mode: "compact" } }),
+    ).toMatchObject({ legend: true, show_trend: false });
+    expect(toggles({ series: one, chart_type: "donut" })).toMatchObject({
+      show: false,
+      show_states: false,
+      legend: true,
+    });
+  });
+
   for (const language of LANGUAGES) {
     it(`labels every field in ${language}`, () => {
       const form = configForm(localizer(language));
@@ -83,6 +181,145 @@ describe("the visual editor", () => {
         series: [],
       }).show.zoom,
     ).toBe(false);
+  });
+
+  describe("in Home Assistant", () => {
+    interface Form extends HTMLElement {
+      data: Record<string, Node>;
+      schema: Node[];
+      hass: unknown;
+      computeLabel: (item: Node) => string;
+    }
+
+    const open = async (config: Record<string, unknown>, version = "2026.12.0") => {
+      if (!customElements.get(EDITOR_TYPE)) {
+        customElements.define(EDITOR_TYPE, EChartsCardEditor);
+      }
+      const editor = new EChartsCardEditor();
+      const saved: Record<string, unknown>[] = [];
+      editor.addEventListener("config-changed", (event) => {
+        if (!(event instanceof CustomEvent)) return;
+        const { config: next } = event.detail as { config: Node };
+        saved.push(next);
+        editor.setConfig(next);
+      });
+      const hass = fakeHass();
+      editor.hass = { ...hass, config: { ...hass.config, version } };
+      editor.setConfig(config);
+      document.body.append(editor);
+      await editor.updateComplete;
+      const form = (): Form => {
+        const found = editor.renderRoot.querySelector<Form>("ha-form");
+        if (!found) throw new Error("no form");
+        return found;
+      };
+      const change = async (value: Record<string, unknown>) => {
+        form().dispatchEvent(new CustomEvent("value-changed", { detail: { value } }));
+        await editor.updateComplete;
+      };
+      return { editor, form, change, saved };
+    };
+
+    it("turns the arrows off and on without losing their options", async () => {
+      const range = {
+        presets: ["today"],
+        navigation: { step: "1d", show_range: false },
+      };
+      const { form, change, saved } = await open({
+        type: "custom:echarts-card",
+        series: [{ entity: "sensor.a" }],
+        range_selector: range,
+      });
+      const turn = (navigation: boolean) => {
+        const { data } = form();
+        return change({
+          ...data,
+          range_selector: { ...data.range_selector, navigation },
+        });
+      };
+      expect(form().data.range_selector).toMatchObject({
+        navigation: true,
+        step: "1d",
+      });
+      await turn(false);
+      expect(form().data.range_selector).toMatchObject({
+        navigation: false,
+        step: "1d",
+      });
+      await turn(true);
+      expect(saved.map((config) => config.range_selector)).toEqual(
+        [false, true].map((navigation) => ({
+          presets: ["today"],
+          navigation,
+          step: "1d",
+          show_range: false,
+        })),
+      );
+      expect(normalizeConfig(saved[1]).range).toEqual(
+        normalizeConfig({ series: [], range_selector: range }).range,
+      );
+    });
+
+    it("keeps its form while nothing in it has to change", async () => {
+      const { form, change } = await open({
+        type: "custom:echarts-card",
+        series: [{ entity: "sensor.a" }],
+      });
+      const { schema } = form();
+      await change({ ...form().data, title: "A" });
+      expect(form().schema).toBe(schema);
+      expect(
+        form().computeLabel({ name: "max", label_key: "editor.steps_ahead" }),
+      ).toBe("Steps past now");
+      await change({ ...form().data, header: { mode: "compact" } });
+      expect(form().schema).not.toBe(schema);
+    });
+
+    it("leaves what is being typed as it is, and writes what it means", async () => {
+      const { editor, form, change, saved } = await open({
+        type: "custom:echarts-card",
+        series: [{ entity: "sensor.a" }],
+      });
+      for (const typed of ["8", "8,", "8, 4"]) {
+        const series = [{ entity: "sensor.a", stroke_dash: typed, percentiles: null }];
+        await change({ ...form().data, series });
+        expect(form().data.series).toBe(series);
+      }
+      expect(saved.map((config) => (config.series as Node[])[0]?.stroke_dash)).toEqual([
+        8,
+        8,
+        [8, 4],
+      ]);
+      editor.setConfig({ type: "custom:echarts-card", series: [{ entity: "b.c" }] });
+      await editor.updateComplete;
+      expect(form().data.series).toEqual([{ entity: "b.c" }]);
+    });
+
+    it("leaves lists as written where Home Assistant shows them as YAML", async () => {
+      const config = {
+        type: "custom:echarts-card",
+        series: [{ entity: "sensor.a", compare: "1d", stroke_dash: [8, 4] }],
+        range_selector: { presets: ["today"], navigation: { step: "1d" } },
+        show: { zoom: true },
+      };
+      const range = { presets: ["today"], navigation: true, step: "1d" };
+      const old = await open(config, "2025.6.3");
+      expect(old.form().data.series).toBe(config.series);
+      expect(old.form().data.range_selector).toEqual(range);
+      expect(old.form().data.show).toEqual({ zoom: "on" });
+      const series = [...config.series, { entity: "sensor.b", statistics: true }];
+      await old.change({ ...old.form().data, series });
+      expect(old.saved).toEqual([{ ...config, series }]);
+      for (const version of ["2025.7.0", "2025.12.1", "2026.6.0"]) {
+        const recent = await open(config, version);
+        expect(recent.form().data.series).not.toEqual(config.series);
+      }
+    });
+
+    it("opens for a configuration with mistakes", async () => {
+      const { form } = await open({ type: "custom:echarts-card", graph_span: "x" });
+      expect(form().data).toEqual({ type: "custom:echarts-card", graph_span: "x" });
+    });
   });
 
   it("reads Home Assistant's color names", () => {

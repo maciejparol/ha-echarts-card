@@ -327,6 +327,12 @@ const preset = object(
   ["name"],
 );
 
+const navigation = {
+  step: duration,
+  show_range: flag,
+  max: { type: "integer", minimum: 0 },
+} satisfies Props<NavigationConfig>;
+
 const rangeSelector = object(
   {
     presets: list({
@@ -345,16 +351,8 @@ const rangeSelector = object(
     align: { enum: [...RANGE_ALIGNS] },
     default: text,
     adapt_period: flag,
-    navigation: {
-      anyOf: [
-        flag,
-        object({
-          step: duration,
-          show_range: flag,
-          max: { type: "integer", minimum: 0 },
-        } satisfies Props<NavigationConfig>),
-      ],
-    },
+    navigation: { anyOf: [flag, object(navigation)] },
+    ...navigation,
   } satisfies Props<RangeSelectorConfig>,
   ["presets"],
 );

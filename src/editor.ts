@@ -1,8 +1,10 @@
 import type { Key, Localize } from "./localize";
 import {
+  ALIGNS,
   CHART_TYPES,
   CURVES,
   EXTREMAS,
+  FILLS,
   FUNCS,
   HEADER_MODES,
   HEADER_SIZES,
@@ -13,6 +15,10 @@ import {
   SERIES_TYPES,
   SPAN_UNITS,
   STACK_TYPES,
+  STAT_PERIODS,
+  STAT_TYPES,
+  type ChartType,
+  type Config,
 } from "./types";
 
 type Schema = Record<string, unknown>;
@@ -20,6 +26,21 @@ type Schema = Record<string, unknown>;
 interface Labelled {
   name?: string;
   label_key?: Key;
+}
+
+type Field = [
+  name: string,
+  selector: Schema,
+  more?: { label?: string; required?: boolean; on?: boolean },
+];
+
+export interface Defaults {
+  header: boolean;
+  states: boolean;
+  colorize: boolean;
+  trend: boolean;
+  legend: boolean;
+  inHeader: boolean;
 }
 
 const options = (values: readonly string[]) =>
@@ -30,12 +51,17 @@ const select = (values: readonly string[]) => ({
 });
 
 const text = { text: {} };
+const texts = { text: { multiple: true } };
+const code = { text: { multiline: true } };
+const yaml = { object: {} };
 const toggle = { boolean: {} };
 const color = { ui_color: { include_state: false } };
 const action = { ui_action: {} };
 const number = (min: number, max: number, step: number) => ({
   number: { min, max, step, mode: "box" },
 });
+const amount = { number: { step: "any", mode: "box" } };
+const whole = { number: { min: 0, step: 1, mode: "box" } };
 
 const expandable = (
   name: string,
@@ -47,18 +73,40 @@ const expandable = (
 
 const grid = (schema: Schema[]): Schema => ({ type: "grid", name: "", schema });
 
-export const configForm = (t: Localize) => {
+const on = (yes = true) => (yes ? { default: true } : {});
+
+const ONE_NEEDS_NO_LEGEND = new Set<ChartType>(["line", "xy", "histogram"]);
+
+export const defaultsOf = (config: Config | undefined): Defaults => ({
+  header: config?.header.show ?? true,
+  states: config?.header.showStates ?? true,
+  colorize: config?.header.colorize ?? true,
+  trend: config?.header.showTrend ?? true,
+  legend:
+    !config ||
+    !ONE_NEEDS_NO_LEGEND.has(config.chartType) ||
+    config.series.filter((series) => series.show.in_legend).length > 1,
+  inHeader: !config || config.chartType === "line",
+});
+
+export const configForm = (t: Localize, defaults = defaultsOf(undefined)) => {
   const label = (key: string) => t(`editor.${key}` as Key);
-  const fields = (entries: [name: string, selector: Schema, required?: boolean][]) =>
+  const fields = (entries: Field[]) =>
     Object.fromEntries(
-      entries.map(([name, selector, required]) => [
+      entries.map(([name, selector, more]) => [
         name,
-        { label: label(name), selector, required },
+        {
+          label: more?.label ?? label(name),
+          selector,
+          required: more?.required,
+          ...on(more?.on ?? false),
+        },
       ]),
     );
+  const group = (entries: Field[]) => ({ object: { fields: fields(entries) } });
 
   const series = fields([
-    ["entity", { entity: {} }, true],
+    ["entity", { entity: {} }, { required: true }],
     ["name", text],
     ["type", select(SERIES_TYPES)],
     ["color", color],
@@ -68,36 +116,84 @@ export const configForm = (t: Localize) => {
     ["stack", text],
     ["curve", select(CURVES)],
     ["stroke_width", number(0, 12, 0.5)],
-    ["stroke_dash", number(0, 40, 1)],
+    ["stroke_dash", text],
     ["opacity", number(0, 1, 0.05)],
     ["aggregate", select(FUNCS)],
     ["float_precision", number(0, 6, 1)],
     ["offset", text],
-    ["compare", text],
+    [
+      "compare",
+      group([
+        ["offset", text, { label: label("compare_offset"), required: true }],
+        ["name", text],
+        ["color", color],
+      ]),
+    ],
+    [
+      "group_by",
+      group([
+        ["func", select(FUNCS), { label: label("aggregate") }],
+        ["duration", text],
+        ["fill", select(FILLS)],
+      ]),
+    ],
+    [
+      "statistics",
+      group([
+        ["type", select(STAT_TYPES), { label: label("aggregate") }],
+        ["period", select(STAT_PERIODS)],
+        ["align", select(ALIGNS), { label: label("stat_align") }],
+      ]),
+    ],
     ["moving_average", text],
     ["trendline", toggle],
-    ["min", { number: { mode: "box" } }],
-    ["max", { number: { mode: "box" } }],
+    ["percentiles", text],
+    ["min", amount],
+    ["max", amount],
     ["invert", toggle],
+    ["extend_to", select(["now", "end", "off"])],
     [
-      "show",
+      "color_threshold",
       {
         object: {
+          multiple: true,
+          label_field: "value",
           fields: fields([
-            ["in_header", toggle],
-            ["in_legend", toggle],
-            ["in_chart", toggle],
-            ["legend_value", toggle],
-            ["extremas", select(EXTREMAS)],
-            ["datalabels", toggle],
-            ["pulse", toggle],
+            ["value", amount, { required: true }],
+            ["color", color, { required: true }],
+            ["name", text],
           ]),
         },
       },
     ],
+    ["state_colors", yaml],
+    ["source", texts],
+    ["data_attribute", texts],
+    [
+      "data_keys",
+      group([
+        ["time", text],
+        ["value", text],
+      ]),
+    ],
+    ["transform", code],
+    ["data_generator", code],
+    [
+      "show",
+      group([
+        ["in_header", toggle, { on: defaults.inHeader }],
+        ["in_legend", toggle, { on: true }],
+        ["in_chart", toggle, { on: true }],
+        ["legend_value", toggle],
+        ["extremas", select(EXTREMAS)],
+        ["datalabels", toggle],
+        ["pulse", toggle],
+      ]),
+    ],
     ["tap_action", action],
     ["hold_action", action],
     ["double_tap_action", action],
+    ["echarts", yaml, { label: label("echarts_options") }],
   ]);
 
   const schema: Schema[] = [
@@ -105,18 +201,7 @@ export const configForm = (t: Localize) => {
     grid([
       { name: "chart_type", selector: select(CHART_TYPES) },
       { name: "graph_span", selector: text },
-      {
-        name: "height",
-        selector: {
-          number: {
-            min: 80,
-            max: 1200,
-            step: 10,
-            mode: "box",
-            unit_of_measurement: "px",
-          },
-        },
-      },
+      { name: "height", selector: text },
       { name: "update_interval", selector: text },
     ]),
     {
@@ -131,22 +216,46 @@ export const configForm = (t: Localize) => {
       { name: "offset", label_key: "editor.window_offset", selector: text },
     ]),
     expandable("range_selector", "mdi:calendar-cursor", [
-      { name: "presets", selector: { object: {} } },
+      {
+        name: "presets",
+        selector: {
+          object: {
+            multiple: true,
+            label_field: "name",
+            description_field: "label",
+            fields: fields([
+              ["name", text, { label: label("preset_name"), required: true }],
+              ["label", text],
+              ["icon", { icon: {} }],
+              ["range_label", text],
+              ["config", yaml],
+            ]),
+          },
+        },
+      },
       grid([
         { name: "type", label_key: "editor.range_type", selector: select(RANGE_TYPES) },
         { name: "position", selector: select(RANGE_POSITIONS) },
         { name: "align", selector: select(RANGE_ALIGNS) },
         { name: "default", selector: text },
+        { name: "adapt_period", selector: toggle, ...on() },
         { name: "navigation", selector: toggle },
-        { name: "adapt_period", selector: toggle },
+        { name: "step", selector: text },
+        { name: "show_range", selector: toggle, ...on() },
+        { name: "max", label_key: "editor.steps_ahead", selector: whole },
       ]),
     ]),
     expandable("header", "mdi:page-layout-header", [
       grid([
-        { name: "show", label_key: "editor.header_show", selector: toggle },
-        { name: "show_states", selector: toggle },
-        { name: "colorize_states", selector: toggle },
-        { name: "show_trend", selector: toggle },
+        {
+          name: "show",
+          label_key: "editor.header_show",
+          selector: toggle,
+          ...on(defaults.header),
+        },
+        { name: "show_states", selector: toggle, ...on(defaults.states) },
+        { name: "colorize_states", selector: toggle, ...on(defaults.colorize) },
+        { name: "show_trend", selector: toggle, ...on(defaults.trend) },
         { name: "standard_format", selector: toggle },
         {
           name: "mode",
@@ -179,11 +288,11 @@ export const configForm = (t: Localize) => {
           },
         },
         grid([
-          { name: "legend", selector: toggle },
+          { name: "legend", selector: toggle, ...on(defaults.legend) },
           { name: "now_marker", selector: toggle },
           { name: "toolbox", selector: toggle },
-          { name: "grid_lines", selector: toggle },
-          { name: "stack_total", selector: toggle },
+          { name: "grid_lines", selector: toggle, ...on() },
+          { name: "stack_total", selector: toggle, ...on() },
         ]),
       ],
       false,
@@ -191,10 +300,10 @@ export const configForm = (t: Localize) => {
     ),
     expandable("effects", "mdi:shimmer", [
       grid([
-        { name: "glow", selector: toggle },
-        { name: "gradient", selector: toggle },
-        { name: "pulse", selector: toggle },
-        { name: "animation", selector: toggle },
+        { name: "glow", selector: toggle, ...on() },
+        { name: "gradient", selector: toggle, ...on() },
+        { name: "pulse", selector: toggle, ...on() },
+        { name: "animation", selector: toggle, ...on() },
       ]),
     ]),
     expandable(
@@ -220,7 +329,7 @@ export const configForm = (t: Localize) => {
                   ["opposite", toggle],
                   ["log", toggle],
                 ]),
-                show: { label: label("axis_show"), selector: toggle },
+                show: { label: label("axis_show"), selector: toggle, ...on() },
               },
             },
           },
@@ -239,11 +348,11 @@ export const configForm = (t: Localize) => {
               multiple: true,
               label_field: "entity",
               fields: fields([
-                ["entity", { entity: {} }, true],
+                ["entity", { entity: {} }, { required: true }],
                 ["attribute", text],
-                ["state", text],
-                ["above", { number: { mode: "box" } }],
-                ["below", { number: { mode: "box" } }],
+                ["state", texts],
+                ["above", amount],
+                ["below", amount],
                 ["name", text],
                 ["color", color],
               ]),
@@ -257,7 +366,7 @@ export const configForm = (t: Localize) => {
               multiple: true,
               label_field: "name",
               fields: fields([
-                ["value", { number: { mode: "box" } }],
+                ["value", amount],
                 ["entity", { entity: {} }],
                 ["attribute", text],
                 ["name", text],
@@ -292,19 +401,21 @@ export const configForm = (t: Localize) => {
       [
         grid([
           { name: "renderer", selector: select(["canvas", "svg"]) },
-          { name: "stack_type", selector: select(STACK_TYPES) },
           { name: "hours_12", selector: toggle },
+          { name: "stacked", selector: toggle },
+          { name: "stack_type", selector: select(STACK_TYPES) },
           {
             name: "bin_size",
-            selector: { number: { min: 0, step: 0.1, mode: "box" } },
+            selector: { number: { min: 0, step: "any", mode: "box" } },
           },
           {
             name: "min_flow",
             selector: { number: { min: 0, step: "any", mode: "box" } },
           },
         ]),
-        { name: "all_series_config", selector: { object: {} } },
-        { name: "echarts_options", selector: { object: {} } },
+        { name: "colors", selector: texts },
+        { name: "all_series_config", selector: yaml },
+        { name: "echarts_options", selector: yaml },
       ],
       true,
     ),

@@ -41,6 +41,7 @@ import {
   type Preset,
   type PresetConfig,
   type RangeSelector,
+  type RangeSelectorConfig,
   type Series,
   type SeriesConfig,
   type SeriesType,
@@ -438,20 +439,21 @@ const presetOf = (raw: string | Partial<PresetConfig>): Preset => {
   };
 };
 
-const navigationOf = (
-  raw: boolean | NavigationConfig | undefined,
-): RangeSelector["navigation"] => {
-  if (!raw) return undefined;
-  const { step, show_range: showRange, max: limit } = raw === true ? {} : raw;
-  const max = finite(limit, "navigation.max of range_selector") ?? 0;
+const navigationOf = (given: RangeSelectorConfig): RangeSelector["navigation"] => {
+  const { navigation } = given;
+  if (!navigation) return undefined;
+  const nested: NavigationConfig = navigation === true ? {} : navigation;
+  const named = (key: keyof NavigationConfig) =>
+    `${nested[key] === undefined ? "" : "navigation."}${key} of range_selector`;
+  const step = nested.step ?? given.step;
+  const showRange = nested.show_range ?? given.show_range;
+  const max = finite(nested.max ?? given.max, named("max")) ?? 0;
   if (!Number.isInteger(max) || max < 0) {
-    throw new Error(
-      "navigation.max of range_selector must be a whole number, 0 or more",
-    );
+    throw new Error(`${named("max")} must be a whole number, 0 or more`);
   }
   const by = step === undefined ? undefined : calendarDuration(step);
   if (by && lengthOf(by) <= 0) {
-    throw new Error("navigation.step of range_selector must be positive");
+    throw new Error(`${named("step")} must be positive`);
   }
   return { step: by, showRange: showRange ?? true, max };
 };
@@ -485,7 +487,7 @@ const rangeOf = (raw: CardConfig): RangeSelector | undefined => {
     align: oneOf(RANGE_ALIGNS, given.align, "align of range_selector") ?? "end",
     first: chosen,
     adapt: given.adapt_period ?? true,
-    navigation: navigationOf(given.navigation),
+    navigation: navigationOf(given),
     presets,
   };
 };

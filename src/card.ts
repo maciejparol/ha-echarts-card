@@ -21,7 +21,7 @@ import {
 import { isZero, NO_TIME } from "./duration";
 import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
 import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
-import { configForm } from "./editor";
+import { EDITOR_TYPE } from "./editor-element";
 import { DEFAULT_COLLECTION, energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
 import {
@@ -167,8 +167,8 @@ export class EChartsCard extends LitElement {
     this.turning = false;
   }
 
-  static getConfigForm() {
-    return configForm(localizer(document.documentElement.lang || navigator.language));
+  static getConfigElement() {
+    return document.createElement(EDITOR_TYPE);
   }
 
   static getStubConfig(hass: HomeAssistant): Record<string, unknown> {
