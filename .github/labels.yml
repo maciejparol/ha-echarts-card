@@ -39,9 +39,6 @@
 - name: needs triage
   color: fbca04
   description: Not looked at yet
-- name: apexcharts parity
-  color: e99695
-  description: Something apexcharts-card does that this card should do too
 - name: question
   color: d876e3
   description: A question rather than a problem

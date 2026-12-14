@@ -1,5 +1,5 @@
 name: Feature request
-description: A chart type, an option, or something apexcharts-card does that this card does not.
+description: A chart type, an option, or anything else the card does not do yet.
 labels: [enhancement, needs triage]
 body:
   - type: textarea
@@ -10,10 +10,10 @@ body:
     validations:
       required: true
   - type: textarea
-    id: apexcharts
+    id: today
     attributes:
-      label: The apexcharts-card configuration you use for it today
-      description: If you are moving from apexcharts-card.
+      label: The configuration you use for it today
+      description: If another card already shows it for you.
       render: yaml
   - type: textarea
     id: alternatives

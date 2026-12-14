@@ -7,9 +7,7 @@
 **Beautiful, interactive dashboard charts built on [Apache ECharts](https://echarts.apache.org).**
 History and long-term statistics as glowing lines, areas, columns and min–max
 bands; gauges and activity rings; donuts; hour-by-day heatmaps; calendars;
-state timelines; energy flows. Configured like
-[apexcharts-card](https://github.com/RomRider/apexcharts-card), so moving over
-takes minutes.
+state timelines; energy flows.
 
 [![CI](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml/badge.svg)](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/maciejparol/ha-echarts-card?sort=semver)](https://github.com/maciejparol/ha-echarts-card/releases)
@@ -28,7 +26,7 @@ takes minutes.
 
 ## Contents
 
-- [Why another chart card?](#why-another-chart-card)
+- [What it does](#what-it-does)
 - [Gallery](#gallery)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -42,45 +40,31 @@ takes minutes.
 - [FAQ](#faq)
 - [Contributing](#contributing)
 
-## Why another chart card?
+## What it does
 
-apexcharts-card made rich charts possible on Home Assistant dashboards.
-ECharts Card keeps its configuration and adds what ECharts does best:
-
-|                                                                                   | apexcharts-card | ECharts Card |
-| --------------------------------------------------------------------------------- | :-------------: | :----------: |
-| Lines, areas, columns, scatters                                                   |       ✅        |      ✅      |
-| History, statistics, `group_by`, `transform`, `data_generator`                    |       ✅        |      ✅      |
-| Same `graph_span`, `span`, `offset`, `yaxis` `~`/`\|+N\|` syntax                  |       ✅        |      ✅      |
-| Lines that change color at thresholds                                             |  experimental   |      ✅      |
-| Min–max **bands** from statistics                                                 |       ❌        |      ✅      |
-| **Box plots** of each day: quartiles, median and extremes                         |       ❌        |      ✅      |
-| **Gauges** with gradient arcs and **activity rings**                              |   radial bars   |      ✅      |
-| **Donut**, pie and **rose** charts with the total in the middle                   |       ✅        |      ✅      |
-| **Hour-by-day heatmaps** and **calendars**                                        |       ❌        |      ✅      |
-| **State timelines** (who was home, lights, HVAC modes)                            |       ❌        |      ✅      |
-| **Sankey** energy flows and **radar** charts                                      |       ❌        |      ✅      |
-| **Correlations**: one sensor against another, with a trend line                   |       ❌        |      ✅      |
-| **Histograms** and **time in range** (CO₂ good, fair, poor)                       |       ❌        |      ✅      |
-| **Wind roses**                                                                    |       ❌        |      ✅      |
-| **Treemaps** and **sunbursts**: house → floor → room                              |       ❌        |      ✅      |
-| Hourly **prices and forecasts** from attributes (Nord Pool, Solcast)              | data_generator  |      ✅      |
-| **Shaded periods** from another entity (heating, cheap hours) and reference lines |  static lines   |      ✅      |
-| **Compare** with yesterday or last week in one line, the change in the tooltip    | a second series |      ✅      |
-| **Moving averages**, **trend lines** and **percentiles** over any series          |       ❌        |      ✅      |
-| A pulse on the latest value, glow, gradients                                      |       ❌        |      ✅      |
-| One axis per unit without configuration                                           |       ❌        |      ✅      |
-| Stacks with their **total** in the tooltip, or as **shares of 100%**              |     partly      |      ✅      |
-| Pinch and Ctrl+scroll zoom, slider, save as image                                 |      brush      |      ✅      |
-| The chart's **data as a table**, and as **CSV** to download                       | CSV, in a menu  |      ✅      |
-| A **cursor and zoom shared** by the cards of a group                              |       ❌        |      ✅      |
-| Follows the **Energy dashboard's date picker**                                    |       ❌        |      ✅      |
-| **Tap, hold and double tap** actions, on values and on the chart                  |       ❌        |      ✅      |
-| Follows the Home Assistant theme, light and dark, live                            |     partly      |      ✅      |
-| Keeps still when the system asks for **reduced motion**                           |       ❌        |      ✅      |
-| Numbers, dates and the time zone as set in your profile; texts in **7 languages** |     partly      |      ✅      |
-| A **visual editor** for nearly every option, in sections                          |       ❌        |      ✅      |
-| Canvas or SVG rendering                                                           |       SVG       |     both     |
+- **Charts over time** from history, long-term statistics, attributes or your
+  own JavaScript: lines, areas, columns, points, min–max bands and box plots,
+  grouped, stacked or as shares of 100%, with an axis per unit.
+- **Shares and levels**: donuts, pies and roses with the total in the middle,
+  gauges, activity rings and radars.
+- **Patterns**: hour-by-day heatmaps, calendars, histograms, time in range and
+  wind roses.
+- **Flows and structure**: sankeys of energy, treemaps and sunbursts of the
+  house by floor and room.
+- **Relations**: one sensor against another with a trend line, and any series
+  against yesterday or last week with the change in the tooltip.
+- **States**: timelines of who was home, lights and HVAC modes.
+- **Context**: shaded periods from another entity, such as heating or cheap
+  hours, reference lines, colors at thresholds, moving averages, trend lines
+  and percentiles.
+- **Exploring**: buttons and arrows to switch periods, zoom with pinch and
+  Ctrl + scroll, a cursor and zoom shared between cards, the Energy
+  dashboard's date picker, the data as a table and as CSV.
+- **At home in Home Assistant**: your theme, light and dark, live; numbers,
+  dates and the time zone of your profile; tap, hold and double tap actions;
+  a visual editor; no motion when the system asks for less.
+- **Light on Home Assistant**: new states are added as they arrive, without a
+  request for each, and cards out of view wait with drawing.
 
 ## Gallery
 
@@ -199,8 +183,8 @@ Set `chart_type`. Every type takes the same `series` list.
 | `treemap`, `sunburst`  | Parts of parts of a whole                  | One value                   | `source` names the group a series belongs to                          |
 
 "One value" is the current state, or an `aggregate` of the window such as
-`max` or `delta` (see below). Names from apexcharts-card work too:
-`radialBar` is `gauge`, `scatter` is `line` with scatter series.
+`max` or `delta` (see below). `radialBar` is another name for `gauge`, and
+`scatter` is `line` with scatter series.
 
 ### Gauge and rings
 
@@ -408,7 +392,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `all_series_config`                              |                   | Options applied to every series, unless the series sets its own.                                                                     |
 | `yaxis`                                          | one per unit      | The [y-axes](#y-axes).                                                                                                               |
 | `stacked`                                        | `false`           | Stack the series that have no `stack` of their own: columns on columns, areas on areas and lines on lines, each unit by itself.      |
-| `stack_type`                                     | `normal`          | `percent` (or apexcharts' `100%`): each stack as shares of its whole, on an axis from 0 to 100%.                                     |
+| `stack_type`                                     | `normal`          | `percent` (or `100%`): each stack as shares of its whole, on an axis from 0 to 100%.                                                 |
 | `mark_areas`                                     |                   | Periods to shade in, from another entity. See [marks](#marked-periods-and-reference-lines).                                          |
 | `mark_lines`                                     |                   | Horizontal lines at a value or at an entity's state. See [marks](#marked-periods-and-reference-lines).                               |
 | `header.show`                                    | auto              | Shown when there is a title or states to show.                                                                                       |
@@ -539,7 +523,7 @@ the other.
 | `opacity`                                        |                   | Of areas, columns and bands.                                                                                                                                                               |
 | `stroke_width`                                   | `2`               |                                                                                                                                                                                            |
 | `stroke_dash`                                    | `0`               | Dash a line or the edge of an area: how long the dashes and the gaps are, e.g. `5`, or a list of both, e.g. `[8, 4]`. See [recipes](#dashed-and-dotted-lines).                             |
-| `stack`, `stack_group`                           |                   | Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is apexcharts' name for it.                                  |
+| `stack`, `stack_group`                           |                   | Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is another name for it.                                      |
 | `unit`                                           | the entity's      |                                                                                                                                                                                            |
 | `yaxis_id`                                       |                   | The `id` of the y-axis to use.                                                                                                                                                             |
 | `offset`                                         |                   | Shift this series in time, e.g. `-1d` to compare with yesterday.                                                                                                                           |
@@ -731,7 +715,7 @@ and JSON files and checks it as the card reads it. It reports:
 - durations, entity ids and actions that are written wrong;
 - JavaScript that does not compile;
 - a `yaxis_id` that no axis has;
-- what apexcharts-card left behind.
+- options of other cards that have another name here.
 
 It is one file, and it needs only Node.js 20 or newer:
 
@@ -811,30 +795,49 @@ Everything runs in your browser; the card sends nothing anywhere else.
 
 ## Moving from apexcharts-card
 
-Change the type, rename `apex_config` to `echarts_options`, and most
-configurations work as they are.
+ECharts Card is an alternative to
+[apexcharts-card](https://github.com/RomRider/apexcharts-card), built
+separately on another chart library. Many of its options have the same names,
+so a configuration can move over: change the type, rename `apex_config` to
+`echarts_options`, and go through this table. Options the card does not know
+are ignored; the [configuration check](#checking-configurations) names them.
 
-| apexcharts-card                                                                                                                                                                                | ECharts Card                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `type: custom:apexcharts-card`                                                                                                                                                                 | `type: custom:echarts-card`                                                    |
-| `chart_type: line`, `scatter`, `pie`, `donut`                                                                                                                                                  | the same                                                                       |
-| `chart_type: radialBar`                                                                                                                                                                        | `chart_type: gauge` (or keep `radialBar`)                                      |
-| `graph_span`, `span.start`, `span.end`, `span.offset`, `update_interval`                                                                                                                       | the same                                                                       |
-| `header.show`, `title`, `standard_format`, `show_states`, `colorize_states`                                                                                                                    | the same                                                                       |
-| `series`: `entity`, `name`, `attribute`, `type`, `curve`, `color`, `opacity`, `stroke_width`, `unit`, `offset`, `invert`, `float_precision`, `yaxis_id`, `group_by`, `statistics`, `transform` | the same                                                                       |
-| `stacked`, `stack_type`, `series.stack_group`                                                                                                                                                  | the same                                                                       |
-| `series.stroke_dash`                                                                                                                                                                           | the same                                                                       |
-| `series.show`: `in_header`, `in_chart`, `legend_value`, `extremas`, `datalabels`                                                                                                               | the same                                                                       |
-| `curve: monotoneCubic`                                                                                                                                                                         | `curve: smooth` (already monotone)                                             |
-| `group_by.func: raw`                                                                                                                                                                           | leave `group_by` out                                                           |
-| `show.in_header: before_now` and similar                                                                                                                                                       | `aggregate`                                                                    |
-| `experimental.color_threshold` + `color_threshold`                                                                                                                                             | `color_threshold`                                                              |
-| `yaxis` with `min: ~0`, `max: \|+5\|`                                                                                                                                                          | the same                                                                       |
-| `now: { show: true }`                                                                                                                                                                          | `show.now_marker: true`                                                        |
-| `experimental.brush`                                                                                                                                                                           | `show.zoom: slider`                                                            |
-| `apex_config`                                                                                                                                                                                  | `echarts_options` ([ECharts names](https://echarts.apache.org/en/option.html)) |
-| `data_generator` with `(entity, start, end, hass, moment)`                                                                                                                                     | `(entity, start, end, hass, series)`; use `Date` instead of `moment`           |
-| `cache`, `locale`                                                                                                                                                                              | not needed: the language and time zone come from your profile                  |
+| apexcharts-card                                                                                                                                                                                               | ECharts Card                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `type: custom:apexcharts-card`                                                                                                                                                                                | `type: custom:echarts-card`                                                        |
+| `chart_type: line`, `scatter`, `pie`, `donut`, `timeline`                                                                                                                                                     | the same                                                                           |
+| `chart_type: radialBar`                                                                                                                                                                                       | `chart_type: gauge` (or keep `radialBar`)                                          |
+| `graph_span`, `span.start`, `span.end`, `span.offset`, `update_interval`                                                                                                                                      | the same                                                                           |
+| `range_selector` with the built-in presets, `energy_date_selection: true`                                                                                                                                     | the same                                                                           |
+| `header.show`, `title`, `standard_format`, `show_states`, `colorize_states`                                                                                                                                   | the same                                                                           |
+| `series`: `entity`, `name`, `attribute`, `type`, `curve`, `color`, `opacity`, `stroke_width`, `stroke_dash`, `unit`, `offset`, `invert`, `float_precision`, `yaxis_id`, `group_by`, `statistics`, `transform` | the same                                                                           |
+| `series.show`: `in_header`, `in_chart`, `in_legend`, `legend_value`, `extremas`, `datalabels`                                                                                                                 | the same                                                                           |
+| `stacked`, `series.stack_group`                                                                                                                                                                               | the same                                                                           |
+| `apex_config.chart.stackType: "100%"`                                                                                                                                                                         | `stack_type: percent`                                                              |
+| `type: rangeArea` with `statistics`                                                                                                                                                                           | `type: band`                                                                       |
+| `curve: monotoneCubic`                                                                                                                                                                                        | `curve: smooth` (already monotone)                                                 |
+| `group_by.func: raw`                                                                                                                                                                                          | leave `group_by` out                                                               |
+| `compare: true`                                                                                                                                                                                               | `compare` with how far back, such as `1d`                                          |
+| `state_map` with a `color`                                                                                                                                                                                    | `state_colors`                                                                     |
+| `show.in_header: before_now` and similar                                                                                                                                                                      | `aggregate`                                                                        |
+| `header_actions`, `header.title_actions`                                                                                                                                                                      | `tap_action`, `hold_action` and `double_tap_action`, on the series and on the card |
+| `experimental.color_threshold` + `color_threshold`                                                                                                                                                            | `color_threshold`                                                                  |
+| `color_list`                                                                                                                                                                                                  | `colors`                                                                           |
+| `yaxis` with `min: ~0`, `max: \|+5\|`                                                                                                                                                                         | the same                                                                           |
+| `yaxis.apex_config`                                                                                                                                                                                           | `echarts_options.yAxis`                                                            |
+| `now: { show: true }`                                                                                                                                                                                         | `show.now_marker: true`                                                            |
+| `zoom: true`                                                                                                                                                                                                  | `show.zoom: true`                                                                  |
+| `brush`                                                                                                                                                                                                       | `show.zoom: slider`                                                                |
+| `sync.group`                                                                                                                                                                                                  | `group`, for the cursor and the zoom                                               |
+| `apex_config`                                                                                                                                                                                                 | `echarts_options` ([ECharts names](https://echarts.apache.org/en/option.html))     |
+| `data_generator` with `(entity, start, end, hass, moment)`                                                                                                                                                    | `(entity, start, end, hass, series)`; use `Date` instead of `moment`               |
+| `cache`, `downsample`, `locale`, `update_delay`, `section_mode`                                                                                                                                               | not needed                                                                         |
+
+Some things have no counterpart here: `[[[ ]]]` code in any option,
+`config_templates`, candlesticks, bands between two entities, `header_stats`
+and `chart_stats`, `time_delta`, `hidden_by_default`, and the `calendar`
+preset of `range_selector`. For a window longer than the recorder keeps, give
+the series `statistics`.
 
 ## Recipes
 
@@ -1178,6 +1181,6 @@ Ideas, bug reports and pull requests are welcome; see
 request is compared, card by card, with screenshots of the demo, so a change
 in how a chart looks shows in review.
 
-ECharts Card is not affiliated with the Apache Software Foundation or with
-apexcharts-card. Apache ECharts is licensed under the Apache License 2.0;
-the card's own code under the [MIT license](LICENSE).
+ECharts Card is not affiliated with the Apache Software Foundation. Apache
+ECharts is licensed under the Apache License 2.0; the card's own code under
+the [MIT license](LICENSE).

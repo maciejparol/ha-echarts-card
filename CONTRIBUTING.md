@@ -1,9 +1,8 @@
 # Contributing
 
 Thanks for helping. The most valuable contributions are charts that look
-wrong or empty, with the card's YAML and a screenshot, and configurations
-from apexcharts-card that do not carry over. Questions and ideas are best
-asked in [Discussions](https://github.com/maciejparol/ha-echarts-card/discussions),
+wrong or empty, with the card's YAML and a screenshot. Questions and ideas
+are best asked in [Discussions](https://github.com/maciejparol/ha-echarts-card/discussions),
 so that issues stay for bugs. Everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md).
 

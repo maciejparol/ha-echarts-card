@@ -8,8 +8,6 @@
 Historia i statystyki długoterminowe jako świecące linie, obszary, słupki i
 pasma min–maks; wskaźniki i pierścienie; wykresy kołowe; mapy ciepła
 godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
-Konfiguracja jak w [apexcharts-card](https://github.com/RomRider/apexcharts-card),
-więc przesiadka zajmuje kilka minut.
 
 [![CI](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml/badge.svg)](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/maciejparol/ha-echarts-card?sort=semver)](https://github.com/maciejparol/ha-echarts-card/releases)
@@ -295,14 +293,17 @@ Po lewej: `toolbox: { left: 0, right: auto }`.
 
 ## Przesiadka z apexcharts-card
 
-Zmień typ na `custom:echarts-card`, a `apex_config` na `echarts_options`
-(z [nazwami opcji ECharts](https://echarts.apache.org/en/option.html)).
-Reszta — `graph_span`, `span`, `series` z `group_by`, `statistics`,
-`transform`, `offset`, `yaxis` z `~` i `|+N|`, `header` — działa tak samo.
-`radialBar` to `gauge`, `now.show` to `show.now_marker`,
-`experimental.brush` to `show.zoom: slider`, a `data_generator` dostaje
-`(entity, start, end, hass, series)` zamiast `moment`. Szczegóły w
-[tabeli w README.md](README.md#moving-from-apexcharts-card).
+ECharts Card to alternatywa dla
+[apexcharts-card](https://github.com/RomRider/apexcharts-card), zbudowana
+osobno na innej bibliotece wykresów. Wiele opcji nazywa się tak samo, więc
+konfigurację można przenieść: zmień typ na `custom:echarts-card`, a
+`apex_config` na `echarts_options` (z
+[nazwami opcji ECharts](https://echarts.apache.org/en/option.html)).
+`graph_span`, `span`, `series` z `group_by`, `statistics`, `transform`,
+`offset`, `yaxis` z `~` i `|+N|` oraz `header` działają tak samo. Nazwy
+pozostałych opcji i to, co nie ma tu odpowiednika, są w
+[tabeli w README.md](README.md#moving-from-apexcharts-card), a opcje, których
+karta nie zna, wskaże [sprawdzanie konfiguracji](#sprawdzanie-konfiguracji).
 
 ## Sprawdzanie konfiguracji
 
@@ -314,7 +315,7 @@ plikach YAML i JSON i sprawdza ją tak, jak czyta ją karta. Zgłasza:
 - źle zapisane czasy, identyfikatory encji i akcje;
 - JavaScript, który się nie kompiluje;
 - `yaxis_id`, którego nie ma żadna oś;
-- pozostałości po apexcharts-card.
+- opcje innych kart, które tutaj nazywają się inaczej.
 
 To jeden plik, który potrzebuje tylko Node.js 20 lub nowszego:
 
