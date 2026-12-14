@@ -1468,6 +1468,41 @@ describe("hierarchies", () => {
     expect(tree[0]?.children.map((node) => node.name)).toEqual(["B"]);
   });
 
+  it("gives each value of a treemap its width, to show it whole or not at all", () => {
+    interface Label {
+      formatter: (params: { name: string; value: number }) => string;
+      rich: { value: { width: number } };
+    }
+    interface Tile {
+      name: string;
+      label: Label;
+      upperLabel: Label;
+      children?: Tile[];
+    }
+    const ground = { entity: "sensor.floor", name: "Ground floor", source: "House" };
+    const option = buildOption(
+      buildContext(
+        { chart_type: "treemap", series: [...rooms, { ...ground, unit: "W" }] },
+        [...values, computed([])],
+      ),
+    );
+    const [treemap] = option.series as (Omit<Tile, "name"> & { data: Tile[] })[];
+    const tile = (name: string) => treemap?.data.find((item) => item.name === name);
+    const office = tile("Office");
+    const floor = tile("Ground floor");
+    expect(office?.label.rich.value.width).toBeGreaterThan(0);
+    expect(floor?.upperLabel.rich.value.width).toBeGreaterThan(
+      office?.upperLabel.rich.value.width ?? Infinity,
+    );
+    expect(floor?.children?.[0]?.label.rich.value.width).toBeGreaterThan(0);
+    expect(treemap?.label.formatter({ name: "Office", value: 600 })).toBe(
+      "{name|Office}\n{value|600 W}",
+    );
+    expect(treemap?.upperLabel.formatter({ name: "Ground floor", value: 1200 })).toBe(
+      "{name|Ground floor}{value|  1,200 W}",
+    );
+  });
+
   it("puts the total in the middle of a sunburst", () => {
     const option = buildOption(
       buildContext({ chart_type: "sunburst", series: rooms }, values),

@@ -1,4 +1,5 @@
 import { color as zcolor } from "echarts/core";
+import { textWidth } from "../labels";
 import { alpha, readableOn } from "../theme";
 import {
   baseOption,
@@ -150,16 +151,24 @@ export const hierarchy = (context: BuildContext): TreeNode[] => {
     .map((root, index) => finish(root, undefined, index, roots.length));
 };
 
-const toData = (node: TreeNode, theme: BuildContext["theme"]): Json => ({
-  name: node.name,
-  value: node.value,
-  entity: node.entity,
-  itemStyle: { color: node.color },
-  label: { color: readableOn(node.color, theme) },
-  children: node.children.length
-    ? node.children.map((child) => toData(child, theme))
-    : undefined,
-});
+const toData = (
+  node: TreeNode,
+  theme: BuildContext["theme"],
+  labels?: (node: TreeNode) => { label: Json; upperLabel: Json },
+): Json => {
+  const { label, upperLabel } = labels?.(node) ?? {};
+  return {
+    name: node.name,
+    value: node.value,
+    entity: node.entity,
+    itemStyle: { color: node.color },
+    label: { color: readableOn(node.color, theme), ...label },
+    upperLabel,
+    children: node.children.length
+      ? node.children.map((child) => toData(child, theme, labels))
+      : undefined,
+  };
+};
 
 interface TreeParams {
   name?: string;
@@ -201,12 +210,24 @@ const common = (context: BuildContext, roots: TreeNode[]) => {
   return { sum, format, tooltip };
 };
 
+const TILE_VALUE = 14;
+const GROUP_LABEL = 11;
+const GROUP_HEIGHT = 22;
+
 export const buildTreemap = (context: BuildContext): Json => {
   const { theme } = context;
   const roots = hierarchy(context);
   const { format, tooltip } = common(context, roots);
   const [only] = roots;
   const top = roots.length === 1 && only?.children.length ? only.children : roots;
+  const wide = (text: string, font: string): Json => ({
+    rich: { value: { width: Math.ceil(textWidth(text, `${font} ${theme.font}`)) } },
+  });
+  const labels = ({ value }: TreeNode) => ({
+    label: wide(format(value), `700 ${TILE_VALUE}px`),
+    upperLabel: wide(`  ${format(value)}`, `600 ${GROUP_LABEL}px`),
+  });
+  const group = { lineHeight: GROUP_HEIGHT };
   return {
     ...baseOption(context),
     tooltip,
@@ -222,7 +243,7 @@ export const buildTreemap = (context: BuildContext): Json => {
         nodeClick: false,
         breadcrumb: { show: false },
         squareRatio: 0.5 * (1 + Math.sqrt(5)),
-        data: top.map((root) => toData(root, theme)),
+        data: top.map((root) => toData(root, theme, labels)),
         itemStyle: { borderColor: theme.background, borderWidth: 0, gapWidth: 3 },
         label: {
           show: true,
@@ -232,18 +253,19 @@ export const buildTreemap = (context: BuildContext): Json => {
             `{name|${params.name ?? ""}}\n{value|${format(params.value ?? 0)}}`,
           rich: {
             name: { fontSize: 11, lineHeight: 16, opacity: 0.85 },
-            value: { fontSize: 14, fontWeight: 700, lineHeight: 18 },
+            value: { fontSize: TILE_VALUE, fontWeight: 700, lineHeight: 18 },
           },
         },
         upperLabel: {
           show: true,
-          height: 22,
+          height: GROUP_HEIGHT,
           color: theme.text,
           textBorderWidth: 0,
-          fontSize: 11,
+          fontSize: GROUP_LABEL,
           fontWeight: 600,
           formatter: (params: { name?: string; value?: number }) =>
-            `${params.name ?? ""}  ${format(params.value ?? 0)}`,
+            `{name|${params.name ?? ""}}{value|  ${format(params.value ?? 0)}}`,
+          rich: { name: group, value: group },
         },
         levels: [
           { itemStyle: { gapWidth: 4, borderRadius: 10 }, upperLabel: { show: false } },
