@@ -268,8 +268,8 @@
             "percent",
             "100%"
           ],
-          "description": "percent (or apexcharts' 100%): each stack as shares of its whole, on an axis from 0 to 100%. Default: normal.",
-          "markdownDescription": "`percent` (or apexcharts' `100%`): each stack as shares of its whole, on an axis from 0 to 100%.\n\nDefault: `normal`.",
+          "description": "percent (or 100%): each stack as shares of its whole, on an axis from 0 to 100%. Default: normal.",
+          "markdownDescription": "`percent` (or `100%`): each stack as shares of its whole, on an axis from 0 to 100%.\n\nDefault: `normal`.",
           "default": "normal"
         },
         "colors": {
@@ -760,16 +760,16 @@
             "string",
             "number"
           ],
-          "description": "Series with the same stack are stacked, each point on the time it belongs to; see stacked and stack_type. stack_group is apexcharts' name for it.",
-          "markdownDescription": "Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is apexcharts' name for it."
+          "description": "Series with the same stack are stacked, each point on the time it belongs to; see stacked and stack_type. stack_group is another name for it.",
+          "markdownDescription": "Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is another name for it."
         },
         "stack_group": {
           "type": [
             "string",
             "number"
           ],
-          "description": "Series with the same stack are stacked, each point on the time it belongs to; see stacked and stack_type. stack_group is apexcharts' name for it.",
-          "markdownDescription": "Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is apexcharts' name for it."
+          "description": "Series with the same stack are stacked, each point on the time it belongs to; see stacked and stack_type. stack_group is another name for it.",
+          "markdownDescription": "Series with the same `stack` are stacked, each point on the time it belongs to; see `stacked` and `stack_type`. `stack_group` is another name for it."
         },
         "unit": {
           "type": "string",

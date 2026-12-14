@@ -24,9 +24,9 @@ sends nothing anywhere else. Names, states and colors shown in tooltips are
 escaped.
 
 `transform`, `data_generator` and `EVAL:` strings in `echarts_options` are
-JavaScript from the dashboard's configuration, run as written, like in
-apexcharts-card. Anyone who can edit a dashboard can already run code in
-the browsers that open it; only add code you understand.
+JavaScript from the dashboard's configuration, run as written. Anyone who can
+edit a dashboard can already run code in the browsers that open it; only add
+code you understand.
 
 ## Releases
 

@@ -53,7 +53,7 @@
   </svg>
   <text x="80" y="260" font-size="68" font-weight="800" fill="url(#title)" letter-spacing="-1.5">ECharts Card</text>
   <text x="80" y="304" font-size="22" fill="#94A3B8">Beautiful, interactive charts for Home Assistant</text>
-  <text x="80" y="338" font-size="18" fill="#64748B">Built on Apache ECharts · a step up from apexcharts-card</text>
+  <text x="80" y="338" font-size="18" fill="#64748B">Built on Apache ECharts</text>
     <rect x="80" y="402" width="129" height="34" rx="17" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".14"/>
     <text x="94" y="424" class="chip">Time series</text>
     <rect x="219" y="402" width="164" height="34" rx="17" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".14"/>
