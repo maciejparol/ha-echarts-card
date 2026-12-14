@@ -1,7 +1,22 @@
 import { addUnits, startOf } from "./span";
 
+const BRACES = /\{([^{}]*)\}/g;
+
+const WORD = /\[([^\]]*)\]|[\p{Script=Latin}\p{M}]+/gu;
+
 const PART =
-  /\[([^\]]*)\]|L{1,2}|ll|Y{4}|YY|Q|M{1,4}|D{1,2}|d{3,4}|W{1,2}|H{1,2}|h{1,2}|m{1,2}|A|a/g;
+  /L{1,2}|ll|Y{4}|YY|Q|M{1,4}|D{1,2}|d{3,4}|W{1,2}|H{1,2}|h{1,2}|m{1,2}|A|a/g;
+
+const onlyParts = (word: string): boolean =>
+  word.replace("DTH", "DH").replace(PART, "") === "";
+
+export const unreadable = (pattern: string): string | undefined =>
+  [...pattern.matchAll(BRACES)].find(([, inside = ""]) => {
+    const words = [...inside.matchAll(WORD)].filter(
+      ([, literal]) => literal === undefined,
+    );
+    return words.length === 0 || words.some(([word]) => !onlyParts(word));
+  })?.[0];
 
 const DAY = 86_400_000;
 
@@ -45,8 +60,14 @@ export const formatPattern = (pattern: string, at: number, lang: string): string
     LL: () => local({ dateStyle: "long" }),
     ll: () => local({ dateStyle: "medium" }),
   };
-  return pattern.replace(
-    PART,
-    (part, literal: string | undefined) => literal ?? parts[part]?.() ?? part,
-  );
+  const read = (text: string): string =>
+    text.replace(WORD, (word, literal: string | undefined) => {
+      if (literal !== undefined) return literal;
+      return onlyParts(word)
+        ? word.replace(PART, (part) => parts[part]?.() ?? part)
+        : word;
+    });
+  return pattern.includes("{")
+    ? pattern.replace(BRACES, (_, inside: string) => read(inside))
+    : read(pattern);
 };

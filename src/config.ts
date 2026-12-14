@@ -10,6 +10,7 @@ import {
 import { DEFAULT_COLLECTION } from "./energy";
 import { isStatistic, type EntityName, type NamePart } from "./ha";
 import { mergeSeries } from "./merge";
+import { unreadable } from "./pattern";
 import { builtIn, BUILT_IN_NAMES, presetConfig } from "./range";
 import {
   ALIGNS,
@@ -399,6 +400,24 @@ const compilePeriod = (code: string, name: string): PeriodLabel =>
 
 const EVAL = /^\s*EVAL:/;
 
+const periodOf = (raw: unknown, name: string): Preset["period"] => {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw === "object") {
+    throw new Error(
+      `range_label of ${name} must be text; put it in quotes, such as "{YYYY}"`,
+    );
+  }
+  const text = show(raw);
+  if (EVAL.test(text)) return compilePeriod(text.replace(EVAL, ""), name);
+  const wrong = unreadable(text);
+  if (wrong !== undefined) {
+    throw new Error(
+      `range_label of ${name}: ${wrong} is not a date; use letters such as {YYYY}, {MMMM}, {D} or {W}`,
+    );
+  }
+  return text;
+};
+
 const presetOf = (raw: string | Partial<PresetConfig>): Preset => {
   if (typeof raw === "string") {
     if (builtIn(raw)) return { name: raw };
@@ -412,10 +431,7 @@ const presetOf = (raw: string | Partial<PresetConfig>): Preset => {
     name: show(name),
     label: label === undefined ? undefined : show(label),
     icon,
-    period:
-      period !== undefined && EVAL.test(show(period))
-        ? compilePeriod(show(period).replace(EVAL, ""), show(name))
-        : period,
+    period: periodOf(period, show(name)),
     options: config,
   };
 };

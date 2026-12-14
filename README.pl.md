@@ -218,6 +218,34 @@ series:
     compare: { offset: 1d, name: Wczoraj }
 ```
 
+### Przełączanie okresów
+
+```yaml
+type: custom:echarts-card
+title: Zużycie energii
+range_selector:
+  navigation: true
+  presets:
+    - today
+    - name: this_week
+      range_label: Tydzień {W}, {YYYY}
+    - name: this_month
+      range_label: "{MMMM YYYY}"
+    - name: this_year
+      range_label: Rok {YYYY}
+series:
+  - entity: sensor.energia
+    type: column
+    statistics: { type: change }
+```
+
+`range_label` to tekst między strzałkami: „Tydzień 49, 2026”. To, co w
+klamrach, zamienia się w datę początku okresu, a reszta zostaje tak, jak ją
+napiszesz. W klamrach działają m.in. `YYYY` (rok), `MMMM` (nazwa miesiąca),
+`D` (dzień), `W` (tydzień) i `Q` (kwartał). Tekst, który zaczyna się od klamry,
+weź w cudzysłów: `"{YYYY}"`. Wszystkie symbole i pozostałe opcje są w
+[README.md](README.md#switching-periods).
+
 ## Przesiadka z apexcharts-card
 
 Zmień typ na `custom:echarts-card`, a `apex_config` na `echarts_options`
