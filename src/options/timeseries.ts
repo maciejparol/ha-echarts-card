@@ -31,7 +31,7 @@ const DAY = 86_400_000;
 const UNROLLED: ReadonlySet<SeriesType> = new Set(["line", "area", "band"]);
 const PULSE_RECENT = 10 * 60_000;
 const AXIS_GAP = 52;
-const TOOLBOX_ROW = 10;
+const TOOLBOX_ROW = 16;
 
 interface Extent {
   min: number;
@@ -1064,7 +1064,10 @@ export const buildTimeseries = (source: BuildContext): Json => {
     grid: {
       left: 6,
       right: 6,
-      top: (showLegend ? 32 : 12) + (axes.named ? 16 : 0) + toolboxRow,
+      top:
+        (showLegend || config.show.toolbox ? 32 : 12) +
+        (axes.named ? 16 : 0) +
+        toolboxRow,
       bottom: slider ? 46 : 4,
     },
     xAxis: timeAxis(context),
@@ -1133,6 +1136,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
       show: config.show.toolbox,
       right: 0,
       top: toolboxRow,
+      padding: 5,
       itemSize: 14,
       iconStyle: { borderColor: theme.secondary },
       emphasis: { iconStyle: { borderColor: theme.primary } },

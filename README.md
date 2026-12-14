@@ -681,6 +681,18 @@ echarts_options:
 
 Per series, the same goes into `echarts:`.
 
+The buttons of `show.toolbox` move the same way. Below the chart, with room
+left for them:
+
+```yaml
+show: { toolbox: true }
+echarts_options:
+  toolbox: { top: auto, bottom: 0 }
+  grid: { top: 12, bottom: 52 }
+```
+
+On the left: `toolbox: { left: 0, right: auto }`.
+
 ## Visual editor
 
 Most options can be set in the card editor: the series with their colors,

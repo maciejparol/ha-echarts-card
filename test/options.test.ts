@@ -201,7 +201,7 @@ describe("time series", () => {
     });
   });
 
-  it("puts the toolbox on a row of its own under a legend", () => {
+  it("puts the toolbox on a row of its own, under a legend if there is one", () => {
     const optionOf = (show: Record<string, unknown>, count: number) =>
       buildOption(
         buildContext(
@@ -218,10 +218,16 @@ describe("time series", () => {
     const plain = optionOf({}, 2);
     const both = optionOf({ toolbox: true }, 2);
     const alone = optionOf({ toolbox: true }, 1);
+    const hidden = optionOf({ toolbox: true, legend: false }, 2);
+    const bare = optionOf({}, 1);
     expect(top(both, "toolbox")).toBeGreaterThan(0);
     expect(top(both, "grid") - top(plain, "grid")).toBe(top(both, "toolbox"));
     expect(both.legend).toMatchObject({ left: "center", top: 0 });
-    expect(top(alone, "toolbox")).toBe(0);
+    for (const option of [alone, hidden]) {
+      expect(top(option, "toolbox")).toBe(0);
+      expect(top(option, "grid")).toBe(top(plain, "grid"));
+    }
+    expect(top(bare, "grid")).toBeLessThan(top(alone, "grid"));
   });
 
   it("fills areas and draws columns", () => {
