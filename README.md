@@ -11,7 +11,7 @@ state timelines; energy flows.
 
 [![CI](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml/badge.svg)](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/maciejparol/ha-echarts-card?sort=semver)](https://github.com/maciejparol/ha-echarts-card/releases)
-[![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![HACS](https://img.shields.io/badge/HACS-default-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maciejparol&repository=ha-echarts-card&category=plugin)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.6%2B-18BCF2.svg)](https://www.home-assistant.io/)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/maciejparol/ha-echarts-card/badge)](https://scorecard.dev/viewer/?uri=github.com/maciejparol/ha-echarts-card)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -117,10 +117,9 @@ that stays on iOS 12, can't run it.
 
 ### HACS (recommended)
 
-1. Click the **Open in HACS** button above, or in HACS open **⋮ → Custom
-   repositories**, add `https://github.com/maciejparol/ha-echarts-card` with
-   type **Dashboard**.
-2. Download **ECharts Card**.
+1. In HACS, search for **ECharts Card**, or click the **Open in HACS** button
+   above.
+2. Open the card and click **Download**.
 3. Reload the browser. HACS adds the dashboard resource itself.
 
 ### Manually
