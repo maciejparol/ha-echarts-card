@@ -11,7 +11,7 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
 
 [![CI](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml/badge.svg)](https://github.com/maciejparol/ha-echarts-card/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/maciejparol/ha-echarts-card?sort=semver)](https://github.com/maciejparol/ha-echarts-card/releases)
-[![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![HACS](https://img.shields.io/badge/HACS-default-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maciejparol&repository=ha-echarts-card&category=plugin)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.6%2B-18BCF2.svg)](https://www.home-assistant.io/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -89,10 +89,9 @@ iPad, który został na iOS 12, nie uruchomią karty.
 
 ### HACS
 
-1. Kliknij **Otwórz w HACS** powyżej albo w HACS wybierz **⋮ → Własne
-   repozytoria**, dodaj `https://github.com/maciejparol/ha-echarts-card` z typem
-   **Dashboard**.
-2. Pobierz **ECharts Card**.
+1. W HACS wyszukaj **ECharts Card** albo kliknij przycisk **Otwórz w HACS**
+   powyżej.
+2. Otwórz kartę i kliknij **Pobierz**.
 3. Odśwież przeglądarkę.
 
 ### Ręcznie
