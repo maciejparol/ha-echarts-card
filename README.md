@@ -823,9 +823,11 @@ display, effects, y-axes, marks, interactions and advanced options. Raw
 ECharts options, `all_series_config`, state colors and the `config` of a
 preset are fields for YAML.
 
-A new card offers templates first: energy today and yesterday or day by day,
-electricity prices, comfort in a room, a month of temperature, the weather
-forecast, where energy flows, and who was home. Only those that suit your
+A new card offers templates first: energy today against yesterday, day by day or
+by hour of the week, what it cost, electricity prices, solar and consumption,
+where energy flows, comfort in a room, a month of temperature, when it was
+heating, air quality, the weather forecast, who was home, and battery levels.
+Only those that suit your
 entities are in the list. A template fills in ordinary options, which you can
 change as you like. The list is gone once you do, so it never writes over a
 card you have set up.

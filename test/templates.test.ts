@@ -16,6 +16,15 @@ import { HOUR, NOW, entity, fakeHass } from "./fixtures";
 
 type Json = Record<string, unknown>;
 
+const NAMES = {
+  cost: "Cost",
+  balance: "Balance",
+  good: "Good",
+  fair: "Fair",
+  poor: "Poor",
+  heating: "Heating",
+  target: "Target",
+};
 const TYPE = "custom:echarts-card";
 const prices = Array.from({ length: 24 }, (_, hour) => ({
   start: new Date(NOW + hour * HOUR).toISOString(),
@@ -44,6 +53,15 @@ const HOME: HassEntity[] = [
   measured("sensor.bedroom", "temperature", "°C"),
   measured("sensor.bedroom_humidity", "humidity", "%"),
   entity("weather.home", "sunny", { supported_features: 1 }),
+  measured("sensor.solar", "power", "kW"),
+  measured("sensor.co2", "carbon_dioxide", "ppm", "700"),
+  measured("sensor.remote_battery", "battery", "%", "80"),
+  measured("sensor.door_battery", "battery", "%", "9"),
+  entity("climate.home", "heat", {
+    hvac_action: "idle",
+    current_temperature: 21,
+    temperature: 22,
+  }),
   entity("person.anna", "home"),
   entity("person.tom", "not_home"),
 ];
@@ -63,7 +81,7 @@ describe("templates", () => {
   const hass = homeOf();
   const choices = choicesFor(hass, true);
   const make = (template: Template) =>
-    fromTemplate(hass, template, firstPicks(hass, choices[template] ?? {}));
+    fromTemplate(hass, template, firstPicks(hass, choices[template] ?? {}), NAMES);
 
   it.each(TEMPLATES)("%s makes a valid card", (template) => {
     const card = { type: TYPE, ...make(template) };
@@ -86,6 +104,51 @@ describe("templates", () => {
     expect(make("people")?.series).toHaveLength(2);
   });
 
+  it("calculate in the same units", () => {
+    const formulaOf = (card: Json | undefined) => (card?.series as Json[]).at(-1);
+    expect(formulaOf(make("solar"))).toMatchObject({
+      formula: "house - solar * 1000",
+      unit: "W",
+    });
+    expect(formulaOf(make("cost"))).toMatchObject({
+      formula: "energy * price",
+      unit: "PLN",
+    });
+    const cost = (energyUnit: string, priceUnit: string) => {
+      const attributes = { state_class: "total", unit_of_measurement: energyUnit };
+      const states = [
+        entity("sensor.e", "1", attributes),
+        entity("sensor.p", "1", { unit_of_measurement: priceUnit }),
+      ];
+      const picked = { entity: "sensor.e", price: "sensor.p" };
+      return formulaOf(fromTemplate(fakeHass(states), "cost", picked, NAMES));
+    };
+    expect(cost("Wh", "€/kWh")).toMatchObject({
+      formula: "energy * price / 1000",
+      unit: "€",
+    });
+    expect(cost("MWh", "ct / kWh")).toMatchObject({
+      formula: "energy * price * 1000",
+      unit: "ct",
+    });
+  });
+
+  it("guess what is solar, and show the emptiest batteries first", () => {
+    expect(firstPicks(hass, choices.solar ?? {})).toEqual({
+      entity: "sensor.power",
+      solar: "sensor.solar",
+    });
+    expect(make("batteries")?.series).toEqual([
+      { entity: "sensor.door_battery" },
+      { entity: "sensor.remote_battery" },
+    ]);
+    const plugs = [
+      measured("sensor.washer", "power", "W"),
+      measured("sensor.fridge", "power", "W"),
+    ];
+    expect(choicesFor(fakeHass(plugs), false)).toEqual({});
+  });
+
   it("are left out without entities for them", () => {
     expect(choicesFor(fakeHass(), false)).toEqual({});
     const hidden = homeOf([energy("sensor.energy")]);
@@ -97,9 +160,11 @@ describe("templates", () => {
 
   it("wait for what is not picked yet", () => {
     for (const template of TEMPLATES.filter((name) => name !== "energy_flow")) {
-      expect(fromTemplate(hass, template, {})).toBeUndefined();
+      expect(fromTemplate(hass, template, {}, NAMES)).toBeUndefined();
     }
-    expect(fromTemplate(hass, "comfort", { entity: "sensor.bedroom" })).toBeUndefined();
+    expect(
+      fromTemplate(hass, "comfort", { entity: "sensor.bedroom" }, NAMES),
+    ).toBeUndefined();
   });
 });
 

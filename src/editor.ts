@@ -1,7 +1,14 @@
 import type { ExternalStatistic } from "./data/history";
 import { SECTIONS } from "./form";
 import type { EditorKey as Key, EditorLocalize as Localize } from "./editor-localize";
-import { PICKS, TEMPLATES, type Choices, type Template } from "./templates";
+import {
+  MULTIPLE,
+  PICKS,
+  TEMPLATES,
+  type Choices,
+  type Names,
+  type Template,
+} from "./templates";
 import {
   ALIGNS,
   CHART_TYPES,
@@ -133,6 +140,16 @@ const labelled = (t: Localize) => ({
     key ? t(key) : undefined,
 });
 
+export const templateNames = (t: Localize): Names => ({
+  cost: t("editor.template_cost"),
+  balance: t("editor.template_balance"),
+  good: t("editor.template_good"),
+  fair: t("editor.template_fair"),
+  poor: t("editor.template_poor"),
+  heating: t("editor.template_heating"),
+  target: t("editor.template_target"),
+});
+
 export const templateForm = (
   t: Localize,
   offered: Partial<Record<Template, Choices>>,
@@ -157,8 +174,18 @@ export const templateForm = (
       ...PICKS.flatMap((name): Schema[] => {
         const ids = choices[name];
         if (!ids) return [];
-        const multiple = name === "people";
-        return [{ name, selector: { entity: { include_entities: ids, multiple } } }];
+        const multiple = MULTIPLE.some((other) => other === name);
+        const label_key: Key | undefined =
+          name === "entity" && chosen === "solar"
+            ? "editor.template_consumption"
+            : undefined;
+        return [
+          {
+            name,
+            label_key,
+            selector: { entity: { include_entities: ids, multiple } },
+          },
+        ];
       }),
     ] as Schema[],
     ...labelled(t),

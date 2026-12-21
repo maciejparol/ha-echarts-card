@@ -37,7 +37,11 @@ export interface HomeAssistant {
     time_zone?: "local" | "server";
     first_weekday?: string;
   };
-  config: { time_zone: string; version?: string };
+  config: {
+    time_zone: string;
+    version?: string;
+    unit_system?: { temperature?: string };
+  };
   panelUrl?: string;
   themes?: { darkMode?: boolean; theme?: string };
   callWS(message: Record<string, unknown>): Promise<unknown>;

@@ -93,8 +93,8 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
 - Kolory z motywu Home Assistant, jasny i ciemny; liczby, daty i strefa
   czasowa jak w Twoim profilu; interfejs po polsku i w sześciu innych
   językach.
-- **Szablony w edytorze nowej karty**: energia dziś i wczoraj, ceny prądu,
-  komfort w pokoju, pogoda i inne, dobrane do Twoich encji. Znikają, gdy
+- **Szablony w edytorze nowej karty**: energia dziś i wczoraj, koszt, ceny prądu, fotowoltaika,
+  komfort w pokoju, jakość powietrza, baterie, pogoda i inne, dobrane do Twoich encji. Znikają, gdy
   zmienisz coś w karcie, więc nie nadpiszą gotowej.
 - **Edytor wizualny** dla wszystkich opcji, w zwijanych sekcjach: serie z
   kolorami, statystykami i akcjami, okno czasu, wybór okresu, nagłówek,

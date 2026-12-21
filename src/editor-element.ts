@@ -1,7 +1,13 @@
 import { LitElement, html, nothing } from "lit";
 import { normalizeConfig } from "./config";
 import { fetchExternalStatistics, type ExternalStatistic } from "./data/history";
-import { configForm, defaultsOf, templateForm, type Defaults } from "./editor";
+import {
+  configForm,
+  defaultsOf,
+  templateForm,
+  templateNames,
+  type Defaults,
+} from "./editor";
 import { fromForm, same, toForm, type Abilities, type Json } from "./form";
 import { readPreferences } from "./data/flow";
 import type { HomeAssistant } from "./ha";
@@ -149,7 +155,7 @@ export class EChartsCardEditor extends LitElement {
           template === this.picked.template
             ? next
             : { template, ...firstPicks(hass, offered[template] ?? {}) };
-        const made = fromTemplate(hass, template, this.picked);
+        const made = fromTemplate(hass, template, this.picked, templateNames(t));
         this.requestUpdate();
         if (!made) return;
         this.untouched = made;
