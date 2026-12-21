@@ -66,6 +66,17 @@ async function licenseFiles(dir) {
   ];
 }
 
+const EDITOR = "dist/echarts-card-editor.js";
+
+const withoutChinese = {
+  name: "without-chinese",
+  setup(build) {
+    build.onLoad({ filter: /echarts[\\/]lib[\\/]i18n[\\/]langZH\.js$/ }, () => ({
+      contents: "export default {};",
+    }));
+  },
+};
+
 const CHECK = "bin/echarts-card-check.mjs";
 const TOOL_FILES = ["echarts-card.schema.json", "llms.txt", "llms-full.txt"];
 
@@ -158,6 +169,7 @@ if (args.has("--tools")) {
     ...common,
     entryPoints: { demo: "demo/main.ts" },
     outdir: "site",
+    plugins: [withoutChinese],
     minify: !args.has("--serve"),
   });
   if (args.has("--serve")) {
@@ -169,27 +181,40 @@ if (args.has("--tools")) {
     await esbuild.build(options);
   }
 } else {
-  const options = await withLicenses({
+  const card = await withLicenses({
     ...common,
     entryPoints: ["src/index.ts"],
     outfile: "dist/echarts-card.js",
+    plugins: [withoutChinese],
+  });
+  const editor = await withLicenses({
+    ...common,
+    entryPoints: ["src/editor-index.ts"],
+    outfile: EDITOR,
   });
   if (args.has("--watch")) {
-    const context = await esbuild.context({ ...options, sourcemap: "inline" });
-    await context.watch();
+    for (const options of [card, editor]) {
+      const context = await esbuild.context({ ...options, sourcemap: "inline" });
+      await context.watch();
+    }
   } else {
-    const result = await esbuild.build({ ...options, minify: true, metafile: true });
-    const bytes = Object.values(result.metafile.outputs)[0]?.bytes ?? 0;
-    const gzipped = gzipSync(await readFile("dist/echarts-card.js"), {
-      level: 9,
-    }).length;
-    const kib = (size) => (size / 1024).toFixed(0);
-    console.info(
-      `echarts-card ${pkg.version}: ${kib(bytes)} KiB, ${kib(gzipped)} KiB gzipped`,
+    const sizes = await Promise.all(
+      [card, editor].map(async (options) => {
+        await esbuild.build({ ...options, minify: true });
+        const file = await readFile(options.outfile);
+        return { bytes: file.length, gzipped: gzipSync(file, { level: 9 }).length };
+      }),
     );
-    if (gzipped > GZIP_BUDGET_KIB * 1024) {
+    const kib = (size) => (size / 1024).toFixed(0);
+    for (const [index, name] of ["echarts-card", "echarts-card-editor"].entries()) {
+      const { bytes, gzipped } = sizes[index];
+      console.info(
+        `${name} ${pkg.version}: ${kib(bytes)} KiB, ${kib(gzipped)} KiB gzipped`,
+      );
+    }
+    if (sizes[0].gzipped > GZIP_BUDGET_KIB * 1024) {
       console.error(
-        `The bundle is over its budget of ${GZIP_BUDGET_KIB} KiB gzipped. Leave out what it does not need, or raise GZIP_BUDGET_KIB in build.mjs if it is worth it.`,
+        `The card is over its budget of ${GZIP_BUDGET_KIB} KiB gzipped. Leave out what it does not need, or raise GZIP_BUDGET_KIB in build.mjs if it is worth it.`,
       );
       process.exitCode = 1;
     }

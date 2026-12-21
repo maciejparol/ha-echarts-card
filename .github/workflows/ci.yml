@@ -88,18 +88,20 @@ jobs:
       - run: node bin/echarts-card-check.mjs dev/dashboards
       - name: Bundle size on the run page
         run: |
-          raw=$(stat --format=%s dist/echarts-card.js)
-          gzipped=$(gzip --best --stdout dist/echarts-card.js | wc --bytes)
           {
             echo "### Bundle"
             echo "| File | Size | Gzipped |"
             echo "| --- | ---: | ---: |"
-            echo "| echarts-card.js | $((raw / 1024)) KiB | $((gzipped / 1024)) KiB |"
+            for file in echarts-card.js echarts-card-editor.js; do
+              raw=$(stat --format=%s "dist/$file")
+              gzipped=$(gzip --best --stdout "dist/$file" | wc --bytes)
+              echo "| $file | $((raw / 1024)) KiB | $((gzipped / 1024)) KiB |"
+            done
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: echarts-card
-          path: dist/echarts-card.js
+          path: dist/echarts-card*.js
           retention-days: 14
 
   visual:

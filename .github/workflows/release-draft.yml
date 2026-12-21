@@ -52,6 +52,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
           test -s dist/echarts-card.js
+          test -s dist/echarts-card-editor.js
       - name: List what the card bundles (SBOM)
         env:
           VERSION: ${{ steps.draft.outputs.resolved_version }}
@@ -73,15 +74,19 @@ jobs:
                 )' > dist/echarts-card.spdx.json
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/echarts-card.js
+          subject-path: |
+            dist/echarts-card.js
+            dist/echarts-card-editor.js
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/echarts-card.js
+          subject-path: |
+            dist/echarts-card.js
+            dist/echarts-card-editor.js
           sbom-path: dist/echarts-card.spdx.json
       - name: Attach the card and its SBOM to the draft
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.draft.outputs.tag_name }}
         run: >-
-          gh release upload "$TAG" dist/echarts-card.js
+          gh release upload "$TAG" dist/echarts-card.js dist/echarts-card-editor.js
           dist/echarts-card.spdx.json --repo "$GITHUB_REPOSITORY" --clobber
