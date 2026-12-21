@@ -1,4 +1,4 @@
-import { addUnits, startOf } from "./span";
+import { addUnits, MONDAY, startOf } from "./span";
 
 const BRACES = /\{([^{}]*)\}/g;
 
@@ -20,15 +20,23 @@ export const unreadable = (pattern: string): string | undefined =>
 
 const DAY = 86_400_000;
 
-const weekOf = (at: number): number => {
-  const thursday = addUnits(startOf(at, "week"), "day", 3);
+const THURSDAY = 4;
+
+const weekOf = (at: number, firstDay: number): number => {
+  const start = startOf(at, "week", firstDay);
+  const thursday = addUnits(start, "day", (THURSDAY - firstDay + 7) % 7);
   const days = Math.round((thursday - startOf(thursday, "year")) / DAY);
   return 1 + Math.floor(days / 7);
 };
 
 const two = (value: number): string => String(value).padStart(2, "0");
 
-export const formatPattern = (pattern: string, at: number, lang: string): string => {
+export const formatPattern = (
+  pattern: string,
+  at: number,
+  lang: string,
+  firstDay = MONDAY,
+): string => {
   const date = new Date(at);
   const local = (options: Intl.DateTimeFormatOptions): string =>
     new Intl.DateTimeFormat(lang, options).format(date);
@@ -46,8 +54,8 @@ export const formatPattern = (pattern: string, at: number, lang: string): string
     D: () => String(date.getDate()),
     dddd: () => local({ weekday: "long" }),
     ddd: () => local({ weekday: "short" }),
-    WW: () => two(weekOf(at)),
-    W: () => String(weekOf(at)),
+    WW: () => two(weekOf(at, firstDay)),
+    W: () => String(weekOf(at, firstDay)),
     HH: () => two(hour),
     H: () => String(hour),
     hh: () => two(half),

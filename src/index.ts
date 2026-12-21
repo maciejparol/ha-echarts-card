@@ -1,5 +1,6 @@
 import { CARD_TYPE, EChartsCard } from "./card";
 import { localizer } from "./localize";
+import { suggestionsFor } from "./suggest";
 
 const DOCUMENTATION = "https://github.com/maciejparol/ha-echarts-card";
 
@@ -29,6 +30,7 @@ if (!window.customCards.some((card) => card.type === CARD_TYPE)) {
     description: t("description"),
     preview: true,
     documentationURL: DOCUMENTATION,
+    getEntitySuggestion: suggestionsFor,
   });
 }
 

@@ -158,7 +158,7 @@ describe("calendar", () => {
     expect(seriesOf(option)).toEqual([]);
   });
 
-  it("names months and days in the user's language, from Monday", () => {
+  it("names months and days in the user's language, from the first day of the week", () => {
     const labels = (hass = fakeHass()) => {
       const option = buildOption(
         buildContext(
@@ -176,12 +176,13 @@ describe("calendar", () => {
     const english = labels();
     expect(english.months?.slice(0, 3)).toEqual(["Jan", "Feb", "Mar"]);
     expect(english.days).toMatchObject({
-      firstDay: 1,
+      firstDay: 0,
       nameMap: ["S", "M", "T", "W", "T", "F", "S"],
     });
     const base = fakeHass();
     const polish = labels({ ...base, locale: { ...base.locale, language: "pl" } });
     expect(polish.months?.[11]).toBe("gru");
+    expect(polish.days).toMatchObject({ firstDay: 1 });
     expect(polish.days?.nameMap).toEqual(["N", "P", "W", "Ś", "C", "P", "S"]);
   });
 

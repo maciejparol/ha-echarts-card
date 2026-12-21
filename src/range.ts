@@ -1,10 +1,10 @@
 import { calendarDuration, isZero, lengthOf } from "./duration";
 import { language, type Formatter } from "./format";
-import { isStatistic, type HomeAssistant } from "./ha";
+import { firstWeekday, isStatistic, type HomeAssistant } from "./ha";
 import type { Localize } from "./localize";
 import { mergeSeries, overlay } from "./merge";
 import { formatPattern } from "./pattern";
-import { computeSpan, move, type Span } from "./span";
+import { computeSpan, MONDAY, move, type Span } from "./span";
 import {
   CHART_ALIASES,
   type CardConfig,
@@ -166,9 +166,14 @@ export const presetConfig = (
   return { ...config, series: changes.reduce(changed, series) };
 };
 
-export const stepped = (config: Config, now: number, steps: number): Span => {
+export const stepped = (
+  config: Config,
+  now: number,
+  steps: number,
+  firstDay = MONDAY,
+): Span => {
   const by = config.range?.navigation?.step ?? config.graphSpan;
-  return computeSpan(move(now, by, steps), config.graphSpan, config.span);
+  return computeSpan(move(now, by, steps), config.graphSpan, config.span, firstDay);
 };
 
 const JUST_ENDED = 2 * 60_000;
@@ -228,7 +233,9 @@ export const periodLabel = ({
   if (typeof period === "function") {
     return String(period(new Date(span.start), new Date(span.end - 1), hass));
   }
-  if (period !== undefined) return formatPattern(period, span.start, language(hass));
+  if (period !== undefined) {
+    return formatPattern(period, span.start, language(hass), firstWeekday(hass));
+  }
   const length =
     rolls(config) && steps === 0 ? fmt.length(config.graphSpan) : undefined;
   return length === undefined

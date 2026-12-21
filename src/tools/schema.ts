@@ -224,6 +224,7 @@ const seriesShow = object({
   },
   in_chart: flag,
   in_legend: flag,
+  in_tooltip: flag,
   hidden_by_default: flag,
   weather_icons: flag,
   legend_value: flag,
@@ -416,6 +417,7 @@ const CARD = {
     toolbox: flag,
     grid_lines: flag,
     stack_total: flag,
+    background: flag,
   } satisfies Props<NonNullable<CardConfig["show"]>>),
   effects: object({
     glow: flag,

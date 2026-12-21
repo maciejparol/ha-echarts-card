@@ -6,7 +6,9 @@ export interface Span {
   end: number;
 }
 
-export const startOf = (time: number, unit: SpanUnit): number => {
+export const MONDAY = 1;
+
+export const startOf = (time: number, unit: SpanUnit, firstDay = MONDAY): number => {
   const date = new Date(time);
   switch (unit) {
     case "year":
@@ -18,7 +20,11 @@ export const startOf = (time: number, unit: SpanUnit): number => {
       date.setHours(0, 0, 0, 0);
       break;
     case "week":
-      date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+    case "isoWeek":
+      date.setDate(
+        date.getDate() -
+          ((date.getDay() + 7 - (unit === "week" ? firstDay : MONDAY)) % 7),
+      );
       date.setHours(0, 0, 0, 0);
       break;
     case "day":
@@ -50,6 +56,7 @@ export const addUnits = (time: number, unit: SpanUnit, amount: number): number =
       addMonths(date, amount);
       break;
     case "week":
+    case "isoWeek":
       date.setDate(date.getDate() + 7 * amount);
       break;
     case "day":
@@ -80,13 +87,15 @@ export const computeSpan = (
   now: number,
   graphSpan: Duration,
   span: { start?: SpanUnit; end?: SpanUnit; offset: Duration },
+  firstDay = MONDAY,
 ): Span => {
   if (span.start) {
-    const start = move(startOf(now, span.start), span.offset);
+    const start = move(startOf(now, span.start, firstDay), span.offset);
     return { start, end: move(start, graphSpan) };
   }
   if (span.end) {
-    const end = move(addUnits(startOf(now, span.end), span.end, 1), span.offset);
+    const start = startOf(now, span.end, firstDay);
+    const end = move(addUnits(start, span.end, 1), span.offset);
     return { start: move(end, graphSpan, -1), end };
   }
   const end = shift(now, span.offset);

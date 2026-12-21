@@ -523,6 +523,7 @@ export const mockHass = (
     number_format: "language",
     time_format: "language",
     time_zone: "local",
+    first_weekday: "monday",
   },
   config: { time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
   themes: { darkMode: dark, theme: "default" },

@@ -33,6 +33,7 @@ export interface HomeAssistant {
       | "none";
     time_format?: "language" | "system" | "12" | "24";
     time_zone?: "local" | "server";
+    first_weekday?: string;
   };
   config: { time_zone: string; version?: string };
   panelUrl?: string;
@@ -41,6 +42,44 @@ export interface HomeAssistant {
   formatEntityState?: (stateObj: HassEntity, state?: string) => string;
   formatEntityName?: (stateObj: HassEntity, name: NamePart[]) => string;
 }
+
+const WEEKDAYS = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
+const FROM_SUNDAY = /^(?:en(?:-US|-CA|-AU)?|he|hi|ja|ko|pt(?:-BR)?|th|zh.*)$/i;
+
+type WeekLocale = Intl.Locale & {
+  getWeekInfo?: () => { firstDay: number };
+  weekInfo?: { firstDay: number };
+};
+
+const weekdays = new Map<string, number>();
+
+const weekdayOf = (language: string): number => {
+  const known = weekdays.get(language);
+  if (known !== undefined) return known;
+  let first = FROM_SUNDAY.test(language) ? 0 : 1;
+  try {
+    const locale = new Intl.Locale(language) as WeekLocale;
+    first = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? first;
+  } catch {
+    first = 1;
+  }
+  weekdays.set(language, first % 7);
+  return first % 7;
+};
+
+export const firstWeekday = (hass: HomeAssistant | undefined): number => {
+  const chosen = WEEKDAYS.indexOf(hass?.locale?.first_weekday ?? "");
+  if (chosen >= 0) return chosen;
+  return weekdayOf(hass?.locale?.language ?? hass?.language ?? "en-GB");
+};
 
 export interface LovelaceCardConfig {
   type: string;

@@ -1,7 +1,8 @@
 import { graphic } from "echarts/core";
-import { reduce } from "../data/aggregate";
+import { groupBy, reduce } from "../data/aggregate";
 import { extent } from "../data/stats";
 import { language } from "../format";
+import { firstWeekday } from "../ha";
 import { startOf } from "../span";
 import { alpha, readableOn } from "../theme";
 import type { Func, Point, Series } from "../types";
@@ -37,6 +38,23 @@ const bucketize = <K>(points: readonly Point[], key: (at: number) => K, func: Fu
   }
   return new Map([...groups].map(([name, values]) => [name, reduce(values, func)]));
 };
+
+const weighed = (
+  { span, now }: BuildContext,
+  points: Point[],
+  func: Func,
+  ms: number,
+): Point[] =>
+  func === "time_avg"
+    ? groupBy(points, {
+        func,
+        duration: { months: 0, ms },
+        fill: "null",
+        start: startOf(span.start, "day"),
+        end: span.end,
+        now,
+      })
+    : points;
 
 const visualMap = (
   context: BuildContext,
@@ -112,7 +130,7 @@ export const buildHeatmap = (context: BuildContext): Json => {
   }
   const rowOf = new Map(days.map((day, row) => [dateKey(day), row]));
   const cells = bucketize(
-    computed.points,
+    weighed(context, computed.points, func, HOUR),
     (at) => `${dateKey(at)}|${new Date(at).getHours()}`,
     func,
   );
@@ -195,10 +213,11 @@ export const buildCalendar = (context: BuildContext): Json => {
   const computed = series && data[series.index];
   if (!series || !computed) return empty(context);
   const color = colors[series.index] ?? theme.primary;
+  const func = series.aggregate ?? series.groupBy?.func ?? "sum";
   const days = bucketize(
-    computed.points,
+    weighed(context, computed.points, func, 24 * HOUR),
     dateKey,
-    series.aggregate ?? series.groupBy?.func ?? "sum",
+    func,
   );
   const cellData = [...days].flatMap(([day, value]): [string, number][] =>
     value === null ? [] : [[day, value]],
@@ -234,7 +253,7 @@ export const buildCalendar = (context: BuildContext): Json => {
       dayLabel: {
         color: theme.secondary,
         fontSize: 9,
-        firstDay: 1,
+        firstDay: firstWeekday(context.hass),
         nameMap: Array.from({ length: 7 }, (_, day) =>
           weekdays.format(new Date(2026, 0, 4 + day)),
         ),

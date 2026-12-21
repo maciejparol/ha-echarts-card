@@ -800,7 +800,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
         border: theme.background,
         size: 10,
       };
-      item.track = track;
+      if (series.show.in_tooltip) item.track = track;
 
       const lastIndex = points.findLastIndex(([, value]) => value !== null);
       const last = points[lastIndex];
@@ -980,6 +980,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
       .find((found) => found !== undefined);
     const rows = items.flatMap((param) => {
       const averaged = param.seriesId ? averages.get(param.seriesId) : undefined;
+      if (averaged && !averaged.show.in_tooltip) return [];
       if (averaged) {
         return [
           tooltipRow(
@@ -990,7 +991,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
         ];
       }
       const series = param.seriesId ? byId.get(param.seriesId) : undefined;
-      if (!series) return [];
+      if (!series?.show.in_tooltip) return [];
       const index = series.index;
       const color = colors[index] ?? theme.primary;
       const name = names[index] ?? series.entity;
@@ -1086,6 +1087,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
       const text = entity && context.hass.formatEntityState?.(entity, weather);
       areas.unshift(tooltipRow("transparent", text ?? weather, ""));
     }
+    if (rows.length + totals.length + areas.length === 0) return "";
     return (
       (title ? tooltipTitle(title) : "") +
       rows.join("") +

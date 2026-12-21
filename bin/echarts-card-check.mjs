@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 4f0f4c7816791d56
+// Built by pnpm run tools from sources 99ebcc9a9b6bc18c
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7563,7 +7563,9 @@ var FUNCS = [
   "median",
   "delta",
   "diff",
-  "count"
+  "count",
+  "time_avg",
+  "increase"
 ];
 var FILLS = ["last", "zero", "null"];
 var STAT_TYPES = ["mean", "min", "max", "sum", "state", "change"];
@@ -8038,6 +8040,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
       in_header: show2.in_header ?? chartType === "line",
       in_chart: show2.in_chart ?? true,
       in_legend: show2.in_legend ?? true,
+      in_tooltip: show2.in_tooltip ?? true,
       hidden_by_default: show2.hidden_by_default ?? false,
       weather_icons: show2.weather_icons ?? false,
       legend_value: show2.legend_value ?? false,
@@ -8049,7 +8052,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     actions: parseActions(raw, entity2)
   };
 };
-var spanUnit = (unit) => unit === "isoWeek" ? "week" : unit;
+var spanUnit = (unit, what) => unit === "isoWeek" ? unit : oneOf(SPAN_UNITS, unit, what);
 var cssSize = (value, fallback) => typeof value === "number" || typeof value === "string" && /^\d+(\.\d+)?$/.test(value) ? `${value}px` : value ?? `${fallback}px`;
 var zoomOf = (value) => {
   if (value === void 0 || value === false || value === "off") return false;
@@ -8270,8 +8273,8 @@ var readConfig = (input) => {
     chartType,
     graphSpan,
     span: {
-      start: oneOf(SPAN_UNITS, spanUnit(span.start), "span.start"),
-      end: oneOf(SPAN_UNITS, spanUnit(span.end), "span.end"),
+      start: spanUnit(span.start, "span.start"),
+      end: spanUnit(span.end, "span.end"),
       offset: optionalDuration(span.offset)
     },
     range,
@@ -8304,7 +8307,8 @@ var readConfig = (input) => {
       nowMarker: raw.show?.now_marker,
       toolbox: raw.show?.toolbox ?? false,
       gridLines: raw.show?.grid_lines ?? true,
-      stackTotal: raw.show?.stack_total ?? true
+      stackTotal: raw.show?.stack_total ?? true,
+      background: raw.show?.background ?? true
     },
     effects,
     hours12: raw.hours_12,
@@ -8468,6 +8472,7 @@ var seriesShow = object({
   },
   in_chart: flag,
   in_legend: flag,
+  in_tooltip: flag,
   hidden_by_default: flag,
   weather_icons: flag,
   legend_value: flag,
@@ -8650,7 +8655,8 @@ var CARD = {
     now_marker: flag,
     toolbox: flag,
     grid_lines: flag,
-    stack_total: flag
+    stack_total: flag,
+    background: flag
   }),
   effects: object({
     glow: flag,

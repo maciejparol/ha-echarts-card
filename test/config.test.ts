@@ -239,7 +239,7 @@ describe("normalizeConfig", () => {
         { entity: "sensor.a", curve: "monotoneCubic", group_by: { func: "raw" } },
       ],
     });
-    expect(normalized.span.start).toBe("week");
+    expect(normalized.span.start).toBe("isoWeek");
     expect(normalized.series[0]?.curve).toBe("smooth");
     expect(normalized.series[0]?.groupBy).toBeUndefined();
   });
