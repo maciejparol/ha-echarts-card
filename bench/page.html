@@ -44,13 +44,14 @@
       });
       const callWS = async (message) => {
         if (message.type !== "history/history_during_period") return {};
-        const id = message.entity_ids[0];
         const from = Date.parse(message.start_time) / 1000;
         const to = Date.parse(message.end_time) / 1000;
-        const states = (history.get(id) ?? []).filter(
-          (item) => item.lu >= from && item.lu <= to,
+        return Object.fromEntries(
+          message.entity_ids.map((id) => [
+            id,
+            (history.get(id) ?? []).filter((item) => item.lu >= from && item.lu <= to),
+          ]),
         );
-        return { [id]: states };
       };
 
       let hass;

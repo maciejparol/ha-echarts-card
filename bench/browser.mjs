@@ -74,6 +74,17 @@ const SCENARIOS = {
       card: { height: 160 },
     },
   },
+  H: {
+    name: "12 cards, a day every minute",
+    spec: {
+      cards: 12,
+      series: 1,
+      spanMs: 24 * HOUR,
+      stepMs: 60_000,
+      columns: 3,
+      card: { height: 160 },
+    },
+  },
 };
 
 const args = process.argv.slice(2);

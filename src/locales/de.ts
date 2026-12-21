@@ -96,6 +96,9 @@ export const de: Record<Key, string> = {
   "editor.glow": "Leuchten",
   "editor.gradient": "Farbverläufe",
   "editor.animation": "Animation",
+  "editor.live_animation": "Neue Zustände animieren",
+  "editor.live_animation_help":
+    "Linien und Säulen gleiten zu jedem neuen Wert. Das wirkt flüssiger, belastet den Prozessor aber deutlich stärker, vor allem bei vielen Karten oder auf einem schwachen Tablet. Die Animation beim Öffnen der Karte hängt nicht davon ab.",
   "editor.span": "Zeitfenster",
   "editor.start": "Beginnt am Anfang von",
   "editor.end": "Endet am Ende von",

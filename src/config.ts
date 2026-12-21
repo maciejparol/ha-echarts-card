@@ -523,6 +523,7 @@ const readConfig = (input: unknown): Config => {
     gradient: raw.effects?.gradient ?? true,
     pulse: raw.effects?.pulse ?? true,
     animation: raw.effects?.animation ?? true,
+    liveAnimation: raw.effects?.live_animation ?? false,
   };
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};

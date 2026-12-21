@@ -75,6 +75,7 @@ export class EChartsCardEditor extends LitElement {
       .data=${shown}
       .schema=${form.schema}
       .computeLabel=${form.computeLabel}
+      .computeHelper=${form.computeHelper}
       @value-changed=${(event: CustomEvent<{ value: Json }>) => {
         event.stopPropagation();
         const next = event.detail.value;

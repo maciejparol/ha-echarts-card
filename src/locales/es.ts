@@ -95,6 +95,9 @@ export const es: Record<Key, string> = {
   "editor.glow": "Resplandor",
   "editor.gradient": "Degradados",
   "editor.animation": "Animación",
+  "editor.live_animation": "Animar los nuevos estados",
+  "editor.live_animation_help":
+    "Las líneas y columnas se deslizan hasta cada nuevo valor. Se ve más fluido, pero exige mucho más al procesador, sobre todo con muchas tarjetas o en una tableta poco potente. La animación al abrir la tarjeta no depende de esta opción.",
   "editor.span": "Ventana",
   "editor.start": "Empezar al inicio de",
   "editor.end": "Terminar al final de",

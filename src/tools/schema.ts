@@ -405,6 +405,7 @@ const CARD = {
     gradient: flag,
     pulse: flag,
     animation: flag,
+    live_animation: flag,
   } satisfies Props<NonNullable<CardConfig["effects"]>>),
   hours_12: flag,
   group: text,

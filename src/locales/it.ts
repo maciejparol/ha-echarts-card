@@ -95,6 +95,9 @@ export const it: Record<Key, string> = {
   "editor.glow": "Bagliore",
   "editor.gradient": "Sfumature",
   "editor.animation": "Animazione",
+  "editor.live_animation": "Anima i nuovi stati",
+  "editor.live_animation_help":
+    "Linee e colonne scorrono verso ogni nuovo valore. È più fluido, ma impegna molto di più il processore, soprattutto con molte schede o su un tablet poco potente. L'animazione all'apertura della scheda non dipende da questa opzione.",
   "editor.span": "Finestra",
   "editor.start": "Inizia all'inizio di",
   "editor.end": "Termina alla fine di",

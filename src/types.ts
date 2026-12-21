@@ -263,6 +263,7 @@ export interface CardConfig extends ActionsConfig {
     gradient?: boolean;
     pulse?: boolean;
     animation?: boolean;
+    live_animation?: boolean;
   };
   hours_12?: boolean;
   group?: string;
@@ -403,7 +404,13 @@ export interface Config {
     gridLines: boolean;
     stackTotal: boolean;
   };
-  effects: { glow: boolean; gradient: boolean; pulse: boolean; animation: boolean };
+  effects: {
+    glow: boolean;
+    gradient: boolean;
+    pulse: boolean;
+    animation: boolean;
+    liveAnimation: boolean;
+  };
   hours12?: boolean;
   group?: string;
   energy?: { key: string };

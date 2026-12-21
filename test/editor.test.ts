@@ -184,11 +184,26 @@ describe("the visual editor", () => {
   });
 
   describe("in Home Assistant", () => {
+    it("explains what animating new states costs", async () => {
+      const { form } = await open({ series: [{ entity: "sensor.a" }] });
+      const find = (nodes: Node[], name: string): Node | undefined =>
+        nodes
+          .flatMap((node) => [node, find((node.schema ?? []) as Node[], name)])
+          .find((node) => node?.name === name);
+      const help = (name: string) => {
+        const field = find(form().schema, name);
+        return field && form().computeHelper(field);
+      };
+      expect(help("live_animation")).toContain("processor");
+      expect(help("glow")).toBeUndefined();
+    });
+
     interface Form extends HTMLElement {
       data: Record<string, Node>;
       schema: Node[];
       hass: unknown;
       computeLabel: (item: Node) => string;
+      computeHelper: (item: Node) => string | undefined;
     }
 
     const open = async (

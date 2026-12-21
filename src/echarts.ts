@@ -341,7 +341,7 @@ export const createChart = (
 
   const onUpperLayer = (option: Option): Option => ({
     ...option,
-    ...(entered ? {} : AT_ONCE),
+    ...(entered && (option as Motion).animationDurationUpdate !== 0 ? {} : AT_ONCE),
     series: (option.series as Record<string, unknown>[]).map((item) => ({
       ...UPPER,
       ...item,

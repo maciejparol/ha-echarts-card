@@ -1058,6 +1058,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
 
   return {
     ...baseOption(context),
+    ...(config.effects.liveAnimation ? {} : { animationDurationUpdate: 0 }),
     entrance: shown.every(({ type }) => UNROLLED.has(type)) ? "curtain" : undefined,
     grid: {
       left: 6,
