@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { LANGUAGES, localizer } from "../src/localize";
-import { en, type Key } from "../src/locales/en";
+import { editorLocalizer } from "../src/editor-localize";
+import { en as editorTexts } from "../src/locales/editor/en";
+import { en as cardTexts } from "../src/locales/en";
 
-const KEYS = Object.keys(en) as Key[];
+const en: Record<string, string> = { ...cardTexts, ...editorTexts };
+const KEYS = Object.keys(en);
 const YAML = /~?\|?[-+]?\d+[a-z]*\|?/g;
 
 describe("the card's texts", () => {
@@ -11,7 +14,9 @@ describe("the card's texts", () => {
   });
 
   for (const language of LANGUAGES) {
-    const t = localizer(language);
+    const card = localizer(language) as (key: string) => string | undefined;
+    const editor = editorLocalizer(language) as (key: string) => string | undefined;
+    const t = (key: string) => card(key) ?? editor(key) ?? "";
 
     it(`are all written in ${language}`, () => {
       for (const key of KEYS) {
@@ -22,7 +27,7 @@ describe("the card's texts", () => {
 
     it(`keep the YAML of their examples in ${language}`, () => {
       for (const key of KEYS) {
-        for (const example of en[key].match(YAML) ?? []) {
+        for (const example of en[key]?.match(YAML) ?? []) {
           expect(t(key), key).toContain(example);
         }
       }

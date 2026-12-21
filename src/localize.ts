@@ -22,7 +22,13 @@ export const LANGUAGES = Object.keys(TEXTS);
 
 export type Localize = (key: Key) => string;
 
+export const textsFor = <T>(
+  all: Readonly<Record<string, T>>,
+  language: string | undefined,
+  fallback: T,
+): T => all[(language ?? "en").split("-")[0]?.toLowerCase() ?? "en"] ?? fallback;
+
 export const localizer = (language: string | undefined): Localize => {
-  const texts = TEXTS[(language ?? "en").split("-")[0]?.toLowerCase() ?? "en"] ?? en;
+  const texts = textsFor(TEXTS, language, en);
   return (key) => texts[key];
 };

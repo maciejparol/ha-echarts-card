@@ -32,7 +32,7 @@ tools, the editor extensions and Docker.
 | `pnpm run check`           | Everything CI checks: formatting, lint, types and tests.                                                                      |
 | `pnpm test`                | The tests; `pnpm run coverage` with coverage.                                                                                 |
 | `pnpm run format`          | Format everything with Prettier.                                                                                              |
-| `pnpm run build` / `watch` | Bundle `dist/echarts-card.js` once, or on every change.                                                                       |
+| `pnpm run build` / `watch` | Bundle the card and its editor into `dist/` once, or on every change.                                                         |
 | `mise run dev`             | Home Assistant at http://localhost:8123 with the card, demo sensors and a dashboard of examples (**ECharts** in the sidebar). |
 | `mise run screenshots`     | Take the README's screenshots from the demo.                                                                                  |
 | `pnpm run visual:docker`   | The visual tests, in the same Linux container as CI. `pnpm run visual:update` takes their screenshots again.                  |
@@ -66,6 +66,7 @@ statistics.
 | `src/echarts.ts`                | The parts of ECharts that are bundled.                                             |
 | `src/layer.ts`                  | The pointer, its dots and the pulse, over the chart so that it is not drawn again. |
 | `src/curtain.ts`                | Uncovers lines and areas when a card opens, so that they are drawn only once.      |
+| `src/editor-index.ts`           | The visual editor, a file of its own that the card loads when it is edited.        |
 | `demo/`                         | The live demo, on a mocked Home Assistant.                                         |
 | `src/tools/`                    | The configuration check, the JSON schema and `llms.txt`, none of it in the card.   |
 
@@ -88,9 +89,11 @@ option the card does not have.
 
 ## Translations
 
-The card's own texts are in `src/locales/`, a file per language, and the rest
-comes from Home Assistant. To add a language, copy `en.ts` to its code, such
-as `pt.ts`, translate the texts and add it to `TEXTS` in `src/localize.ts`.
+The card's own texts are in `src/locales/` and the visual editor's in
+`src/locales/editor/`, a file per language, and the rest comes from Home
+Assistant. To add a language, copy `en.ts` in both folders to its code, such
+as `pt.ts`, translate the texts and add it to `TEXTS` in `src/localize.ts`
+and `src/editor-localize.ts`.
 Leave the YAML in the examples as it is: `24h`, `-1d` and `|+5|` are what the
 user types. TypeScript reports a missing text, and the tests a blank one or
 a changed example. Fixes to a translation are welcome from anyone who speaks

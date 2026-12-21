@@ -1,6 +1,6 @@
 import type { ExternalStatistic } from "./data/history";
 import { SECTIONS } from "./form";
-import type { Key, Localize } from "./localize";
+import type { EditorKey as Key, EditorLocalize as Localize } from "./editor-localize";
 import {
   ALIGNS,
   CHART_TYPES,

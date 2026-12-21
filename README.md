@@ -129,11 +129,12 @@ repository to add by hand.
 
 ### Manually
 
-1. Download `echarts-card.js` from the
+1. Download `echarts-card.js` and `echarts-card-editor.js` from the
    [latest release](https://github.com/maciejparol/ha-echarts-card/releases/latest)
-   into `config/www/`.
+   into `config/www/`. The second file is the visual editor, loaded only when
+   you edit a card.
 2. In **Settings → Dashboards → ⋮ → Resources**, add `/local/echarts-card.js`
-   as a **JavaScript module**.
+   as a **JavaScript module**. The editor needs no resource of its own.
 3. Reload the browser.
 
 Every release is built by GitHub Actions from the tagged commit, with a
@@ -1328,7 +1329,8 @@ long-term statistics, which are kept forever, where the history does not reach;
 the entity needs a `state_class`. For the energy used per day or month, set
 `statistics: { type: change }`.
 
-**Is it heavy?** About 370 KiB gzipped, all chart types included: the card
+**Is it heavy?** About 360 KiB gzipped, all chart types included, and the
+visual editor is a file of its own, loaded only when you edit: the card
 bundles only the parts of ECharts it uses, and the build fails if it grows
 past its budget. The history is loaded once and then kept up to date from
 the states Home Assistant already sends to the browser, with only what is new

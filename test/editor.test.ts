@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { normalizeConfig } from "../src/config";
 import { configForm, defaultsOf } from "../src/editor";
-import { EChartsCardEditor, EDITOR_TYPE } from "../src/editor-element";
+import { EChartsCardEditor } from "../src/editor-element";
+import { createEditor, EDITOR_TYPE } from "../src/editor-file";
+import { editorLocalizer as localizer } from "../src/editor-localize";
 import { SECTIONS } from "../src/form";
-import { LANGUAGES, localizer } from "../src/localize";
+import { LANGUAGES } from "../src/localize";
 import { resolveColor } from "../src/theme";
 import { SCHEMA, type Schema } from "../src/tools/schema";
 import { fakeHass } from "./fixtures";
@@ -77,6 +79,23 @@ const optionsIn = (schema: Schema, path = ""): string[] => {
 };
 
 describe("the visual editor", () => {
+  it("comes from its own file, once", async () => {
+    const missing = () => Promise.reject(new Error("404"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const note = await createEditor(missing);
+    expect(note).not.toBeInstanceOf(EChartsCardEditor);
+    expect(note.textContent).toContain("echarts-card-editor.js");
+    expect(note).toHaveProperty("setConfig");
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+    const load = vi.fn<(url: string) => Promise<unknown>>(
+      () => import("../src/editor-index"),
+    );
+    expect(await createEditor(load)).toBeInstanceOf(EChartsCardEditor);
+    expect(load.mock.calls[0]?.[0]).toMatch(/\/echarts-card-editor\.js\?v=/);
+    expect(await createEditor(missing)).toBeInstanceOf(EChartsCardEditor);
+  });
+
   it("has a field for every option of the card", () => {
     const formOf = (sections: boolean) =>
       paths(configForm(localizer("en"), undefined, [], sections).schema);

@@ -4,9 +4,7 @@ import { fetchExternalStatistics, type ExternalStatistic } from "./data/history"
 import { configForm, defaultsOf, type Defaults } from "./editor";
 import { fromForm, same, toForm, type Abilities, type Json } from "./form";
 import type { HomeAssistant } from "./ha";
-import { localizer } from "./localize";
-
-export const EDITOR_TYPE = "echarts-card-editor";
+import { editorLocalizer } from "./editor-localize";
 
 const defaultsFor = (config: Json): Defaults => {
   try {
@@ -67,7 +65,7 @@ export class EChartsCardEditor extends LitElement {
     if (this.form && key === this.built) return;
     this.built = key;
     this.form = configForm(
-      localizer(document.documentElement.lang || navigator.language),
+      editorLocalizer(document.documentElement.lang || navigator.language),
       defaults,
       this.statistics,
       this.abilities.sections,
