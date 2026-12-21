@@ -338,6 +338,8 @@ const normalizeSeries = (
     compare: compareOf(raw.compare, entity),
     groupBy,
     statistics,
+    historyOnly:
+      raw.history_only === true && type !== "band" && !(bare && !raw.data_generator),
     transform: raw.transform ? compileTransform(raw.transform, entity) : undefined,
     generator: raw.data_generator
       ? compileGenerator(raw.data_generator, entity)

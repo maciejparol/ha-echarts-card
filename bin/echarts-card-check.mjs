@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 74b22002c20ef023
+// Built by pnpm run tools from sources a577ff46b53073d8
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7928,6 +7928,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     compare: compareOf(raw.compare, entity2),
     groupBy: groupBy2,
     statistics: statistics2,
+    historyOnly: raw.history_only === true && type !== "band" && !(bare && !raw.data_generator),
     transform: raw.transform ? compileTransform(raw.transform, entity2) : void 0,
     generator: raw.data_generator ? compileGenerator(raw.data_generator, entity2) : void 0,
     dataAttribute: raw.data_attribute === void 0 ? void 0 : Array.isArray(raw.data_attribute) ? raw.data_attribute : [raw.data_attribute],
@@ -8385,6 +8386,7 @@ var SERIES = {
   offset: duration,
   compare: { anyOf: [duration, compare], errorMessage: duration.errorMessage },
   group_by: groupBy,
+  history_only: flag,
   statistics: { anyOf: [flag, statistics] },
   transform: code,
   data_generator: code,

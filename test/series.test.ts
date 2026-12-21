@@ -557,6 +557,127 @@ describe("loadSeries", () => {
     });
   });
 
+  describe("a window longer than the history", () => {
+    const row = (at: number, length = HOUR) => ({
+      start: at,
+      end: at + length,
+      mean: 10,
+      min: 5,
+      max: 15,
+      state: 100,
+    });
+    const load = async (
+      raw: Record<string, unknown>,
+      {
+        stateClass = "measurement",
+        kept = 6 * HOUR,
+        days = 1,
+        fail = false,
+      }: {
+        stateClass?: string;
+        kept?: number;
+        days?: number;
+        fail?: boolean;
+      } = {},
+    ) => {
+      const from = NOW - days * DAY;
+      const hourly = [-1, 0, 4, 5, 6].map((hour) => row(from + hour * HOUR));
+      const callWS = vi.fn((message: Record<string, unknown>) => {
+        if (message.type === "history/history_during_period") {
+          return Promise.resolve({
+            "sensor.a": [{ s: "20", lu: (from + kept) / 1000 }],
+          });
+        }
+        return fail
+          ? Promise.reject(new Error("No recorder"))
+          : Promise.resolve({ "sensor.a": hourly });
+      });
+      const source = await loadSeries(
+        fakeHass([entity("sensor.a", "20", { state_class: stateClass })], callWS),
+        seriesOf({ entity: "sensor.a", ...raw }),
+        { start: from, end: NOW },
+        "line",
+      );
+      const states = source.kind === "history" ? source.states : [];
+      const asked = callWS.mock.calls[1]?.[0];
+      return {
+        states: states.map(({ t, s }) => [(t - from) / HOUR, s]),
+        asked: asked && [asked.period, asked.types],
+      };
+    };
+
+    it("starts with hourly means, up to the first state kept", async () => {
+      expect(await load({})).toEqual({
+        asked: ["hour", ["mean"]],
+        states: [
+          [0, "10"],
+          [0.5, "10"],
+          [4.5, "10"],
+          [5.5, "10"],
+          [6, "20"],
+        ],
+      });
+    });
+
+    it("reads the state of totals at the end of each hour", async () => {
+      expect(await load({}, { stateClass: "total_increasing" })).toEqual({
+        asked: ["hour", ["state"]],
+        states: [
+          [0, "100"],
+          [1, "100"],
+          [5, "100"],
+          [6, "100"],
+          [6, "20"],
+        ],
+      });
+    });
+
+    it("keeps the extremes of groups", async () => {
+      const group = (func: string) => ({ group_by: { func, duration: "1h" } });
+      expect((await load(group("max"))).asked).toEqual(["hour", ["max"]]);
+      expect((await load(group("min"))).asked).toEqual(["hour", ["min"]]);
+      expect((await load(group("avg"))).asked).toEqual(["hour", ["mean"]]);
+    });
+
+    it("takes days for a long window, unless its groups are shorter", async () => {
+      const long = { days: 365 };
+      expect((await load({}, long)).asked).toEqual(["day", ["mean"]]);
+      const hours = { group_by: { func: "avg", duration: "6h" } };
+      expect((await load(hours, long)).asked).toEqual(["hour", ["mean"]]);
+    });
+
+    it("moves them with the offset", async () => {
+      const { states } = await load({ offset: "-1d" }, { kept: 6 * HOUR });
+      expect(states[0]).toEqual([23.5, "10"]);
+      expect(states.at(-1)).toEqual([30, "20"]);
+    });
+
+    it("asks for none when the history covers it or they would not fit", async () => {
+      const only = [[6, "20"]];
+      expect(await load({}, { kept: 30 * 60_000 })).toMatchObject({
+        asked: undefined,
+      });
+      for (const raw of [
+        { history_only: true },
+        { history_only: true, statistics: { type: "max" } },
+        { attribute: "target" },
+        { type: "boxplot" },
+        { aggregate: "sum" },
+        { group_by: { func: "count", duration: "1h" } },
+      ]) {
+        expect((await load(raw)).asked, JSON.stringify(raw)).toBeUndefined();
+      }
+      expect(await load({}, { stateClass: "" })).toEqual({
+        asked: undefined,
+        states: only,
+      });
+    });
+
+    it("draws the history alone when they cannot be read", async () => {
+      expect((await load({}, { fail: true })).states).toEqual([[6, "20"]]);
+    });
+  });
+
   it("loads the minimum, mean and maximum for boxes", async () => {
     const callWS = vi.fn(() =>
       Promise.resolve({
@@ -632,6 +753,19 @@ describe("loadSeries", () => {
 });
 
 describe("statisticsFor", () => {
+  it("uses none with history_only, except where there is nothing else to draw", () => {
+    const uses = (raw: Record<string, unknown>, chartType: "line" | "heatmap") =>
+      statisticsFor(
+        seriesOf({ entity: "sensor.a", history_only: true, ...raw }),
+        fakeHass(),
+        chartType,
+      ) !== undefined;
+    expect(uses({ statistics: true }, "line")).toBe(false);
+    expect(uses({}, "heatmap")).toBe(false);
+    expect(uses({ type: "band" }, "line")).toBe(true);
+    expect(uses({ entity: "opower:energy" }, "line")).toBe(true);
+  });
+
   it("chooses the change of totals for heatmaps", () => {
     const hass = fakeHass([
       entity("sensor.energy", "5", { state_class: "total_increasing" }),

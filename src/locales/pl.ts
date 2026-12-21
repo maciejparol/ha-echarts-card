@@ -144,6 +144,9 @@ export const pl: Record<Key, string> = {
   "editor.statistics": "Statystyki długoterminowe",
   "editor.period": "Jedna wartość na",
   "editor.stat_align": "Miejsce w okresie",
+  "editor.history_only": "Tylko historia, bez statystyk",
+  "editor.history_only_help":
+    "Wyłączone: tam, gdzie nie sięga historia rekordera, wykres zaczyna się od statystyk godzinowych lub dziennych. Włączone: rysowane są tylko zapisane stany, a ustawienia statystyk długoterminowych są pomijane.",
   "editor.percentiles": "Percentyle (np. 10, 50, 90)",
   "editor.color_threshold": "Kolory według wartości",
   "editor.state_colors": "Kolory stanów",

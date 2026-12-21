@@ -145,6 +145,9 @@ export const de: Record<Key, string> = {
   "editor.statistics": "Langzeitstatistik",
   "editor.period": "Ein Wert pro",
   "editor.stat_align": "Position im Zeitraum",
+  "editor.history_only": "Nur Verlauf, ohne Statistik",
+  "editor.history_only_help":
+    "Aus: Wo der Verlauf des Recorders nicht hinreicht, beginnt die Linie mit stündlichen oder täglichen Statistiken. Ein: Nur aufgezeichnete Zustände werden gezeichnet, die Einstellungen der Langzeitstatistik werden nicht verwendet.",
   "editor.percentiles": "Perzentile (z. B. 10, 50, 90)",
   "editor.color_threshold": "Farben nach Wert",
   "editor.state_colors": "Farben der Zustände",

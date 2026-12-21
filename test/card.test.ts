@@ -23,7 +23,6 @@ const temperature = (state: string, at: number) =>
     {
       unit_of_measurement: "°C",
       friendly_name: "Living room",
-      state_class: "measurement",
     },
     at,
   );
@@ -219,6 +218,42 @@ describe("echarts-card", () => {
       await trends({ series: [{ ...series[0], type: "column", group_by: days }] }),
     ).toBe(0);
     expect(await trends({ series })).toBe(1);
+  });
+
+  it("starts with statistics where the history does not reach, and asks once", async () => {
+    const callWS = vi.fn<CallWS>((message) =>
+      Promise.resolve(
+        message.type === "recorder/statistics_during_period"
+          ? {
+              "sensor.temperature": [20, 10].map((ago) => ({
+                start: NOW - ago * HOUR,
+                end: NOW - (ago - 1) * HOUR,
+                mean: ago,
+              })),
+            }
+          : history,
+      ),
+    );
+    const measured = (state: string, at: number) => {
+      const { attributes, ...rest } = temperature(state, at);
+      return { ...rest, attributes: { ...attributes, state_class: "measurement" } };
+    };
+    const card = await mount(
+      { series: [{ entity: "sensor.temperature" }] },
+      fakeHass([measured("21.5", NOW - HOUR)], callWS),
+    );
+    expect(callWS).toHaveBeenCalledTimes(2);
+    vi.setSystemTime(NOW + 60_000);
+    card.hass = fakeHass([measured("23", NOW + 60_000)], callWS);
+    await settle(card);
+    expect(callWS).toHaveBeenCalledTimes(2);
+    expect(firstSeriesData()).toEqual([
+      [NOW - 19.5 * HOUR, 20],
+      [NOW - 9.5 * HOUR, 10],
+      [NOW - 2 * HOUR, 20],
+      [NOW - HOUR, 21.5],
+      [NOW + 60_000, 23],
+    ]);
   });
 
   it("adds new states as they come, without loading the history again", async () => {

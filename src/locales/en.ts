@@ -142,6 +142,9 @@ export const en = {
   "editor.statistics": "Long-term statistics",
   "editor.period": "One value per",
   "editor.stat_align": "Place in its period",
+  "editor.history_only": "History only, without statistics",
+  "editor.history_only_help":
+    "Off: where the recorder's history does not reach, a line starts with hourly or daily statistics. On: only recorded states are drawn, and the settings of long-term statistics are not used.",
   "editor.percentiles": "Percentiles (e.g. 10, 50, 90)",
   "editor.color_threshold": "Colors by value",
   "editor.state_colors": "Colors of states",

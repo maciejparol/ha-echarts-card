@@ -135,6 +135,7 @@ export interface SeriesConfig extends ActionsConfig {
   offset?: string;
   compare?: string | { offset?: string; name?: string; color?: string };
   group_by?: { func?: Func; duration?: string; fill?: Fill | null };
+  history_only?: boolean;
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
   transform?: string;
   data_generator?: string;
@@ -315,6 +316,7 @@ export interface Series {
   compareOf?: number;
   groupBy?: GroupBy;
   statistics?: Partial<Statistics>;
+  historyOnly: boolean;
   transform?: Transform;
   generator?: Generator;
   dataAttribute?: string[];
