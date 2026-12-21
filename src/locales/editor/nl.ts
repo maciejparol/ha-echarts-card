@@ -1,6 +1,11 @@
 import type { EditorKey } from "./en";
 
 export const nl: Record<EditorKey, string> = {
+  "editor.template": "Beginnen met een sjabloon",
+  "editor.template_help":
+    "Vult de kaart in. Verdwijnt zodra je hieronder iets wijzigt.",
+  "editor.humidity": "Luchtvochtigheid",
+  "editor.people": "Personen",
   "editor.title": "Titel",
   "editor.chart_type": "Grafiektype",
   "editor.graph_span": "Periode (bijv. 24h, 7d)",
@@ -252,4 +257,12 @@ export const nl: Record<EditorKey, string> = {
   "choice.wind_rose": "Windroos",
   "choice.treemap": "Treemap",
   "choice.sunburst": "Sunburst",
+  "choice.template.energy_compare": "Energie vandaag en gisteren",
+  "choice.template.energy_days": "Energie dag voor dag",
+  "choice.template.prices": "Stroomprijzen",
+  "choice.template.comfort": "Comfort in een kamer",
+  "choice.template.temperature_month": "Een maand temperatuur",
+  "choice.template.weather": "Weersverwachting",
+  "choice.template.energy_flow": "Waar energie heen gaat",
+  "choice.template.people": "Wie er thuis was",
 };

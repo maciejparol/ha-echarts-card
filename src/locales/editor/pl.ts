@@ -1,6 +1,11 @@
 import type { EditorKey } from "./en";
 
 export const pl: Record<EditorKey, string> = {
+  "editor.template": "Zacznij od szablonu",
+  "editor.template_help":
+    "Wypełnia kartę za Ciebie. Znika, gdy tylko zmienisz coś poniżej.",
+  "editor.humidity": "Wilgotność",
+  "editor.people": "Osoby",
   "editor.title": "Tytuł",
   "editor.chart_type": "Rodzaj wykresu",
   "editor.graph_span": "Zakres czasu (np. 24h, 7d)",
@@ -252,4 +257,12 @@ export const pl: Record<EditorKey, string> = {
   "choice.wind_rose": "Róża wiatrów",
   "choice.treemap": "Mapa drzewa",
   "choice.sunburst": "Wielopoziomowy pierścień (sunburst)",
+  "choice.template.energy_compare": "Energia dziś i wczoraj",
+  "choice.template.energy_days": "Energia dzień po dniu",
+  "choice.template.prices": "Ceny prądu",
+  "choice.template.comfort": "Komfort w pokoju",
+  "choice.template.temperature_month": "Miesiąc temperatury",
+  "choice.template.weather": "Prognoza pogody",
+  "choice.template.energy_flow": "Dokąd płynie energia",
+  "choice.template.people": "Kto był w domu",
 };

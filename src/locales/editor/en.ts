@@ -1,4 +1,9 @@
 export const en = {
+  "editor.template": "Start from a template",
+  "editor.template_help":
+    "Fills in the card for you. Hidden as soon as you change anything below.",
+  "editor.humidity": "Humidity",
+  "editor.people": "People",
   "editor.title": "Title",
   "editor.chart_type": "Chart type",
   "editor.graph_span": "Time span (e.g. 24h, 7d)",
@@ -249,6 +254,14 @@ export const en = {
   "choice.wind_rose": "Wind rose",
   "choice.treemap": "Treemap",
   "choice.sunburst": "Sunburst",
+  "choice.template.energy_compare": "Energy today and yesterday",
+  "choice.template.energy_days": "Energy day by day",
+  "choice.template.prices": "Electricity prices",
+  "choice.template.comfort": "Comfort in a room",
+  "choice.template.temperature_month": "A month of temperature",
+  "choice.template.weather": "Weather forecast",
+  "choice.template.energy_flow": "Where energy flows",
+  "choice.template.people": "Who was home",
 };
 
 export type EditorKey = keyof typeof en;

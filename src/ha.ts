@@ -9,6 +9,8 @@ export interface HassEntity {
 interface EntityRegistryDisplayEntry {
   entity_id: string;
   display_precision?: number;
+  device_id?: string;
+  hidden?: boolean;
 }
 
 export interface NamePart {

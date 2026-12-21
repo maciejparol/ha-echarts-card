@@ -55,6 +55,7 @@ import { joinGroup, leaveGroup, turnGroup, type Turn } from "./together";
 import { statOf } from "./data/summary";
 import { sampled, statLabel } from "./options/overlays";
 import { computeSpan, type Span } from "./span";
+import { stubConfig } from "./stub";
 import { cardStyles } from "./styles";
 import { TABLE_ROWS, csvName, download, tableOf, toCsv } from "./table";
 import { readTheme, resolveColor, seriesColor } from "./theme";
@@ -205,16 +206,7 @@ export class EChartsCard extends LitElement {
   }
 
   static getStubConfig(hass: HomeAssistant): Record<string, unknown> {
-    const entity = Object.values(hass.states).find(
-      (state) =>
-        state?.entity_id.startsWith("sensor.") &&
-        typeof state.attributes.unit_of_measurement === "string" &&
-        Number.isFinite(Number(state.state)),
-    );
-    return {
-      graph_span: "24h",
-      series: [{ entity: entity?.entity_id ?? "sensor.example", type: "area" }],
-    };
+    return stubConfig(hass);
   }
 
   setConfig(raw: LovelaceCardConfig): void {

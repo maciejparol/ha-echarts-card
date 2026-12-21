@@ -823,6 +823,13 @@ display, effects, y-axes, marks, interactions and advanced options. Raw
 ECharts options, `all_series_config`, state colors and the `config` of a
 preset are fields for YAML.
 
+A new card offers templates first: energy today and yesterday or day by day,
+electricity prices, comfort in a room, a month of temperature, the weather
+forecast, where energy flows, and who was home. Only those that suit your
+entities are in the list. A template fills in ordinary options, which you can
+change as you like. The list is gone once you do, so it never writes over a
+card you have set up.
+
 The options of a series are in groups: look, calculations, data from elsewhere
 and interactions. They are only in the form, the YAML stays flat. Before Home
 Assistant 2026.6, which cannot open them, the form is one long list.
