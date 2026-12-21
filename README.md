@@ -1129,7 +1129,8 @@ has no entity, so set its `name` and `unit`.
   them, by how long each value lasted. If the lengths differ, the longest
   counts: changes and sums are added up, others averaged. For costs, keep the
   energy hourly, and add up days with `group_by: { func: sum, duration: 1d }`
-  on the formula.
+  on the formula. A `range_selector` turns to daily data for weeks and months by
+  itself; `adapt_period: false` in it keeps the hours.
 - **States** alone are calculated anew whenever one of them changes.
 - **In donuts, gauges and other charts of one value**, the formula takes the
   values the series show. With `aggregate` or `group_by`, it is calculated
