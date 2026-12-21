@@ -509,13 +509,17 @@ const withoutBlanks = (value: unknown): unknown => {
 const readConfig = (input: unknown): Config => {
   if (!input || typeof input !== "object") throw new Error("Invalid configuration");
   const raw = withoutBlanks(input) as CardConfig;
-  const named = raw.chart_type ?? "line";
+  const energyDashboard = raw.energy_dashboard === true;
+  const named = raw.chart_type ?? (energyDashboard ? "sankey" : "line");
   const alias =
     typeof named === "string" ? CHART_ALIASES[named.toLowerCase()] : undefined;
   const chartType = alias ?? oneOf(CHART_TYPES, named, "chart_type") ?? "line";
   const defaultType: SeriesType =
     raw.chart_type === "scatter" || chartType === "xy" ? "scatter" : "line";
-  if (!Array.isArray(raw.series)) {
+  if (energyDashboard && chartType !== "sankey") {
+    throw new Error("energy_dashboard needs chart_type: sankey");
+  }
+  if (!Array.isArray(raw.series) && !energyDashboard) {
     throw new Error(
       "Add at least one entry under series, such as - entity: sensor.power",
     );
@@ -529,7 +533,8 @@ const readConfig = (input: unknown): Config => {
   };
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
-  const series: Series[] = raw.series.map((item, index) =>
+  const listed = energyDashboard ? [] : (raw.series ?? []);
+  const series: Series[] = listed.map((item, index) =>
     normalizeSeries(
       mergeSeries(base, item),
       index,
@@ -590,9 +595,12 @@ const readConfig = (input: unknown): Config => {
     };
   });
 
-  const graphSpan = calendarDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
+  const graphSpan = calendarDuration(
+    raw.graph_span ?? (energyDashboard ? "1d" : DEFAULT_SPAN[chartType]),
+  );
   if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
-  const span = raw.span ?? {};
+  const today = energyDashboard && raw.graph_span === undefined;
+  const span = raw.span ?? (today ? { start: "day" } : {});
   if (span.start && span.end) throw new Error("Use either span.start or span.end");
   const updateIntervalMs = Math.max(
     MIN_UPDATE_INTERVAL,
@@ -628,7 +636,10 @@ const readConfig = (input: unknown): Config => {
     },
     range,
     updateIntervalMs,
-    height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
+    height: cssSize(
+      raw.height,
+      energyDashboard ? 380 : DEFAULT_HEIGHT[chartType] || rowsHeight,
+    ),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
     stacked: raw.stacked ?? false,
     stackType:
@@ -672,6 +683,7 @@ const readConfig = (input: unknown): Config => {
         : undefined,
     binSize,
     minFlow,
+    energyDashboard,
     echartsOptions: raw.echarts_options,
   };
 };

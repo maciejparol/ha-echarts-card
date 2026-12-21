@@ -326,6 +326,18 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "energy",
+    title: "Energy dashboard",
+    description:
+      "Yesterday's sources and devices, read from the Energy dashboard's settings.",
+    config: {
+      title: "Energy yesterday",
+      energy_dashboard: true,
+      graph_span: "1d",
+      span: { start: "day", offset: "-1d" },
+    },
+  },
+  {
     id: "radar",
     title: "Radar",
     description: "Power of every room at a glance.",

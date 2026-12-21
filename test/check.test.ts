@@ -319,6 +319,14 @@ describe("pathText", () => {
 });
 
 describe("the examples", () => {
+  it("need series, unless the Energy dashboard gives them", () => {
+    const check = (config: Record<string, unknown>) =>
+      checkCard({ type: CARD_TYPE, ...config }).map(({ message }) => message);
+    expect(check({ energy_dashboard: true })).toEqual([]);
+    expect(check({ energy_dashboard: false })).toEqual(["needs series"]);
+    expect(check({})).toEqual(["needs series"]);
+  });
+
   it.each(EXAMPLES.map((example) => [example.id, example.config]))(
     "of the demo's %s pass",
     (_, config) => {

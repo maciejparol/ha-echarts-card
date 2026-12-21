@@ -98,6 +98,19 @@ const prices = (from: number) =>
     };
   });
 
+const FLOWS: Record<string, string> = {
+  "sensor.flow_from_grid": "Grid import",
+  "sensor.flow_to_grid": "Grid export",
+  "sensor.flow_solar": "Solar",
+  "sensor.flow_from_battery": "Battery out",
+  "sensor.flow_to_battery": "Battery in",
+  "sensor.flow_heat_pump": "Heat pump",
+  "sensor.flow_car": "Car charger",
+  "sensor.flow_kitchen": "Kitchen",
+  "sensor.flow_oven": "Oven",
+  "sensor.flow_office": "Office",
+};
+
 const NUMERIC: Record<string, Numeric> = {
   "sensor.electricity_price": {
     name: "Electricity price",
@@ -223,6 +236,12 @@ const NUMERIC: Record<string, Numeric> = {
         0,
       ),
   },
+  ...Object.fromEntries(
+    Object.entries(FLOWS).map(([id, name]) => [
+      id,
+      { name, unit: "kWh", stateClass: "total_increasing", value: () => 0 },
+    ]),
+  ),
   "sensor.grid_energy_today": { name: "Grid", unit: "kWh", value: () => 6.4 },
   "sensor.solar_energy_today": { name: "Solar", unit: "kWh", value: () => 9.8 },
   "sensor.heat_pump_energy_today": { name: "Heat pump", unit: "kWh", value: () => 7.1 },
@@ -313,6 +332,62 @@ const historyOf = (id: string, message: Record<string, unknown>) => {
   return states;
 };
 
+const energyIn = (id: string, at: number): number => {
+  const sun = Math.max(0, wave(at, 13));
+  const evening = Math.max(0, wave(at, 20));
+  const solar = 3.2 * sun;
+  const charge = Math.max(0, solar - 1.6);
+  const devices: Record<string, number> = {
+    "sensor.flow_heat_pump": 0.55,
+    "sensor.flow_car": evening > 0.6 ? 1.4 : 0,
+    "sensor.flow_kitchen": 0.1 + 0.35 * evening,
+    "sensor.flow_oven": 0.25 * evening,
+    "sensor.flow_office": 0.12 + 0.1 * sun,
+  };
+  const used =
+    0.2 +
+    Object.entries(devices).reduce(
+      (sum, [name, value]) => sum + (name === "sensor.flow_oven" ? 0 : value),
+      0,
+    );
+  const toBattery = Math.min(charge, 0.8);
+  const fromBattery = Math.min(0.9 * evening, Math.max(0, used - solar));
+  const net = used + toBattery - solar - fromBattery;
+  return (
+    {
+      ...devices,
+      "sensor.flow_solar": solar,
+      "sensor.flow_to_battery": toBattery,
+      "sensor.flow_from_battery": fromBattery,
+      "sensor.flow_from_grid": Math.max(0, net),
+      "sensor.flow_to_grid": Math.max(0, -net),
+    }[id] ?? 0
+  );
+};
+
+const PREFERENCES = {
+  energy_sources: [
+    {
+      type: "grid",
+      stat_energy_from: "sensor.flow_from_grid",
+      stat_energy_to: "sensor.flow_to_grid",
+    },
+    { type: "solar", stat_energy_from: "sensor.flow_solar" },
+    {
+      type: "battery",
+      stat_energy_from: "sensor.flow_from_battery",
+      stat_energy_to: "sensor.flow_to_battery",
+    },
+  ],
+  device_consumption: [
+    { stat_consumption: "sensor.flow_heat_pump" },
+    { stat_consumption: "sensor.flow_car" },
+    { stat_consumption: "sensor.flow_kitchen" },
+    { stat_consumption: "sensor.flow_oven", included_in_stat: "sensor.flow_kitchen" },
+    { stat_consumption: "sensor.flow_office" },
+  ],
+};
+
 const statisticsOf = (id: string, message: Record<string, unknown>) => {
   const numeric = NUMERIC[id];
   if (!numeric?.stateClass) return undefined;
@@ -334,6 +409,15 @@ const statisticsOf = (id: string, message: Record<string, unknown>) => {
     const samples = Array.from({ length: count }, (_, index) =>
       (METERS.has(id) ? power : numeric.value)(from + (index * time) / count),
     );
+    if (id in FLOWS) {
+      const hours = Math.max(1, Math.round(time / HOUR));
+      const change = Array.from({ length: hours }, (_, hour) =>
+        energyIn(id, from + (hour + 0.5) * HOUR),
+      ).reduce((sum, value) => sum + value, 0);
+      rows.push({ start: from, end: next, change });
+      at = next;
+      continue;
+    }
     const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
     rows.push({
       start: from,
@@ -413,7 +497,9 @@ export const mockHass = (
         ? each(message.entity_ids, message, historyOf)
         : message.type === "recorder/statistics_during_period"
           ? each(message.statistic_ids, message, statisticsOf)
-          : {};
+          : message.type === "energy/get_prefs"
+            ? PREFERENCES
+            : {};
     return new Promise((resolve) =>
       setTimeout(
         () => {

@@ -414,6 +414,7 @@ const CARD = {
   collection_key: text,
   bin_size: { type: "number", exclusiveMinimum: 0 },
   min_flow: { type: "number", minimum: 0 },
+  energy_dashboard: flag,
   echarts_options: anything,
   tap_action: action,
   hold_action: action,
@@ -459,7 +460,14 @@ const except = (
 
 export const SCHEMA: Schema = {
   definitions: {
-    card: object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type", "series"]),
+    card: {
+      ...object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type"]),
+      if: {
+        properties: { energy_dashboard: { const: true } },
+        required: ["energy_dashboard"],
+      },
+      else: { required: ["series"] },
+    },
     series_options: object(SERIES),
     series: { allOf: [ref("series_options")], required: ["entity"] },
     preset,

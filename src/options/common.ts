@@ -1,3 +1,4 @@
+import type { EnergyFlow } from "../data/flow";
 import type { Computed } from "../data/series";
 import { thin } from "../data/stats";
 import { escapeHtml, type Formatter } from "../format";
@@ -12,6 +13,7 @@ export type Json = Record<string, unknown>;
 export interface BuildContext {
   config: Config;
   data: Computed[];
+  energyFlow?: EnergyFlow;
   colors: string[];
   names: string[];
   units: (string | undefined)[];

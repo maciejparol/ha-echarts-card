@@ -119,6 +119,12 @@ const suggestion = (word: unknown, options: readonly unknown[]): string | undefi
   return closest(word, names);
 };
 
+const applies = (value: Record<string, unknown>, condition?: Schema): boolean =>
+  (condition?.required ?? []).every((key) => value[key] !== undefined) &&
+  Object.entries(condition?.properties ?? {}).every(
+    ([key, property]) => value[key] === undefined || value[key] === property.const,
+  );
+
 export class Validator {
   constructor(private readonly root: Schema) {}
 
@@ -256,7 +262,10 @@ export class Validator {
 
   private fields(value: Record<string, unknown>, schema: Schema, path: Path): Issue[] {
     const properties = schema.properties ?? {};
-    const issues: Issue[] = (schema.required ?? [])
+    const issues: Issue[] = [
+      ...(schema.required ?? []),
+      ...((applies(value, schema.if) ? schema.then : schema.else)?.required ?? []),
+    ]
       .filter((key) => value[key] === undefined)
       .map((key) => ({ path, message: `needs ${key}` }));
     for (const [key, item] of Object.entries(value)) {
