@@ -34,6 +34,7 @@ import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
 import { formatSeriesValue, thresholdColor } from "./options/common";
 import { flows } from "./options/single";
+import { forecastUnit } from "./data/forecast";
 import { loadEnergyFlow, type EnergyFlow } from "./data/flow";
 import { isPast, periodLabel, presetLabel, stepped } from "./range";
 import { computeSpan, type Span } from "./span";
@@ -1066,6 +1067,9 @@ export class EChartsCard extends LitElement {
     const fmt: Formatter = formatter(hass, config.hours12);
     const units = config.series.map((series) => {
       if (series.unit !== undefined) return series.unit;
+      if (series.forecast) {
+        return forecastUnit(series, hass.states[series.entity]?.attributes);
+      }
       if (series.attribute !== undefined) return undefined;
       const unit =
         this.about.get(series.entity)?.unit ??

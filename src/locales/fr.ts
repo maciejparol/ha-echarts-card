@@ -163,6 +163,9 @@ export const fr: Record<Key, string> = {
   "editor.color_threshold": "Couleurs selon la valeur",
   "editor.state_colors": "Couleurs des états",
   "editor.source": "Sources (sankey, sunburst)",
+  "editor.forecast": "Prévisions météo",
+  "editor.forecast_help":
+    "Pour les entités météo. Trace la température ou l'attribut indiqué, comme precipitation ou wind_speed.",
   "editor.data_attribute": "Attributs avec une liste de points",
   "editor.data_keys": "Clés dans la liste",
   "editor.time": "Heure",

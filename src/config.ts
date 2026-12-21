@@ -19,6 +19,7 @@ import {
   CURVES,
   EXTREMAS,
   FILLS,
+  FORECASTS,
   FUNCS,
   HEADER_MODES,
   HEADER_SIZES,
@@ -45,6 +46,7 @@ import {
   type Series,
   type SeriesConfig,
   type SeriesType,
+  type SpanUnit,
   type Threshold,
   type Transform,
 } from "./types";
@@ -224,7 +226,7 @@ const COMPARABLE = new Set<SeriesType>(["line", "area", "column", "scatter"]);
 const comparisons = (series: Series[], chartType: ChartType): Series[] => {
   if (chartType !== "line") return [];
   return series
-    .filter((item) => item.compare && COMPARABLE.has(item.type))
+    .filter((item) => item.compare && !item.forecast && COMPARABLE.has(item.type))
     .map((item, position): Series => {
       const index = series.length + position;
       const compare = item.compare ?? { duration: NO_TIME };
@@ -279,6 +281,10 @@ const normalizeSeries = (
   if (bare && raw.data_attribute !== undefined) needsEntity("data_attribute", entity);
   if (bare && chartType === "timeline") needsEntity("chart_type timeline", entity);
   const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity}`) ?? defaultType;
+  const forecast = oneOf(FORECASTS, raw.forecast, `forecast of ${entity}`);
+  if (forecast && !entity.startsWith("weather.")) {
+    throw new Error(`forecast needs a weather entity, not ${entity}`);
+  }
   const line = type === "line" || type === "area";
   const grouped =
     (raw.group_by?.func as string | undefined) === "raw" ? undefined : raw.group_by;
@@ -341,6 +347,7 @@ const normalizeSeries = (
     historyOnly:
       raw.history_only === true && type !== "band" && !(bare && !raw.data_generator),
     transform: raw.transform ? compileTransform(raw.transform, entity) : undefined,
+    forecast,
     generator: raw.data_generator
       ? compileGenerator(raw.data_generator, entity)
       : undefined,
@@ -494,6 +501,15 @@ const rangeOf = (raw: CardConfig): RangeSelector | undefined => {
   };
 };
 
+const aheadOf = (
+  series: readonly Series[],
+): { length: string; start: SpanUnit } | undefined => {
+  if (series.length === 0 || series.some(({ forecast }) => !forecast)) return undefined;
+  return series.some(({ forecast }) => forecast !== "hourly")
+    ? { length: "7d", start: "day" }
+    : { length: "48h", start: "hour" };
+};
+
 const RAW_KEYS = new Set(["echarts_options", "echarts"]);
 
 const withoutBlanks = (value: unknown): unknown => {
@@ -595,12 +611,16 @@ const readConfig = (input: unknown): Config => {
     };
   });
 
+  const ahead = chartType === "line" ? aheadOf(series) : undefined;
   const graphSpan = calendarDuration(
-    raw.graph_span ?? (energyDashboard ? "1d" : DEFAULT_SPAN[chartType]),
+    raw.graph_span ??
+      ahead?.length ??
+      (energyDashboard ? "1d" : DEFAULT_SPAN[chartType]),
   );
   if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
   const today = energyDashboard && raw.graph_span === undefined;
-  const span = raw.span ?? (today ? { start: "day" } : {});
+  const span =
+    raw.span ?? (ahead ? { start: ahead.start } : today ? { start: "day" } : {});
   if (span.start && span.end) throw new Error("Use either span.start or span.end");
   const updateIntervalMs = Math.max(
     MIN_UPDATE_INTERVAL,

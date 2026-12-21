@@ -6,6 +6,7 @@ import {
   CURVES,
   EXTREMAS,
   FILLS,
+  FORECASTS,
   FUNCS,
   HEADER_MODES,
   HEADER_SIZES,
@@ -196,6 +197,7 @@ export const configForm = (
     ],
     ["state_colors", yaml],
     ["source", texts],
+    ["forecast", select(FORECASTS), { help: label("forecast_help") }],
     ["data_attribute", texts],
     [
       "data_keys",

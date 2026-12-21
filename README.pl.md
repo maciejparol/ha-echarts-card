@@ -27,6 +27,8 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
 ## Co potrafi
 
 - **Boxploty** każdego dnia: kwartyle, mediana i skrajne wartości.
+- **Prognoza pogody** z encji `weather`: `forecast: hourly`, `daily` lub
+  `twice_daily`, z temperaturą, opadami, wiatrem i innymi przez `attribute`.
 - **Ceny dynamiczne i prognozy** z listy w atrybucie (`data_attribute`, np.
   `[raw_today, raw_tomorrow]` z Nord Pool), z wyróżnioną bieżącą godziną.
 - **Linie, obszary, słupki, punkty i pasma min–maks** z historii albo ze
@@ -400,7 +402,7 @@ statystyk długoterminowych tam, gdzie nie sięga historia; encja musi mieć
 dłuższe niż 100 dni), więc krótkich szczytów w niej nie widać. Wyłącza to
 `history_only: true`.
 
-**Czy to ciężkie?** Około 350 KiB po kompresji, ze wszystkimi rodzajami
+**Czy to ciężkie?** Około 370 KiB po kompresji, ze wszystkimi rodzajami
 wykresów. Historia jest wczytywana raz, a potem uzupełniana stanami, które
 Home Assistant i tak wysyła do przeglądarki; przy ponownym wczytaniu karta
 prosi tylko o to, co nowe. Długie linie są rysowane z pierwszego,

@@ -584,7 +584,8 @@ the other.
 | `statistics`                                     |                   | Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). Without it, a line chart starts with them where the history does not reach. See [below](#where-the-data-comes-from). |
 | `history_only`                                   | `false`           | `true`: draw only what the recorder keeps, without starting with statistics, and leave the `statistics` of the series unused. Bands and statistics without an entity need theirs and ignore it.                                                                                                                 |
 | `transform`                                      |                   | JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === "on" ? 1 : 0;`                                                                                                                                                                                                 |
-| `data_generator`                                 |                   | JavaScript returning the points instead of the history. See [recipes](#a-forecast-with-data_generator).                                                                                                                                                                                                         |
+| `forecast`                                       |                   | The forecast of a weather entity: `hourly`, `daily` or `twice_daily`. Draws the `temperature`, or another `attribute` of it. See [recipes](#a-weather-forecast).                                                                                                                                                |
+| `data_generator`                                 |                   | JavaScript returning the points instead of the history. See [recipes](#points-from-javascript-with-data_generator).                                                                                                                                                                                             |
 | `data_attribute`                                 |                   | Read the points from a list in this attribute, or in several, such as `[raw_today, raw_tomorrow]`. See [recipes](#dynamic-electricity-prices).                                                                                                                                                                  |
 | `data_keys`                                      | found             | The keys of the time and the value in each item of that list: `{ time: start, value: price }`.                                                                                                                                                                                                                  |
 | `invert`                                         | `false`           | Negate the values.                                                                                                                                                                                                                                                                                              |
@@ -851,6 +852,8 @@ configurations it writes work.
   load no history at all.
 - **A list in an attribute**, in `data_attribute`: prices, solar forecasts
   and the like, read again whenever the entity changes.
+- **The forecast of a weather entity**, in `forecast`, loaded again every
+  `update_interval`.
 - **Your own JavaScript**, in `data_generator`.
 
 Everything runs in your browser; the card sends nothing anywhere else.
@@ -1155,29 +1158,77 @@ sets another period, such as `6h`. With `statistics: true` the boxes come
 from long-term statistics instead, for as far back as they go: a bar from
 the minimum to the maximum, with the mean as a dot.
 
-### A forecast with data_generator
+### A weather forecast
+
+```yaml
+type: custom:echarts-card
+title: Next two days
+series:
+  - entity: weather.home
+    name: Temperature
+    forecast: hourly
+  - entity: weather.home
+    name: Rain
+    forecast: hourly
+    attribute: precipitation
+    type: column
+```
+
+`attribute` can be `temperature` (the default), `templow`,
+`apparent_temperature`, `dew_point`, `humidity`, `precipitation`,
+`precipitation_probability`, `pressure`, `wind_speed`, `wind_gust_speed`,
+`wind_bearing`, `cloud_coverage` or `uv_index`; which of them are there, and
+whether the forecast is `hourly`, `daily` or `twice_daily`, depends on the
+weather integration. Units come from the entity.
+
+When every series is a forecast, the card shows the next 48 hours, or 7 days
+when one of them is `daily` or `twice_daily`, unless `graph_span` or `span` say
+otherwise. A band shows the lowest to the highest temperature of each day:
+
+```yaml
+type: custom:echarts-card
+title: This week
+series:
+  - entity: weather.home
+    forecast: daily
+    type: band
+```
+
+Next to a sensor, the forecast goes on where the measurements end:
 
 ```yaml
 type: custom:echarts-card
 graph_span: 48h
-span: { start: hour }
+span: { start: day }
 series:
+  - entity: sensor.outdoor_temperature
+    name: Measured
   - entity: weather.home
     name: Forecast
+    forecast: hourly
+    stroke_dash: 5
+```
+
+### Points from JavaScript with data_generator
+
+```yaml
+type: custom:echarts-card
+graph_span: 24h
+series:
+  - entity: sensor.outdoor_temperature
+    name: Sine
     unit: °C
     data_generator: |
-      const answer = await hass.callWS({
-        type: "call_service",
-        domain: "weather",
-        service: "get_forecasts",
-        service_data: { type: "hourly" },
-        target: { entity_id: entity.entity_id },
-        return_response: true,
-      });
-      return answer.response[entity.entity_id].forecast.map(
-        (item) => [new Date(item.datetime).getTime(), item.temperature],
-      );
+      const points = [];
+      for (let at = start.getTime(); at <= end.getTime(); at += 900000) {
+        points.push([at, 10 + 5 * Math.sin(at / 13750987)]);
+      }
+      return points;
 ```
+
+The code gets `entity`, `start`, `end`, `hass` and `series`, may be
+asynchronous, such as to ask Home Assistant with `await hass.callWS(…)`, and
+returns `[time, value]` pairs.
 
 ### Binary sensors as a 0/1 step line
 
@@ -1205,7 +1256,7 @@ long-term statistics, which are kept forever, where the history does not reach;
 the entity needs a `state_class`. For the energy used per day or month, set
 `statistics: { type: change }`.
 
-**Is it heavy?** About 350 KiB gzipped, all chart types included: the card
+**Is it heavy?** About 370 KiB gzipped, all chart types included: the card
 bundles only the parts of ECharts it uses, and the build fails if it grows
 past its budget. The history is loaded once and then kept up to date from
 the states Home Assistant already sends to the browser, with only what is new

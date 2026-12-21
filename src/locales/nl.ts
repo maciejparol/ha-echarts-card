@@ -162,6 +162,9 @@ export const nl: Record<Key, string> = {
   "editor.color_threshold": "Kleuren op waarde",
   "editor.state_colors": "Kleuren van de statussen",
   "editor.source": "Bronnen (sankey, sunburst)",
+  "editor.forecast": "Weersverwachting",
+  "editor.forecast_help":
+    "Voor weerentiteiten. Tekent de temperatuur of het ingevulde attribuut, zoals precipitation of wind_speed.",
   "editor.data_attribute": "Attributen met een lijst punten",
   "editor.data_keys": "Sleutels in de lijst",
   "editor.time": "Tijd",

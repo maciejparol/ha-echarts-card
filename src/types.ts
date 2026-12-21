@@ -69,6 +69,9 @@ export type StatType = (typeof STAT_TYPES)[number];
 export const STAT_PERIODS = ["5minute", "hour", "day", "week", "month"] as const;
 export type StatPeriod = (typeof STAT_PERIODS)[number];
 
+export const FORECASTS = ["hourly", "daily", "twice_daily"] as const;
+export type ForecastType = (typeof FORECASTS)[number];
+
 export const ALIGNS = ["start", "middle", "end"] as const;
 export type Align = (typeof ALIGNS)[number];
 
@@ -138,6 +141,7 @@ export interface SeriesConfig extends ActionsConfig {
   history_only?: boolean;
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
   transform?: string;
+  forecast?: ForecastType;
   data_generator?: string;
   data_attribute?: string | string[];
   data_keys?: { time?: string; value?: string };
@@ -319,6 +323,7 @@ export interface Series {
   statistics?: Partial<Statistics>;
   historyOnly: boolean;
   transform?: Transform;
+  forecast?: ForecastType;
   generator?: Generator;
   dataAttribute?: string[];
   dataKeys: { time?: string; value?: string };

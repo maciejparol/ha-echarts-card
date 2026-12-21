@@ -1025,11 +1025,20 @@
           "description": "JavaScript turning each state x into a number, with hass and entity at hand: return x === \"on\" ? 1 : 0;",
           "markdownDescription": "JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === \"on\" ? 1 : 0;`"
         },
+        "forecast": {
+          "enum": [
+            "hourly",
+            "daily",
+            "twice_daily"
+          ],
+          "description": "The forecast of a weather entity: hourly, daily or twice_daily. Draws the temperature, or another attribute of it. See recipes.",
+          "markdownDescription": "The forecast of a weather entity: `hourly`, `daily` or `twice_daily`. Draws the `temperature`, or another `attribute` of it. See [recipes](https://github.com/maciejparol/ha-echarts-card#a-weather-forecast)."
+        },
         "data_generator": {
           "title": "JavaScript",
           "type": "string",
           "description": "JavaScript returning the points instead of the history. See recipes.",
-          "markdownDescription": "JavaScript returning the points instead of the history. See [recipes](https://github.com/maciejparol/ha-echarts-card#a-forecast-with-data_generator)."
+          "markdownDescription": "JavaScript returning the points instead of the history. See [recipes](https://github.com/maciejparol/ha-echarts-card#points-from-javascript-with-data_generator)."
         },
         "data_attribute": {
           "anyOf": [
@@ -2063,6 +2072,13 @@
         "transform": {
           "title": "JavaScript",
           "type": "string"
+        },
+        "forecast": {
+          "enum": [
+            "hourly",
+            "daily",
+            "twice_daily"
+          ]
         },
         "data_generator": {
           "title": "JavaScript",

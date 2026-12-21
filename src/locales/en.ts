@@ -160,6 +160,9 @@ export const en = {
   "editor.color_threshold": "Colors by value",
   "editor.state_colors": "Colors of states",
   "editor.source": "Sources (sankey, sunburst)",
+  "editor.forecast": "Weather forecast",
+  "editor.forecast_help":
+    "For weather entities. Draws the temperature, or the attribute you write, such as precipitation or wind_speed.",
   "editor.data_attribute": "Attributes with a list of points",
   "editor.data_keys": "Keys in the list",
   "editor.time": "Time",

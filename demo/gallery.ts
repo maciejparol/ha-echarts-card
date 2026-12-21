@@ -435,6 +435,32 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "forecast",
+    title: "Weather forecast",
+    description:
+      "Temperature and rain for the next two days, from the forecast of a weather entity.",
+    wide: true,
+    config: {
+      title: "Next two days",
+      series: [
+        {
+          entity: "weather.home",
+          name: "Rain",
+          forecast: "hourly",
+          attribute: "precipitation",
+          type: "column",
+          color: "#3B82F6",
+        },
+        {
+          entity: "weather.home",
+          name: "Temperature",
+          forecast: "hourly",
+          color: "#F97316",
+        },
+      ],
+    },
+  },
+  {
     id: "prices",
     title: "Dynamic prices",
     description:
