@@ -211,6 +211,11 @@ const compare = object({
   color,
 } satisfies Props<Exclude<SeriesConfig["compare"], string | undefined>>);
 
+const upper = object({
+  entity: entityOrStatistic,
+  attribute: { type: "string" },
+} satisfies Props<Exclude<SeriesConfig["upper"], string | undefined>>);
+
 const seriesShow = object({
   in_header: {
     type: "boolean",
@@ -219,6 +224,8 @@ const seriesShow = object({
   },
   in_chart: flag,
   in_legend: flag,
+  hidden_by_default: flag,
+  weather_icons: flag,
   legend_value: flag,
   extremas: { enum: [true, false, ...EXTREMAS] },
   datalabels: flag,
@@ -251,6 +258,7 @@ const SERIES = {
   history_only: flag,
   statistics: { anyOf: [flag, statistics] },
   transform: code,
+  upper: { anyOf: [entityOrStatistic, upper] },
   forecast: { enum: [...FORECASTS] },
   data_generator: code,
   data_attribute: { anyOf: [{ type: "string" }, list({ type: "string" })] },

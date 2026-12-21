@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources b7310e8bf71ce3ab
+// Built by pnpm run tools from sources 4f0f4c7816791d56
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7627,8 +7627,15 @@ var bucketsFor = (length) => {
   return { period: "month", duration: "1month" };
 };
 var adapt = (series, { period, duration: duration2 }) => {
-  const { statistics: statistics2, group_by: group, type, entity: entity2, data_generator: code2 } = series;
-  const fromStatistics = Boolean(statistics2) || type === "band" || isStatistic(entity2) && !code2;
+  const {
+    statistics: statistics2,
+    group_by: group,
+    type,
+    entity: entity2,
+    upper: upper2,
+    data_generator: code2
+  } = series;
+  const fromStatistics = Boolean(statistics2) || type === "band" && !upper2 || isStatistic(entity2) && !code2;
   return {
     ...series,
     ...fromStatistics ? {
@@ -7880,6 +7887,55 @@ var comparisons = (series, chartType) => {
     };
   });
 };
+var UPPER_SHOW = {
+  in_header: false,
+  in_chart: false,
+  in_legend: false,
+  pulse: false
+};
+var uppers = (listed2, series, chartType) => {
+  if (chartType !== "line") return [];
+  let index = series.length;
+  return series.flatMap((item) => {
+    const raw = listed2[item.index];
+    if (!item.upper || !raw || item.role) return [];
+    const { entity: entity2, attribute } = item.upper;
+    const upper2 = normalizeSeries(
+      {
+        ...raw,
+        entity: entity2,
+        attribute,
+        upper: void 0,
+        name: void 0,
+        compare: void 0,
+        forecast: entity2.startsWith("weather.") ? raw.forecast : void 0,
+        type: "line",
+        show: UPPER_SHOW
+      },
+      index,
+      chartType,
+      "line",
+      false
+    );
+    index += 1;
+    return [{ ...upper2, role: "upper", upperOf: item.index }];
+  });
+};
+var upperOf = (raw, entity2, type) => {
+  const given = typeof raw.upper === "string" ? { entity: raw.upper } : raw.upper ?? {};
+  const source = given.entity === "" ? void 0 : given.entity;
+  const attribute = given.attribute === "" ? void 0 : given.attribute;
+  if (source === void 0 && attribute === void 0) return void 0;
+  if (type !== void 0 && type !== "band") {
+    throw new Error(`upper of ${entity2} is for type: band, not ${type}`);
+  }
+  if (raw.data_generator || raw.data_attribute !== void 0) {
+    throw new Error(
+      `upper of ${entity2} does not go with data_generator or data_attribute`
+    );
+  }
+  return { entity: source ?? entity2, attribute };
+};
 var needsEntity = (what, id) => {
   throw new Error(`${what} needs an entity; ${id} is a statistic without one`);
 };
@@ -7898,7 +7954,10 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
   if (bare && raw.attribute !== void 0) needsEntity("attribute", entity2);
   if (bare && raw.data_attribute !== void 0) needsEntity("data_attribute", entity2);
   if (bare && chartType === "timeline") needsEntity("chart_type timeline", entity2);
-  const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity2}`) ?? defaultType;
+  const own = oneOf(SERIES_TYPES, raw.type, `type of ${entity2}`);
+  const upper2 = upperOf(raw, entity2, own);
+  const type = own ?? (upper2 ? "band" : defaultType);
+  const ranges = type === "band" && !upper2;
   const forecast = oneOf(FORECASTS, raw.forecast, `forecast of ${entity2}`);
   if (forecast && !entity2.startsWith("weather.")) {
     throw new Error(`forecast needs a weather entity, not ${entity2}`);
@@ -7926,7 +7985,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
       `statistics period of ${entity2}`
     ),
     align: oneOf(ALIGNS, raw.statistics.align, `statistics align of ${entity2}`)
-  } : type === "band" || bare && !raw.data_generator ? {} : void 0;
+  } : ranges || bare && !raw.data_generator ? {} : void 0;
   const show2 = raw.show ?? {};
   return {
     index,
@@ -7951,8 +8010,9 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     compare: compareOf(raw.compare, entity2),
     groupBy: groupBy2,
     statistics: statistics2,
-    historyOnly: raw.history_only === true && type !== "band" && !(bare && !raw.data_generator),
+    historyOnly: raw.history_only === true && !ranges && !(bare && !raw.data_generator),
     transform: raw.transform ? compileTransform(raw.transform, entity2) : void 0,
+    upper: upper2,
     forecast,
     generator: raw.data_generator ? compileGenerator(raw.data_generator, entity2) : void 0,
     dataAttribute: raw.data_attribute === void 0 ? void 0 : Array.isArray(raw.data_attribute) ? raw.data_attribute : [raw.data_attribute],
@@ -7978,6 +8038,8 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
       in_header: show2.in_header ?? chartType === "line",
       in_chart: show2.in_chart ?? true,
       in_legend: show2.in_legend ?? true,
+      hidden_by_default: show2.hidden_by_default ?? false,
+      weather_icons: show2.weather_icons ?? false,
       legend_value: show2.legend_value ?? false,
       extremas: extremasOf(show2.extremas, entity2),
       datalabels: show2.datalabels ?? false,
@@ -8120,17 +8182,13 @@ var readConfig = (input) => {
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
   const listed2 = energyDashboard ? [] : raw.series ?? [];
-  const series = listed2.map(
-    (item, index) => normalizeSeries(
-      mergeSeries(base, item),
-      index,
-      chartType,
-      defaultType,
-      effects.pulse
-    )
+  const merged = listed2.map((item) => mergeSeries(base, item));
+  const series = merged.map(
+    (item, index) => normalizeSeries(item, index, chartType, defaultType, effects.pulse)
   );
   for (const item of series) item.actions = { ...actions, ...item.actions };
   series.push(...comparisons(series, chartType));
+  series.push(...uppers(merged, series, chartType));
   if (raw.mark_areas !== void 0 && !Array.isArray(raw.mark_areas)) {
     throw new Error("mark_areas must be a list");
   }
@@ -8399,6 +8457,10 @@ var compare = object({
   name: text,
   color
 });
+var upper = object({
+  entity: entityOrStatistic,
+  attribute: { type: "string" }
+});
 var seriesShow = object({
   in_header: {
     type: "boolean",
@@ -8406,6 +8468,8 @@ var seriesShow = object({
   },
   in_chart: flag,
   in_legend: flag,
+  hidden_by_default: flag,
+  weather_icons: flag,
   legend_value: flag,
   extremas: { enum: [true, false, ...EXTREMAS] },
   datalabels: flag,
@@ -8437,6 +8501,7 @@ var SERIES = {
   history_only: flag,
   statistics: { anyOf: [flag, statistics] },
   transform: code,
+  upper: { anyOf: [entityOrStatistic, upper] },
   forecast: { enum: [...FORECASTS] },
   data_generator: code,
   data_attribute: { anyOf: [{ type: "string" }, list({ type: "string" })] },

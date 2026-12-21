@@ -160,6 +160,16 @@ export const en = {
   "editor.color_threshold": "Colors by value",
   "editor.threshold_entity_help":
     "Instead of a value: the color starts at the current value of this entity.",
+  "editor.upper": "Band up to another entity",
+  "editor.upper_entity": "Upper entity",
+  "editor.upper_help":
+    "The band is filled between the series' entity and this one. Leave it empty to use another attribute of the same entity.",
+  "editor.hidden_by_default": "Hidden at first",
+  "editor.hidden_by_default_help":
+    "The series appears after a click on its name in the legend.",
+  "editor.weather_icons": "Weather icons",
+  "editor.weather_icons_help":
+    "For a weather forecast: a row of icons above the chart, such as sun, clouds and rain.",
   "editor.state_colors": "Colors of states",
   "editor.source": "Sources (sankey, sunburst)",
   "editor.forecast": "Weather forecast",

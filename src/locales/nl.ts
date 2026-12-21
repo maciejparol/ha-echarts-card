@@ -162,6 +162,16 @@ export const nl: Record<Key, string> = {
   "editor.color_threshold": "Kleuren op waarde",
   "editor.threshold_entity_help":
     "In plaats van een waarde: de kleur begint bij de huidige waarde van deze entiteit.",
+  "editor.upper": "Band tot een andere entiteit",
+  "editor.upper_entity": "Bovenste entiteit",
+  "editor.upper_help":
+    "De band vult de ruimte tussen de entiteit van de reeks en deze. Laat leeg om een ander attribuut van dezelfde entiteit te gebruiken.",
+  "editor.hidden_by_default": "Eerst verborgen",
+  "editor.hidden_by_default_help":
+    "De reeks verschijnt na een klik op de naam in de legenda.",
+  "editor.weather_icons": "Weerpictogrammen",
+  "editor.weather_icons_help":
+    "Voor een weersverwachting: een rij pictogrammen boven de grafiek, zoals zon, wolken en regen.",
   "editor.state_colors": "Kleuren van de statussen",
   "editor.source": "Bronnen (sankey, sunburst)",
   "editor.forecast": "Weersverwachting",

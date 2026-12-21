@@ -74,9 +74,18 @@ export const bucketLength = ({ start, end }: Span): number =>
   lengthOf(calendarDuration(bucketsFor(end - start).duration));
 
 const adapt = (series: SeriesConfig, { period, duration }: Buckets): SeriesConfig => {
-  const { statistics, group_by: group, type, entity, data_generator: code } = series;
+  const {
+    statistics,
+    group_by: group,
+    type,
+    entity,
+    upper,
+    data_generator: code,
+  } = series;
   const fromStatistics =
-    Boolean(statistics) || type === "band" || (isStatistic(entity) && !code);
+    Boolean(statistics) ||
+    (type === "band" && !upper) ||
+    (isStatistic(entity) && !code);
   return {
     ...series,
     ...(fromStatistics

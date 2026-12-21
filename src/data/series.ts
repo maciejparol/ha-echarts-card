@@ -13,7 +13,7 @@ import type {
 } from "../types";
 import { boxesOf, groupBy, reduce, valuesOf, type Box } from "./aggregate";
 import { addUnits, move, offsetSpan, shift, startOf } from "../span";
-import { loadForecast } from "./forecast";
+import { loadForecast, type Condition } from "./forecast";
 import { valueAt } from "./stats";
 import {
   fetchHistory,
@@ -41,9 +41,9 @@ export interface HistorySource {
 export type Source =
   | HistorySource
   | { kind: "points"; points: Point[] }
-  | { kind: "band"; lower: Point[]; upper: Point[] }
+  | { kind: "band"; lower: Point[]; upper: Point[]; conditions?: Condition[] }
   | { kind: "boxes"; boxes: Box[] }
-  | { kind: "forecast"; points: Point[] }
+  | { kind: "forecast"; points: Point[]; conditions?: Condition[] }
   | { kind: "attribute" }
   | { kind: "state" };
 
@@ -54,6 +54,7 @@ export interface Computed {
   step?: number;
   states?: RawState[];
   extended?: boolean;
+  conditions?: Condition[];
   value: number | null;
   first: number | null;
 }
@@ -210,29 +211,54 @@ const stepOf = (points: readonly Point[]): number | undefined => {
   return Number.isFinite(step) ? step : undefined;
 };
 
+const measured = new WeakMap<Series, Series>();
+
+const asMeasured = (series: Series): Series => {
+  if (!series.upper) return series;
+  const known = measured.get(series);
+  if (known) return known;
+  const line: Series = { ...series, type: "line" };
+  measured.set(series, line);
+  return line;
+};
+
 export const loadSeries = async (
   hass: HomeAssistant,
-  series: Series,
+  given: Series,
   span: Span,
   chartType: ChartType,
   suited?: StatPeriod,
   info?: StatisticInfo,
   past = false,
 ): Promise<Source> => {
+  const series = asMeasured(given);
   const { start: from, end: to } = offsetSpan(span, series.offset);
   const shown = shownAt(series, span);
 
   if (series.dataAttribute) return { kind: "attribute" };
 
   if (series.forecast) {
-    const { points, lowest } = await loadForecast(hass, series, series.forecast);
+    const { points, lowest, conditions } = await loadForecast(
+      hass,
+      series,
+      series.forecast,
+    );
+    const icons = series.show.weather_icons
+      ? {
+          conditions: conditions.map(([at, condition]): Condition => [
+            shown ? shown(at) : at,
+            condition,
+          ]),
+        }
+      : {};
     return series.type === "band"
       ? {
           kind: "band",
           lower: shiftPoints(lowest, shown),
           upper: shiftPoints(points, shown),
+          ...icons,
         }
-      : { kind: "forecast", points: shiftPoints(points, shown) };
+      : { kind: "forecast", points: shiftPoints(points, shown), ...icons };
   }
 
   if (series.generator) {
@@ -539,6 +565,18 @@ const ahead = (
 };
 
 export const computeSeries = (
+  series: Series,
+  source: Source,
+  context: ComputeContext,
+): Computed => {
+  const computed = valuesFrom(asMeasured(series), source, context);
+  if (!("conditions" in source)) return computed;
+  const { start, end } = context;
+  const conditions = source.conditions?.filter(([at]) => at >= start && at <= end);
+  return { ...computed, conditions };
+};
+
+const valuesFrom = (
   series: Series,
   source: Source,
   context: ComputeContext,

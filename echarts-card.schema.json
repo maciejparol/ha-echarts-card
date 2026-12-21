@@ -1025,6 +1025,33 @@
           "description": "JavaScript turning each state x into a number, with hass and entity at hand: return x === \"on\" ? 1 : 0;",
           "markdownDescription": "JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === \"on\" ? 1 : 0;`"
         },
+        "upper": {
+          "anyOf": [
+            {
+              "title": "entity or statistic id",
+              "type": "string",
+              "pattern": "^[a-z0-9_]+[.:][a-z0-9_]+$",
+              "patternErrorMessage": "Use an entity id such as sensor.power, or a statistic's such as opower:energy."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entity": {
+                  "title": "entity or statistic id",
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+[.:][a-z0-9_]+$",
+                  "patternErrorMessage": "Use an entity id such as sensor.power, or a statistic's such as opower:energy."
+                },
+                "attribute": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ],
+          "description": "Fill a band up to another entity, or { entity, attribute }. Charts over time only.",
+          "markdownDescription": "Fill a [band up to another entity](https://github.com/maciejparol/ha-echarts-card#a-band-between-two-entities), or `{ entity, attribute }`. Charts over time only."
+        },
         "forecast": {
           "enum": [
             "hourly",
@@ -1258,6 +1285,18 @@
               "description": "Default: true.",
               "markdownDescription": "Default: `true`.",
               "default": true
+            },
+            "hidden_by_default": {
+              "type": "boolean",
+              "description": "true hides the series until its name in the legend is clicked. Default: false.",
+              "markdownDescription": "`true` hides the series until its name in the legend is clicked.\n\nDefault: `false`.",
+              "default": false
+            },
+            "weather_icons": {
+              "type": "boolean",
+              "description": "For a forecast: a row of weather icons above the chart. Default: false.",
+              "markdownDescription": "For a [forecast](https://github.com/maciejparol/ha-echarts-card#a-weather-forecast): a row of weather icons above the chart.\n\nDefault: `false`.",
+              "default": false
             },
             "legend_value": {
               "type": "boolean",
@@ -2097,6 +2136,31 @@
           "title": "JavaScript",
           "type": "string"
         },
+        "upper": {
+          "anyOf": [
+            {
+              "title": "entity or statistic id",
+              "type": "string",
+              "pattern": "^[a-z0-9_]+[.:][a-z0-9_]+$",
+              "patternErrorMessage": "Use an entity id such as sensor.power, or a statistic's such as opower:energy."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entity": {
+                  "title": "entity or statistic id",
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+[.:][a-z0-9_]+$",
+                  "patternErrorMessage": "Use an entity id such as sensor.power, or a statistic's such as opower:energy."
+                },
+                "attribute": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
         "forecast": {
           "enum": [
             "hourly",
@@ -2287,6 +2351,12 @@
               "type": "boolean"
             },
             "in_legend": {
+              "type": "boolean"
+            },
+            "hidden_by_default": {
+              "type": "boolean"
+            },
+            "weather_icons": {
               "type": "boolean"
             },
             "legend_value": {

@@ -162,6 +162,16 @@ export const pl: Record<Key, string> = {
   "editor.color_threshold": "Kolory według wartości",
   "editor.threshold_entity_help":
     "Zamiast wartości: kolor zaczyna się od bieżącej wartości tej encji.",
+  "editor.upper": "Pasmo do innej encji",
+  "editor.upper_entity": "Górna encja",
+  "editor.upper_help":
+    "Pasmo wypełnia obszar między encją serii a tą encją. Zostaw puste, aby użyć innego atrybutu tej samej encji.",
+  "editor.hidden_by_default": "Ukryta na początku",
+  "editor.hidden_by_default_help":
+    "Seria pojawia się po kliknięciu jej nazwy w legendzie.",
+  "editor.weather_icons": "Ikony pogody",
+  "editor.weather_icons_help":
+    "Dla prognozy pogody: rząd ikon nad wykresem, np. słońce, chmury i deszcz.",
   "editor.state_colors": "Kolory stanów",
   "editor.source": "Źródła (sankey, sunburst)",
   "editor.forecast": "Prognoza pogody",

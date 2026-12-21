@@ -34,6 +34,7 @@ import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
 import { formatSeriesValue, thresholdColor } from "./options/common";
 import { flows } from "./options/single";
+import { joinBands } from "./data/bands";
 import { forecastUnit } from "./data/forecast";
 import { limitEntities, withLimits } from "./data/thresholds";
 import { loadEnergyFlow, type EnergyFlow } from "./data/flow";
@@ -1046,7 +1047,7 @@ export class EChartsCard extends LitElement {
     const span = this.window(now);
     this.span = span;
     try {
-      this.computed = config.series.map((series, index) => {
+      const computed = config.series.map((series, index) => {
         const source = this.sources[index];
         return source
           ? computeSeries(series, source, {
@@ -1058,6 +1059,7 @@ export class EChartsCard extends LitElement {
             })
           : EMPTY;
       });
+      this.computed = joinBands(config, computed);
       this.drawn = { from: config, config: withLimits(config, hass) };
       this.computeError = undefined;
     } catch (error) {

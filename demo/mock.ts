@@ -377,6 +377,16 @@ const energyIn = (id: string, at: number): number => {
 
 const rain = (at: number): number => Math.max(0, 3 * noise("rain", at, 7 * HOUR) - 0.9);
 
+const conditionAt = (at: number): string => {
+  if (rain(at) > 0.25) return "pouring";
+  if (rain(at) > 0) return "rainy";
+  const clouds = noise("cloud", at, 5 * HOUR);
+  if (clouds > 0.6) return "cloudy";
+  const hour = new Date(at).getHours();
+  if (hour < 6 || hour > 20) return "clear-night";
+  return clouds > 0.4 ? "partlycloudy" : "sunny";
+};
+
 const hourlyForecast = () => {
   const first = Math.floor(Date.now() / HOUR) * HOUR;
   return Array.from({ length: 60 }, (_, hour) => {
@@ -385,6 +395,7 @@ const hourlyForecast = () => {
       datetime: new Date(at).toISOString(),
       temperature: Number(outdoor(at).toFixed(1)),
       precipitation: Number(rain(at).toFixed(1)),
+      condition: conditionAt(at),
     };
   });
 };

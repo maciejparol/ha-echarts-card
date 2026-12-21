@@ -1,5 +1,7 @@
 import type { Box } from "../data/aggregate";
 import type { Computed } from "../data/series";
+import type { Condition } from "../data/forecast";
+import { ICON_ROW, UNIT_ROW, weatherItem } from "./weather";
 import { lengthOf } from "../duration";
 import { LINE_FONT, textWidth, type FitNow } from "../labels";
 import { PILL_SYMBOL, pillLabel, pillOf, type Extreme } from "../pills";
@@ -565,6 +567,20 @@ const shareStacks = (
   return shares;
 };
 
+const conditionAt = (
+  conditions: readonly Condition[],
+  at: number,
+): string | undefined => {
+  const index = conditions.findLastIndex(([start]) => start <= at);
+  const found = conditions[index];
+  if (!found) return undefined;
+  const next = conditions[index + 1]?.[0];
+  const before = conditions[index - 1]?.[0] ?? found[0];
+  return next !== undefined || at - found[0] <= found[0] - before
+    ? found[1]
+    : undefined;
+};
+
 export const buildTimeseries = (source: BuildContext): Json => {
   const shown = stackAll(source, visible(source));
   const stacks = stackGroups(shown, source.data);
@@ -604,6 +620,20 @@ export const buildTimeseries = (source: BuildContext): Json => {
       type === "column" ? [stacked.get(index) ?? data[index]?.points ?? []] : [],
     ),
   );
+
+  const forecast = shown.find(({ index }) => data[index]?.conditions?.length);
+  const conditions = (forecast && data[forecast.index]?.conditions) ?? [];
+  if (forecast) {
+    list.push(
+      weatherItem(
+        forecast.id,
+        names[forecast.index],
+        axes.axisOf.get(forecast.index) ?? 0,
+        conditions,
+        axes.named ? UNIT_ROW : 0,
+      ),
+    );
+  }
 
   for (const series of shown) {
     const index = series.index;
@@ -899,7 +929,9 @@ export const buildTimeseries = (source: BuildContext): Json => {
       ? name
       : { name, itemStyle: { opacity: 0.45 } },
   );
-  const showLegend = config.show.legend ?? legendNames.length > 1;
+  const showLegend =
+    config.show.legend ??
+    (legendNames.length > 1 || shown.some(({ show }) => show.hidden_by_default));
   const toolboxRow = showLegend && config.show.toolbox ? TOOLBOX_ROW : 0;
   const slider = config.show.zoom === "slider";
 
@@ -1048,6 +1080,12 @@ export const buildTimeseries = (source: BuildContext): Json => {
         ? ""
         : fmt.dateTime(at);
     const areas = at === undefined ? [] : areaRows(context, at);
+    const weather = at === undefined ? undefined : conditionAt(conditions, at);
+    if (forecast && weather) {
+      const entity = context.hass.states[forecast.entity];
+      const text = entity && context.hass.formatEntityState?.(entity, weather);
+      areas.unshift(tooltipRow("transparent", text ?? weather, ""));
+    }
     return (
       (title ? tooltipTitle(title) : "") +
       rows.join("") +
@@ -1066,6 +1104,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
       top:
         (showLegend || config.show.toolbox ? 32 : 12) +
         (axes.named ? 16 : 0) +
+        (forecast ? ICON_ROW + (axes.named ? UNIT_ROW - 16 : 0) : 0) +
         toolboxRow,
       bottom: slider ? 46 : 4,
     },

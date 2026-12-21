@@ -76,6 +76,7 @@ const SERIES: Views = {
   stroke_dash: listAsText,
   percentiles: listAsText,
   compare: (value) => (isObject(value) ? value : { offset: value }),
+  upper: (value) => (isObject(value) ? value : { entity: value }),
   statistics: filled({ align: "start" }),
   group_by: (value) => viewed(filled({ duration: "1h" })(value), { fill: String }),
   extend_to: instead(false, "off"),

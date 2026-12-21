@@ -162,6 +162,16 @@ export const es: Record<Key, string> = {
   "editor.color_threshold": "Colores según el valor",
   "editor.threshold_entity_help":
     "En lugar de un valor: el color empieza en el valor actual de esta entidad.",
+  "editor.upper": "Banda hasta otra entidad",
+  "editor.upper_entity": "Entidad superior",
+  "editor.upper_help":
+    "La banda rellena el espacio entre la entidad de la serie y esta. Déjalo vacío para usar otro atributo de la misma entidad.",
+  "editor.hidden_by_default": "Oculta al principio",
+  "editor.hidden_by_default_help":
+    "La serie aparece al pulsar su nombre en la leyenda.",
+  "editor.weather_icons": "Iconos del tiempo",
+  "editor.weather_icons_help":
+    "Para una previsión del tiempo: una fila de iconos sobre el gráfico, como sol, nubes y lluvia.",
   "editor.state_colors": "Colores de los estados",
   "editor.source": "Orígenes (sankey, sunburst)",
   "editor.forecast": "Previsión del tiempo",

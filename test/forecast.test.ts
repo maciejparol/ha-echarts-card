@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { normalizeConfig } from "../src/config";
 import { forecastUnit } from "../src/data/forecast";
+import type { Json } from "../src/options/common";
+import { buildTimeseries } from "../src/options/timeseries";
 import { computeSeries, loadSeries } from "../src/data/series";
 import type { Series } from "../src/types";
-import { DAY, HOUR, NOW, entity, fakeHass } from "./fixtures";
+import { DAY, HOUR, NOW, buildContext, computed, entity, fakeHass } from "./fixtures";
 
 const WEATHER = "weather.home";
 
@@ -160,5 +162,63 @@ describe("a weather forecast", () => {
   it("needs a weather entity and a forecast there is", () => {
     expect(() => read({ entity: "sensor.a" })).toThrow(/weather entity/);
     expect(() => read({ forecast: "weekly" })).toThrow(/hourly, daily, twice_daily/);
+  });
+});
+
+describe("weather icons", () => {
+  const conditions: [number, string][] = Array.from({ length: 24 }, (_, hour) => [
+    NOW + hour * HOUR,
+    hour === 0 ? "sunny" : hour === 6 ? "unheard-of" : "rainy",
+  ]);
+  const show = { weather_icons: true };
+
+  it("come with the forecast only when asked for", async () => {
+    const items = [{ datetime: new Date(NOW).toISOString(), condition: "sunny" }, {}];
+    const hass = fakeHass([], () =>
+      Promise.resolve({ response: { [WEATHER]: { forecast: items } } }),
+    );
+    const read = async (raw: Record<string, unknown>) => {
+      const series = seriesOf(raw);
+      const source = await loadSeries(hass, series, span, "line");
+      const context = { hass, ...span, now: NOW, chartType: "line" as const };
+      return computeSeries(series, source, context).conditions;
+    };
+    expect(await read({ show })).toEqual([[NOW, "sunny"]]);
+    expect(await read({ show, type: "band" })).toEqual([[NOW, "sunny"]]);
+    expect(await read({})).toBeUndefined();
+  });
+
+  const built = () => {
+    const context = buildContext(
+      { series: [{ entity: WEATHER, forecast: "hourly", show }] },
+      [computed([[NOW, 1]], { conditions })],
+      {
+        ...fakeHass([entity(WEATHER, "sunny")]),
+        formatEntityState: (_, state) => `It is ${state}`,
+      },
+    );
+    return buildTimeseries({ ...context, span });
+  };
+
+  it("are drawn above the chart, as many as fit", () => {
+    const item = (built().series as Json[]).find(({ id }) => id === "s0-weather");
+    const render = item?.renderItem as (params: object, api: object) => Json | null;
+    const drawn = (width: number) =>
+      conditions.flatMap((_, dataIndex) => {
+        const icon = render(
+          { dataIndex, coordSys: { x: 0, y: 40, width } },
+          { coord: ([at = 0]: number[]) => [((at - NOW) / (23 * HOUR)) * width, 0] },
+        );
+        return icon ? [dataIndex] : [];
+      });
+    expect(drawn(230)).toEqual([0, 4, 8, 12, 16, 20]);
+    expect(drawn(2300)).toHaveLength(23);
+  });
+
+  it("are named in the tooltip", () => {
+    const { formatter } = built().tooltip as { formatter: (items: Json[]) => string };
+    expect(formatter([{ axisValue: NOW + 1.5 * HOUR }])).toContain("It is rainy");
+    expect(formatter([{ axisValue: NOW - HOUR }])).not.toContain("It is");
+    expect(formatter([{ axisValue: NOW + 30 * HOUR }])).not.toContain("It is");
   });
 });
