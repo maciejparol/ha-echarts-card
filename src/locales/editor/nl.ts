@@ -132,6 +132,11 @@ export const nl: Record<EditorKey, string> = {
   "editor.color_threshold": "Kleuren op waarde",
   "editor.threshold_entity_help":
     "In plaats van een waarde: de kleur begint bij de huidige waarde van deze entiteit.",
+  "editor.formula": "Formule",
+  "editor.formula_help":
+    "In plaats van een entiteit: een berekening uit andere reeksen via hun id's, zoals energy * price.",
+  "editor.series_id": "Id",
+  "editor.series_id_help": "Een korte naam voor formules, zoals price.",
   "editor.upper": "Band tot een andere entiteit",
   "editor.upper_entity": "Bovenste entiteit",
   "editor.upper_help":

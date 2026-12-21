@@ -202,9 +202,9 @@ describe("asking together", () => {
         types: ["min", "max", "mean", "change"],
       }),
     );
-    expect(band).toBe(rows["sensor.a"]);
-    expect(mean).toBe(rows["sensor.a"]);
-    expect(change).toBe(rows["sensor.b"]);
+    expect(band).toEqual(rows["sensor.a"]);
+    expect(mean).toEqual(rows["sensor.a"]);
+    expect(change).toEqual(rows["sensor.b"]);
   });
 
   it("lists the statistics without an entity by name", async () => {

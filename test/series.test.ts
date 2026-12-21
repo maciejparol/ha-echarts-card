@@ -462,7 +462,11 @@ describe("loadSeries", () => {
     expect(callWS).toHaveBeenCalledWith(
       expect.objectContaining({ period: "day", types: ["max"] }),
     );
-    expect(source).toEqual({ kind: "points", points: [[START, 9]] });
+    expect(source).toEqual({
+      kind: "points",
+      points: [[START, 9]],
+      grid: { duration: { months: 0, ms: DAY }, adds: false },
+    });
   });
 
   describe("5-minute statistics", () => {

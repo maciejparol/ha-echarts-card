@@ -228,6 +228,39 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "cost",
+    title: "Calculated from other series",
+    description:
+      "What each hour cost: the energy of the hour times its price, against yesterday.",
+    config: {
+      title: "Cost today",
+      graph_span: "24h",
+      span: { start: "day" },
+      series: [
+        {
+          entity: "sensor.home_energy",
+          id: "energy",
+          statistics: { type: "change", period: "hour" },
+          show: { in_chart: false, in_header: false },
+        },
+        {
+          entity: "sensor.electricity_price",
+          id: "price",
+          show: { in_chart: false, in_header: false },
+        },
+        {
+          formula: "energy * price",
+          name: "Cost",
+          unit: "PLN",
+          type: "column",
+          aggregate: "sum",
+          float_precision: 2,
+          compare: "1d",
+        },
+      ],
+    },
+  },
+  {
     id: "shares",
     title: "Shares of a whole",
     description:

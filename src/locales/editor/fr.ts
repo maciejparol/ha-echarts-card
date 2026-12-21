@@ -132,6 +132,11 @@ export const fr: Record<EditorKey, string> = {
   "editor.color_threshold": "Couleurs selon la valeur",
   "editor.threshold_entity_help":
     "Au lieu d'une valeur : la couleur commence à la valeur actuelle de cette entité.",
+  "editor.formula": "Formule",
+  "editor.formula_help":
+    "Au lieu d'une entité : un calcul à partir d'autres séries par leurs identifiants, comme energy * price.",
+  "editor.series_id": "Identifiant",
+  "editor.series_id_help": "Un nom court pour les formules, comme price.",
   "editor.upper": "Bande jusqu'à une autre entité",
   "editor.upper_entity": "Entité supérieure",
   "editor.upper_help":

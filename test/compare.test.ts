@@ -332,6 +332,7 @@ describe("the value of an earlier period up to the same moment", () => {
     expect(source).toEqual({
       kind: "points",
       points: [[MIDNIGHT, 24]],
+      grid: { duration: { months: 0, ms: DAY }, adds: true },
       filling: [MIDNIGHT, 12],
     });
   });

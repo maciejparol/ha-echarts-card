@@ -212,7 +212,8 @@ export const fetchStatistics = async (
     statisticId,
     types,
   );
-  return Array.isArray(rows) ? (rows as StatisticRow[]) : [];
+  if (!Array.isArray(rows)) return [];
+  return (rows as StatisticRow[]).filter((row) => millis(row.start) < end);
 };
 
 export interface StatisticInfo {

@@ -223,7 +223,7 @@ export class Validator {
       return [{ path, message: schema.errorMessage ?? message }];
     }
     if (typeof value === "string" && schema.pattern) {
-      if (!new RegExp(schema.pattern).test(value)) {
+      if (!new RegExp(schema.pattern, "u").test(value)) {
         const message = schema.patternErrorMessage ?? "is not valid";
         return [{ path, message: `${shown(value)}: ${message}` }];
       }

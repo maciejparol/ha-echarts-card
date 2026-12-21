@@ -55,7 +55,7 @@ describe("echarts-card-check", () => {
       code: 1,
       out: [
         "a.yaml:2:1: grap_span is not an option. Did you mean graph_span?",
-        "b.yaml:2:10: series[0] needs entity",
+        "b.yaml:2:10: series[0]: Give each series an entity or a formula.",
         "2 problems found in 2 cards in 2 files.",
       ],
       err: [],

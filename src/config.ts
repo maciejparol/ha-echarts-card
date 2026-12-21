@@ -9,6 +9,8 @@ import {
   type Duration,
 } from "./duration";
 import { DEFAULT_COLLECTION } from "./energy";
+import { isName, parseExpression } from "./expression";
+import { byValue } from "./data/formula";
 import { isStatistic, type EntityName, type NamePart } from "./ha";
 import { mergeSeries } from "./merge";
 import { unreadable } from "./pattern";
@@ -392,6 +394,153 @@ const extremasOf = (value: unknown, entity: string): Extremas => {
   return chosen === "on" ? true : chosen === "off" ? false : chosen;
 };
 
+const NOT_WITH_FORMULA = [
+  "entity",
+  "attribute",
+  "statistics",
+  "history_only",
+  "offset",
+  "transform",
+  "upper",
+  "forecast",
+  "data_generator",
+  "data_attribute",
+  "data_keys",
+] as const satisfies readonly (keyof SeriesConfig)[];
+
+const FROM_ELSEWHERE: ReadonlySet<string> = new Set([...NOT_WITH_FORMULA, "group_by"]);
+
+const baseFor = (
+  base: Partial<SeriesConfig>,
+  item: SeriesConfig,
+): Partial<SeriesConfig> =>
+  item.formula === undefined
+    ? base
+    : Object.fromEntries(
+        Object.entries(base).filter(([key]) => !FROM_ELSEWHERE.has(key)),
+      );
+
+const formulaText = (raw: SeriesConfig): string | undefined => {
+  if (raw.formula === undefined) return undefined;
+  const text = show(raw.formula).trim();
+  const extra = NOT_WITH_FORMULA.find((key) => raw[key] !== undefined);
+  if (extra) {
+    throw new Error(
+      `${extra} does not go with a formula, of ${text}: set it on the series that the formula uses`,
+    );
+  }
+  return text;
+};
+
+const withFormulas = (
+  series: readonly Series[],
+  listed: readonly SeriesConfig[],
+  chartType: ChartType,
+): Series[] => {
+  const ids = new Map<string, number>();
+  for (const [index, { id }] of listed.entries()) {
+    if (id === undefined) continue;
+    const name = show(id);
+    const { entity = "" } = series[index] ?? {};
+    if (!isName(name)) {
+      throw new Error(
+        `id of ${entity}: "${name}" must be one word of letters, digits and _, and not min, max or abs`,
+      );
+    }
+    if (ids.has(name)) throw new Error(`id of ${entity}: two series have "${name}"`);
+    ids.set(name, index);
+  }
+  const result = [...series];
+  for (const [index, { formula }] of listed.entries()) {
+    const item = result[index];
+    if (formula === undefined || !item) continue;
+    const what = `formula of ${item.entity}`;
+    if (chartType === "timeline" || chartType === "wind_rose") {
+      throw new Error(`${what}: not for chart_type ${chartType}`);
+    }
+    if (!COMPARABLE.has(item.type))
+      throw new Error(`${what}: not for type ${item.type}`);
+    let expression;
+    try {
+      expression = parseExpression(show(formula));
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`${what}: ${reason}`, { cause: error });
+    }
+    if (expression.names.length === 0) {
+      throw new Error(`${what}: it uses no series; name one by its id`);
+    }
+    const operands = new Map<string, number>();
+    for (const name of expression.names) {
+      const at = ids.get(name);
+      if (at === undefined) {
+        const known = [...ids.keys()].join(", ");
+        throw new Error(
+          `${what}: no series has the id ${name}${known ? `; use one of: ${known}` : ""}`,
+        );
+      }
+      const used = series[at];
+      if (used && !COMPARABLE.has(used.type)) {
+        throw new Error(`${what}: ${name} is a ${used.type}, not one line of values`);
+      }
+      operands.set(name, at);
+    }
+    result[index] = { ...item, formula: { expression, operands } };
+  }
+
+  const reach = (index: number, path: readonly number[], everyPoint: boolean): void => {
+    const item = result[index];
+    if (!item) return;
+    if (path.includes(index)) {
+      throw new Error(`formula of ${item.entity}: it uses itself`);
+    }
+    if (everyPoint && !item.everyPoint) result[index] = { ...item, everyPoint };
+    if (!item.formula) return;
+    const every = everyPoint || !byValue(item, chartType);
+    for (const at of item.formula.operands.values()) reach(at, [...path, index], every);
+  };
+  for (const index of result.keys()) {
+    if (result[index]?.formula) reach(index, [], false);
+  }
+  return result;
+};
+
+const earlierOperands = (series: Series[]): void => {
+  for (const [index, ghost] of [...series.entries()]) {
+    if (!ghost.formula || !ghost.compare) continue;
+    const { duration } = ghost.compare;
+    const copies = new Map<number, number>();
+    const copied = ({ expression, operands }: NonNullable<Series["formula"]>) => ({
+      expression,
+      operands: new Map([...operands].map(([name, at]) => [name, copyOf(at)])),
+    });
+    const copyOf = (at: number): number => {
+      const known = copies.get(at);
+      if (known !== undefined) return known;
+      const item = series[at];
+      if (!item) return at;
+      const own = series.length;
+      copies.set(at, own);
+      const copy: Series = {
+        ...item,
+        index: own,
+        id: `s${own}`,
+        stack: undefined,
+        offset: item.formula ? item.offset : minus(item.offset, duration),
+        thresholds: [],
+        limits: undefined,
+        compares: [],
+        role: "operand",
+        show: { ...item.show, ...UPPER_SHOW, header_stats: [], chart_stats: [] },
+      };
+      series.push(copy);
+      if (item.formula) series[own] = { ...copy, formula: copied(item.formula) };
+      return own;
+    };
+    series[index] = { ...ghost, formula: copied(ghost.formula) };
+  }
+};
+
 const normalizeSeries = (
   raw: SeriesConfig,
   index: number,
@@ -399,11 +548,12 @@ const normalizeSeries = (
   defaultType: SeriesType,
   pulse: boolean,
 ): Series => {
-  const named = raw.entity as unknown;
-  if (typeof named !== "string" || !/[.:]/.test(named)) {
+  const formula = formulaText(raw);
+  const named = formula ?? raw.entity;
+  if (formula === undefined && (typeof named !== "string" || !/[.:]/.test(named))) {
     throw new Error(`Series ${index + 1} needs an entity, such as sensor.temperature`);
   }
-  const entity = named;
+  const entity = String(named);
   const bare = isStatistic(entity);
   if (bare && raw.attribute !== undefined) needsEntity("attribute", entity);
   if (bare && raw.data_attribute !== undefined) needsEntity("data_attribute", entity);
@@ -701,9 +851,13 @@ const readConfig = (input: unknown): Config => {
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
   const listed = energyDashboard ? [] : (raw.series ?? []);
-  const merged = listed.map((item) => mergeSeries(base, item));
-  const series: Series[] = merged.map((item, index) =>
-    normalizeSeries(item, index, chartType, defaultType, effects.pulse),
+  const merged = listed.map((item) => mergeSeries(baseFor(base, item), item));
+  const series = withFormulas(
+    merged.map((item, index) =>
+      normalizeSeries(item, index, chartType, defaultType, effects.pulse),
+    ),
+    merged,
+    chartType,
   );
   for (const item of series) item.actions = { ...actions, ...item.actions };
   const ahead = chartType === "line" ? aheadOf(series) : undefined;
@@ -721,6 +875,7 @@ const readConfig = (input: unknown): Config => {
     );
   }
   series.push(...comparisons(series, chartType, graphSpan));
+  earlierOperands(series);
   series.push(...uppers(merged, series, chartType));
 
   if (raw.mark_areas !== undefined && !Array.isArray(raw.mark_areas)) {
