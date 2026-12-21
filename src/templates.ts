@@ -338,17 +338,26 @@ export const fromTemplate = (
     case "solar": {
       const panels = solar === undefined ? undefined : hass.states[solar];
       if (!panels || solar === entity) return undefined;
+      const float_precision = scaleOf(unit) === 1 ? 0 : 2;
+      const inHouseUnit = scaled("x", unitOf(panels), unit);
       return {
         graph_span: "24h",
         series: [
           { entity, id: "house" },
-          { entity: solar, id: "solar", color: "#F59E0B" },
           {
-            formula: `house - ${scaled("solar", unitOf(panels), unit)}`,
+            entity: solar,
+            id: "solar",
+            color: "#F59E0B",
+            ...(inHouseUnit === "x"
+              ? {}
+              : { transform: `return ${inHouseUnit};`, unit, float_precision }),
+          },
+          {
+            formula: "house - solar",
             name: names.balance,
             unit,
             type: "area",
-            float_precision: scaleOf(unit) === 1 ? 0 : 2,
+            float_precision,
           },
         ],
       };

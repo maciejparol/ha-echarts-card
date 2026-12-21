@@ -106,10 +106,23 @@ describe("templates", () => {
 
   it("calculate in the same units", () => {
     const formulaOf = (card: Json | undefined) => (card?.series as Json[]).at(-1);
-    expect(formulaOf(make("solar"))).toMatchObject({
-      formula: "house - solar * 1000",
-      unit: "W",
-    });
+    expect(make("solar")?.series).toMatchObject([
+      { entity: "sensor.power" },
+      {
+        entity: "sensor.solar",
+        transform: "return x * 1000;",
+        unit: "W",
+        float_precision: 0,
+      },
+      { formula: "house - solar", unit: "W" },
+    ]);
+    const watts = homeOf([
+      measured("sensor.power", "power", "W"),
+      measured("sensor.solar", "power", "W"),
+    ]);
+    const picked = { entity: "sensor.power", solar: "sensor.solar" };
+    const [, panels] = fromTemplate(watts, "solar", picked, NAMES)?.series as Json[];
+    expect(panels).not.toHaveProperty("transform");
     expect(formulaOf(make("cost"))).toMatchObject({
       formula: "energy * price",
       unit: "PLN",
