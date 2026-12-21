@@ -163,6 +163,9 @@ export const en = {
   "editor.forecast": "Weather forecast",
   "editor.forecast_help":
     "For weather entities. Draws the temperature, or the attribute you write, such as precipitation or wind_speed.",
+  "editor.forecast_hourly": "Hourly",
+  "editor.forecast_daily": "Daily",
+  "editor.forecast_twice_daily": "Twice daily",
   "editor.data_attribute": "Attributes with a list of points",
   "editor.data_keys": "Keys in the list",
   "editor.time": "Time",

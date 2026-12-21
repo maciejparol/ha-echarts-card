@@ -197,7 +197,19 @@ export const configForm = (
     ],
     ["state_colors", yaml],
     ["source", texts],
-    ["forecast", select(FORECASTS), { help: label("forecast_help") }],
+    [
+      "forecast",
+      {
+        select: {
+          mode: "dropdown",
+          options: FORECASTS.map((value) => ({
+            value,
+            label: label(`forecast_${value}`),
+          })),
+        },
+      },
+      { help: label("forecast_help") },
+    ],
     ["data_attribute", texts],
     [
       "data_keys",
@@ -343,12 +355,12 @@ export const configForm = (
         { name: "gradient", selector: toggle, ...on() },
         { name: "pulse", selector: toggle, ...on() },
         { name: "animation", selector: toggle, ...on() },
-        {
-          name: "live_animation",
-          selector: toggle,
-          helper_key: "editor.live_animation_help",
-        },
       ]),
+      {
+        name: "live_animation",
+        selector: toggle,
+        helper_key: "editor.live_animation_help",
+      },
     ]),
     expandable(
       "yaxis_section",

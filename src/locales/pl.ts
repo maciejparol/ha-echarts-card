@@ -165,6 +165,9 @@ export const pl: Record<Key, string> = {
   "editor.forecast": "Prognoza pogody",
   "editor.forecast_help":
     "Dla encji pogody. Rysuje temperaturę albo wpisany atrybut, np. precipitation (opady) lub wind_speed (wiatr).",
+  "editor.forecast_hourly": "Godzinowa",
+  "editor.forecast_daily": "Dzienna",
+  "editor.forecast_twice_daily": "Dwa razy dziennie",
   "editor.data_attribute": "Atrybuty z listą punktów",
   "editor.data_keys": "Klucze na liście",
   "editor.time": "Czas",

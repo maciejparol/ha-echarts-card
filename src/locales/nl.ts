@@ -165,6 +165,9 @@ export const nl: Record<Key, string> = {
   "editor.forecast": "Weersverwachting",
   "editor.forecast_help":
     "Voor weerentiteiten. Tekent de temperatuur of het ingevulde attribuut, zoals precipitation of wind_speed.",
+  "editor.forecast_hourly": "Per uur",
+  "editor.forecast_daily": "Dagelijks",
+  "editor.forecast_twice_daily": "Twee keer per dag",
   "editor.data_attribute": "Attributen met een lijst punten",
   "editor.data_keys": "Sleutels in de lijst",
   "editor.time": "Tijd",

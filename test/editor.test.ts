@@ -201,6 +201,22 @@ describe("the visual editor", () => {
       ]);
     });
 
+    it("names the kinds of a forecast", async () => {
+      const { form } = await open({
+        series: [{ entity: "weather.home", forecast: "daily" }],
+      });
+      const series = form().schema.find(({ name }) => name === "series");
+      expect(fieldsOf(series?.selector).forecast?.selector).toMatchObject({
+        select: {
+          options: [
+            { value: "hourly", label: "Hourly" },
+            { value: "daily", label: "Daily" },
+            { value: "twice_daily", label: "Twice daily" },
+          ],
+        },
+      });
+    });
+
     it("explains what animating new states costs", async () => {
       const { form } = await open({ series: [{ entity: "sensor.a" }] });
       const find = (nodes: Node[], name: string): Node | undefined =>

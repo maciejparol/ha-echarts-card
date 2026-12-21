@@ -166,6 +166,9 @@ export const fr: Record<Key, string> = {
   "editor.forecast": "Prévisions météo",
   "editor.forecast_help":
     "Pour les entités météo. Trace la température ou l'attribut indiqué, comme precipitation ou wind_speed.",
+  "editor.forecast_hourly": "Horaires",
+  "editor.forecast_daily": "Quotidiennes",
+  "editor.forecast_twice_daily": "Deux fois par jour",
   "editor.data_attribute": "Attributs avec une liste de points",
   "editor.data_keys": "Clés dans la liste",
   "editor.time": "Heure",
