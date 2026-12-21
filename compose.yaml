@@ -14,7 +14,7 @@ services:
 
   tests:
     profiles: [test]
-    image: node:26.14.0-trixie-slim
+    image: node:26.15.0-trixie-slim
     working_dir: /src
     environment:
       CI: "true"
