@@ -30,7 +30,9 @@ describe("the card's texts", () => {
 
     if (language !== "en") {
       it(`are translated into ${language}`, () => {
-        const same = KEYS.filter((key) => t(key) === en[key]);
+        const same = KEYS.filter(
+          (key) => !key.startsWith("choice.") && t(key) === en[key],
+        );
         expect(same.length, same.join(", ")).toBeLessThan(12);
       });
     }

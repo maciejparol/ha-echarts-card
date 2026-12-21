@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { normalizeConfig } from "./config";
 import { fetchExternalStatistics, type ExternalStatistic } from "./data/history";
 import { configForm, defaultsOf, type Defaults } from "./editor";
-import { fromForm, same, toForm, type Json } from "./form";
+import { fromForm, same, toForm, type Abilities, type Json } from "./form";
 import type { HomeAssistant } from "./ha";
 import { localizer } from "./localize";
 
@@ -16,7 +16,11 @@ const defaultsFor = (config: Json): Defaults => {
   }
 };
 
-const LISTS_IN_YAML = /^2025\.[1-6](\.|$)/;
+const abilitiesOf = (version = ""): Abilities => {
+  const [year = 0, month = 0] = version.split(".").map(Number);
+  const since = (from: number) => !year || year * 12 + month >= from;
+  return { lists: since(2025 * 12 + 7), sections: since(2026 * 12 + 6) };
+};
 
 export class EChartsCardEditor extends LitElement {
   static override properties = {
@@ -27,6 +31,7 @@ export class EChartsCardEditor extends LitElement {
   declare hass: HomeAssistant | undefined;
   declare config: Json | undefined;
 
+  private abilities: Abilities = {};
   private shown: Json = {};
   private sent: { config: Json; shown: Json } | undefined;
   private statistics: ExternalStatistic[] | undefined;
@@ -35,10 +40,11 @@ export class EChartsCardEditor extends LitElement {
 
   setConfig(config: Json): void {
     this.config = config;
+    this.abilities = abilitiesOf(this.hass?.config.version);
     this.shown =
       this.sent && same(this.sent.config, config)
         ? this.sent.shown
-        : toForm(config, LISTS_IN_YAML.test(this.hass?.config.version ?? ""));
+        : toForm(config, this.abilities);
     this.buildForm(config);
   }
 
@@ -57,13 +63,14 @@ export class EChartsCardEditor extends LitElement {
 
   private buildForm(config: Json): void {
     const defaults = defaultsFor(config);
-    const key = JSON.stringify([defaults, this.statistics ?? []]);
+    const key = JSON.stringify([defaults, this.statistics ?? [], this.abilities]);
     if (this.form && key === this.built) return;
     this.built = key;
     this.form = configForm(
       localizer(document.documentElement.lang || navigator.language),
       defaults,
       this.statistics,
+      this.abilities.sections,
     );
   }
 

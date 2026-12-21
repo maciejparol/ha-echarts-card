@@ -1,4 +1,5 @@
 import type { ExternalStatistic } from "./data/history";
+import { SECTIONS } from "./form";
 import type { Key, Localize } from "./localize";
 import {
   ALIGNS,
@@ -46,13 +47,6 @@ export interface Defaults {
   inHeader: boolean;
   sankey: boolean;
 }
-
-const options = (values: readonly string[]) =>
-  values.map((value) => ({ value, label: value }));
-
-const select = (values: readonly string[]) => ({
-  select: { mode: "dropdown", options: options(values) },
-});
 
 const text = { text: {} };
 const texts = { text: { multiple: true } };
@@ -112,12 +106,40 @@ const entityOrStatistic = (statistics: readonly ExternalStatistic[]): Schema => 
       : {},
 });
 
+const inSections = (
+  options: Record<string, Schema>,
+  label: (key: string) => string,
+): Record<string, Schema> =>
+  Object.fromEntries(
+    Object.entries(options).flatMap(([name, field]): [string, Schema][] => {
+      const found = Object.entries(SECTIONS).find(([, inside]) =>
+        inside.includes(name),
+      );
+      if (!found) return [[name, field]];
+      const [section, inside] = found;
+      if (inside[0] !== name) return [];
+      const fields = Object.fromEntries(inside.map((key) => [key, options[key]]));
+      return [[section, { label: label(section), selector: { object: { fields } } }]];
+    }),
+  );
+
 export const configForm = (
   t: Localize,
   defaults = defaultsOf(undefined),
   statistics: readonly ExternalStatistic[] = [],
+  sections = true,
 ) => {
   const label = (key: string) => t(`editor.${key}` as Key);
+  const named = (key: string): string | undefined => t(`choice.${key}` as Key);
+  const select = (values: readonly string[], list?: string) => ({
+    select: {
+      mode: "dropdown",
+      options: values.map((value) => ({
+        value,
+        label: named(list ? `${list}.${value}` : value) ?? named(value),
+      })),
+    },
+  });
   const fields = (entries: Field[]) =>
     Object.fromEntries(
       entries.map(([name, selector, more]) => [
@@ -133,7 +155,7 @@ export const configForm = (
     );
   const group = (entries: Field[]) => ({ object: { fields: fields(entries) } });
 
-  const series = fields([
+  const options = fields([
     ["entity", entityOrStatistic(statistics), { required: true }],
     ["name", text],
     ["type", select(SERIES_TYPES)],
@@ -162,7 +184,7 @@ export const configForm = (
       group([
         ["func", select(FUNCS), { label: label("aggregate") }],
         ["duration", text],
-        ["fill", select(FILLS)],
+        ["fill", select(FILLS, "fill")],
       ]),
     ],
     [
@@ -170,7 +192,7 @@ export const configForm = (
       group([
         ["type", select(STAT_TYPES), { label: label("aggregate") }],
         ["period", select(STAT_PERIODS)],
-        ["align", select(ALIGNS), { label: label("stat_align") }],
+        ["align", select(ALIGNS, "align"), { label: label("stat_align") }],
       ]),
     ],
     ["history_only", toggle, { help: label("history_only_help") }],
@@ -180,7 +202,7 @@ export const configForm = (
     ["min", amount],
     ["max", amount],
     ["invert", toggle],
-    ["extend_to", select(["now", "end", "off"])],
+    ["extend_to", select(["now", "end", "off"], "extend")],
     [
       "color_threshold",
       {
@@ -197,19 +219,7 @@ export const configForm = (
     ],
     ["state_colors", yaml],
     ["source", texts],
-    [
-      "forecast",
-      {
-        select: {
-          mode: "dropdown",
-          options: FORECASTS.map((value) => ({
-            value,
-            label: label(`forecast_${value}`),
-          })),
-        },
-      },
-      { help: label("forecast_help") },
-    ],
+    ["forecast", select(FORECASTS), { help: label("forecast_help") }],
     ["data_attribute", texts],
     [
       "data_keys",
@@ -227,7 +237,7 @@ export const configForm = (
         ["in_legend", toggle, { on: true }],
         ["in_chart", toggle, { on: true }],
         ["legend_value", toggle],
-        ["extremas", select(EXTREMAS)],
+        ["extremas", select(EXTREMAS, "extremas")],
         ["datalabels", toggle],
         ["pulse", toggle],
       ]),
@@ -237,11 +247,12 @@ export const configForm = (
     ["double_tap_action", action],
     ["echarts", yaml, { label: label("echarts_options") }],
   ]);
+  const series = sections ? inSections(options, label) : options;
 
   const schema: Schema[] = [
     { name: "title", selector: text },
     grid([
-      { name: "chart_type", selector: select(CHART_TYPES) },
+      { name: "chart_type", selector: select(CHART_TYPES, "chart") },
       { name: "graph_span", selector: text },
       { name: "height", selector: text },
       { name: "update_interval", selector: text },
@@ -287,7 +298,7 @@ export const configForm = (
       grid([
         { name: "type", label_key: "editor.range_type", selector: select(RANGE_TYPES) },
         { name: "position", selector: select(RANGE_POSITIONS) },
-        { name: "align", selector: select(RANGE_ALIGNS) },
+        { name: "align", selector: select(RANGE_ALIGNS, "align") },
         { name: "default", selector: text },
         { name: "adapt_period", selector: toggle, ...on() },
         { name: "navigation", selector: toggle },
@@ -327,16 +338,7 @@ export const configForm = (
       [
         {
           name: "zoom",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: [
-                { value: "off", label: label("zoom_off") },
-                { value: "on", label: label("zoom_on") },
-                { value: "slider", label: label("zoom_slider") },
-              ],
-            },
-          },
+          selector: select(["off", "on", "slider"], "zoom"),
         },
         grid([
           { name: "legend", selector: toggle, ...on(defaults.legend) },
@@ -428,7 +430,7 @@ export const configForm = (
                 ["name", text],
                 ["color", color],
                 ["yaxis_id", text],
-                ["extend_to", select(LINE_ENDS)],
+                ["extend_to", select(LINE_ENDS, "extend")],
               ]),
             },
           },
