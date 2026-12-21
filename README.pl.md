@@ -414,7 +414,8 @@ dłuższe niż 100 dni), więc krótkich szczytów w niej nie widać. Wyłącza 
 `history_only: true`.
 
 **Czy to ciężkie?** Około 360 KiB po kompresji, ze wszystkimi rodzajami
-wykresów. Edytor wizualny to osobny plik, wczytywany tylko podczas edycji. Historia jest wczytywana raz, a potem uzupełniana stanami, które
+wykresów. Edytor wizualny to osobny plik, wczytywany tylko podczas edycji. Karty niżej na stronie wczytują dane od razu, ale są
+rysowane dopiero, gdy zbliżają się do widoku. Historia jest wczytywana raz, a potem uzupełniana stanami, które
 Home Assistant i tak wysyła do przeglądarki; przy ponownym wczytaniu karta
 prosi tylko o to, co nowe. Długie linie są rysowane z pierwszego,
 ostatniego, najniższego i najwyższego odczytu pod każdym pikselem ekranu:

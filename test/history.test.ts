@@ -85,7 +85,7 @@ describe("fetching", () => {
     expect(callWS).toHaveBeenCalledWith({
       type: "history/history_during_period",
       start_time: new Date(0).toISOString(),
-      end_time: new Date(1000).toISOString(),
+      end_time: new Date(10_000).toISOString(),
       entity_ids: ["sensor.a"],
       minimal_response: true,
       no_attributes: true,
@@ -144,21 +144,30 @@ describe("asking together", () => {
   it("asks once for the histories wanted at the same moment", async () => {
     const callWS = vi.fn(() =>
       Promise.resolve({
-        "sensor.a": [{ s: "1", lu: 1 }],
-        "sensor.b": [{ s: "2", lu: 2 }],
+        "sensor.a": [
+          { s: "1", lu: 21 },
+          { s: "9", lu: 21.5 },
+        ],
+        "sensor.b": [{ s: "2", lu: 21.5 }],
       }),
     );
     const hass = fakeHass([], callWS);
+    const first = fetchHistory(hass, "sensor.a", 12_001, 21_000, false);
+    await new Promise((resolve) => setTimeout(resolve, 1));
     const [a, b] = await Promise.all([
-      fetchHistory(hass, "sensor.a", 0, 1000, false),
-      fetchHistory(hass, "sensor.b", 0, 1000, false),
+      first,
+      fetchHistory(hass, "sensor.b", 12_003, 22_000, false),
     ]);
     expect(callWS).toHaveBeenCalledTimes(1);
     expect(callWS).toHaveBeenCalledWith(
-      expect.objectContaining({ entity_ids: ["sensor.a", "sensor.b"] }),
+      expect.objectContaining({
+        entity_ids: ["sensor.a", "sensor.b"],
+        start_time: new Date(10_000).toISOString(),
+        end_time: new Date(30_000).toISOString(),
+      }),
     );
-    expect(a).toEqual([{ t: 1000, s: "1" }]);
-    expect(b).toEqual([{ t: 2000, s: "2" }]);
+    expect(a).toEqual([{ t: 21_000, s: "1" }]);
+    expect(b).toEqual([{ t: 21_500, s: "2" }]);
   });
 
   it("asks apart for another window, for attributes, and later", async () => {
@@ -166,7 +175,7 @@ describe("asking together", () => {
     const hass = fakeHass([], callWS);
     await Promise.all([
       fetchHistory(hass, "sensor.a", 0, 1000, false),
-      fetchHistory(hass, "sensor.b", 0, 2000, false),
+      fetchHistory(hass, "sensor.b", 0, 20_000, false),
       fetchHistory(hass, "sensor.c", 0, 1000, true),
       fetchHistory(hass, "sensor.d", 0, 1000, false, false),
     ]);

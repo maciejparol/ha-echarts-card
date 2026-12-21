@@ -289,6 +289,7 @@ export class EChartsCard extends LitElement {
 
   private watchView(): void {
     if (typeof IntersectionObserver === "undefined") return;
+    this.away = true;
     this.viewer = new IntersectionObserver(
       (entries) => {
         this.away = entries.at(-1)?.isIntersecting === false;
@@ -352,8 +353,8 @@ export class EChartsCard extends LitElement {
   }
 
   protected override updated(): void {
+    if (this.away && this.config?.group === undefined) return;
     this.ensureChart();
-    if (this.away && this.painted && this.config?.group === undefined) return;
     if (this.chart && this.option && this.option !== this.painted) {
       this.chart.setOption(
         this.option,

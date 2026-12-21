@@ -78,10 +78,12 @@ describe("thresholds from entities", () => {
 describe("a card with a threshold from an entity", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW });
+    vi.stubGlobal("IntersectionObserver", undefined);
     chart.setOption.mockClear();
   });
   afterEach(() => {
     document.body.replaceChildren();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 

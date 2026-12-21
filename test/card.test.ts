@@ -27,6 +27,8 @@ const temperature = (state: string, at: number) =>
     at,
   );
 
+const GATHERED = 10;
+
 const history = {
   "sensor.temperature": [
     { s: "20", lu: (NOW - 2 * HOUR) / 1000 },
@@ -64,6 +66,10 @@ const lastOption = () => chart.setOption.mock.lastCall?.[0] as Json | undefined;
 const firstSeriesData = () =>
   ((lastOption()?.series as Json[] | undefined)?.[0]?.data ?? []) as unknown[];
 
+beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", undefined);
+});
+
 describe("a card out of view", () => {
   let look: (seen: boolean) => void = () => undefined;
 
@@ -95,6 +101,8 @@ describe("a card out of view", () => {
 
   const draws = async (config: Record<string, unknown> = {}) => {
     const card = await mount({ ...config, series: [{ entity: "sensor.temperature" }] });
+    look(true);
+    await card.updateComplete;
     const first = chart.setOption.mock.calls.length;
     look(false);
     await vi.advanceTimersByTimeAsync(120_000);
@@ -110,6 +118,22 @@ describe("a card out of view", () => {
     expect(first).toBeGreaterThan(0);
     expect(away).toBe(first);
     expect(back).toBe(first + 1);
+  });
+
+  it("loads its data, but is not drawn before it comes near the view", async () => {
+    const callWS = vi.fn(() => Promise.resolve({}));
+    const card = await mount(
+      { series: [{ entity: "sensor.temperature" }] },
+      fakeHass([temperature("21.5", NOW)], callWS),
+    );
+    look(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    await card.updateComplete;
+    expect(callWS).toHaveBeenCalled();
+    expect(chart.setOption).not.toHaveBeenCalled();
+    look(true);
+    await card.updateComplete;
+    expect(chart.setOption).toHaveBeenCalledOnce();
   });
 
   it("keeps up in a group, whose cards share the pointer", async () => {
@@ -169,7 +193,7 @@ describe("echarts-card", () => {
     expect(firstSeriesData()).toEqual([
       [NOW - 2 * HOUR, 20],
       [NOW - HOUR, 21.5],
-      [NOW, 21.5],
+      [NOW + GATHERED, 21.5],
     ]);
     const text = header(card);
     expect(text).toContain("Climate");
@@ -279,7 +303,7 @@ describe("echarts-card", () => {
     expect(firstSeriesData().slice(-3)).toEqual([
       [NOW - HOUR, 21.5],
       [NOW - 5_000, 25],
-      [NOW, 25],
+      [NOW + GATHERED, 25],
     ]);
   });
 
@@ -313,7 +337,7 @@ describe("echarts-card", () => {
         [NOW - HOUR, 21.5],
         [NOW + 10 * MINUTE, 21.5],
         [NOW + 14 * MINUTE, 22],
-        [NOW + 15 * MINUTE, 22],
+        [NOW + 15 * MINUTE + GATHERED, 22],
       ]);
     });
 
