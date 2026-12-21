@@ -314,6 +314,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `effects.gradient` | true or false | `true` | Gradient fills; flat colors otherwise. |
 | `effects.pulse` | true or false | `true` | A pulse at the latest value of lines; a still dot with reduced motion. |
 | `effects.animation` | true or false | `true` | Off by itself, with the pulse, when the system asks for reduced motion. |
+| `effects.live_animation` | true or false | `false` | Lines and columns glide to each new value instead of being drawn there at once. Smoother, but [heavier for the processor](https://github.com/maciejparol/ha-echarts-card#faq). |
 | `hours_12` | true or false | your profile | Force a 12- or 24-hour clock. |
 | `group` | text |  | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment. |
 | `energy_date_selection` | true or false | `false` | On an Energy dashboard, show the period picked in its date picker instead of `graph_span`. See [below](https://github.com/maciejparol/ha-echarts-card#on-the-energy-dashboard). |

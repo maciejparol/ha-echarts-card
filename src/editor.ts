@@ -27,6 +27,7 @@ type Schema = Record<string, unknown>;
 interface Labelled {
   name?: string;
   label_key?: Key;
+  helper_key?: Key;
 }
 
 type Field = [
@@ -327,6 +328,11 @@ export const configForm = (
         { name: "gradient", selector: toggle, ...on() },
         { name: "pulse", selector: toggle, ...on() },
         { name: "animation", selector: toggle, ...on() },
+        {
+          name: "live_animation",
+          selector: toggle,
+          helper_key: "editor.live_animation_help",
+        },
       ]),
     ]),
     expandable(
@@ -448,5 +454,7 @@ export const configForm = (
     schema,
     computeLabel: (item: Labelled) =>
       item.label_key ? t(item.label_key) : item.name ? label(item.name) : "",
+    computeHelper: (item: Labelled) =>
+      item.helper_key ? t(item.helper_key) : undefined,
   };
 };

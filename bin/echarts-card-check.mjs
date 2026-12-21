@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 9b83461f4c099161
+// Built by pnpm run tools from sources 74b22002c20ef023
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -8080,7 +8080,8 @@ var readConfig = (input) => {
     glow: raw.effects?.glow ?? true,
     gradient: raw.effects?.gradient ?? true,
     pulse: raw.effects?.pulse ?? true,
-    animation: raw.effects?.animation ?? true
+    animation: raw.effects?.animation ?? true,
+    liveAnimation: raw.effects?.live_animation ?? false
   };
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
@@ -8539,7 +8540,8 @@ var CARD = {
     glow: flag,
     gradient: flag,
     pulse: flag,
-    animation: flag
+    animation: flag,
+    live_animation: flag
   }),
   hours_12: flag,
   group: text,

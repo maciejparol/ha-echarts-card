@@ -364,6 +364,19 @@ describe("the entrance of lines", () => {
     expect(openCurtain).toHaveBeenCalledTimes(2);
   });
 
+  it("draws nothing more over time when new states come at once", () => {
+    const { chart, drawn } = start();
+    const still = option(point, { animationDurationUpdate: 0 });
+    chart.setOption(still);
+    chart.setOption(still);
+    expect(drawn(1)).toMatchObject({
+      animationDuration: 0,
+      animationDurationUpdate: 0,
+      series: [{ zlevel: 1 }],
+    });
+    expect(drawCurtain).toHaveBeenCalledExactlyOnceWith(expect.anything(), 900, 0.1);
+  });
+
   it("leaves other charts, SVG and reduced motion as they are", () => {
     const plain = start();
     plain.chart.setOption(option(point, { entrance: undefined }));

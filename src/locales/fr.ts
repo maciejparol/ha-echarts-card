@@ -96,6 +96,9 @@ export const fr: Record<Key, string> = {
   "editor.glow": "Lueur",
   "editor.gradient": "Dégradés",
   "editor.animation": "Animation",
+  "editor.live_animation": "Animer les nouveaux états",
+  "editor.live_animation_help":
+    "Les lignes et les colonnes glissent vers chaque nouvelle valeur. C'est plus fluide, mais bien plus lourd pour le processeur, surtout avec beaucoup de cartes ou sur une tablette peu puissante. L'animation à l'ouverture de la carte n'en dépend pas.",
   "editor.span": "Fenêtre",
   "editor.start": "Commencer au début de",
   "editor.end": "Finir à la fin de",

@@ -95,6 +95,9 @@ export const nl: Record<Key, string> = {
   "editor.glow": "Gloed",
   "editor.gradient": "Kleurverlopen",
   "editor.animation": "Animatie",
+  "editor.live_animation": "Nieuwe statussen animeren",
+  "editor.live_animation_help":
+    "Lijnen en kolommen glijden naar elke nieuwe waarde. Dat oogt vloeiender, maar belast de processor veel zwaarder, vooral met veel kaarten of op een trage tablet. De animatie bij het openen van de kaart staat hier los van.",
   "editor.span": "Venster",
   "editor.start": "Beginnen aan het begin van",
   "editor.end": "Eindigen aan het eind van",

@@ -95,6 +95,9 @@ export const pl: Record<Key, string> = {
   "editor.glow": "Poświata",
   "editor.gradient": "Gradienty",
   "editor.animation": "Animacje",
+  "editor.live_animation": "Animacja nowych stanów",
+  "editor.live_animation_help":
+    "Linie i słupki płynnie przechodzą do każdej nowej wartości. Wygląda to ładniej, ale mocno obciąża procesor, zwłaszcza przy wielu kartach i na słabym tablecie. Animacja przy otwieraniu karty od tego nie zależy.",
   "editor.span": "Okno czasu",
   "editor.start": "Zacznij od początku",
   "editor.end": "Zakończ na końcu",
