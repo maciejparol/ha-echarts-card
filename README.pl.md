@@ -63,7 +63,15 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
 - **Wspólny kursor i zoom** kart z tym samym `group`: najedź na jeden
   wykres, a pozostałe pokażą tę samą chwilę.
 - **Porównanie** z wczoraj albo z zeszłym tygodniem jedną linijką
-  (`compare: 1d`), ze zmianą w dymku: ▲ 120 W · 15%.
+  (`compare: 1d`), ze zmianą w dymku i w nagłówku, liczoną do tej samej
+  godziny. Można podać kilka okresów, a `1span` to okres tuż przed pokazanym.
+- **Obliczenia między seriami** (`formula: energia * cena`): koszt, reszta
+  domu, bilans. Zobacz [przykład](#obliczenia-między-seriami).
+- **Statystyki okna** w nagłówku i jako linie na wykresie
+  (`show.header_stats`, `show.chart_stats`): minimum, średnia, mediana,
+  percentyle.
+- **Średnia ważona czasem** (`time_avg`) i **przyrost liczników, które się
+  zerują** (`increase`) w `group_by` i `aggregate`.
 - **Średnia krocząca**, **linia trendu** i **percentyle** na każdej serii:
   `moving_average: 24h`, `trendline: true`, `percentiles: [10, 90]`.
 - **Akcje** jak w kartach Home Assistant: `tap_action`, `hold_action`,
@@ -71,6 +79,11 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
   (np. przejście do panelu Energia albo przełączenie encji).
 - **Przełączanie okresów** przyciskami albo z listy (dziś, tydzień, miesiąc,
   rok, ostatnie 7 dni) i **strzałki** wstecz i naprzód (`range_selector`).
+  Preset `calendar` pokazuje dowolnie wybrane dni.
+- **Wspólny okres** dla kart z tym samym `group` (`range_selector` z
+  `shared: true`); karta bez `series` jest wtedy samym paskiem okresu.
+- **Pokazywanie i ukrywanie serii** akcjami `isolate-series`, `toggle-series`,
+  `show-series` i `hide-series`, także z innych kart.
 - Na dashboardzie **Energia** wykres pokazuje okres wybrany w kalendarzu
   (`energy_date_selection: true`), ze statystykami godzinowymi, dziennymi
   albo miesięcznymi zależnie od jego długości.
@@ -265,7 +278,7 @@ series:
 ```
 
 ```yaml
-# Dziś i wczoraj: wczoraj przerywaną linią, zmiana w dymku
+# Dziś i wczoraj: wczoraj przerywaną linią, zmiana w nagłówku i w dymku
 type: custom:echarts-card
 span: { start: day }
 series:
@@ -274,6 +287,42 @@ series:
     type: area
     compare: { offset: 1d, name: Wczoraj }
 ```
+
+### Obliczenia między seriami
+
+Ile kosztowała każda godzina, z licznika energii i zmiennej ceny:
+
+```yaml
+type: custom:echarts-card
+title: Koszt dziś
+graph_span: 24h
+span: { start: day }
+series:
+  - entity: sensor.energia
+    id: energia
+    statistics: { type: change, period: hour }
+    show: { in_chart: false, in_header: false }
+  - entity: sensor.cena_pradu
+    id: cena
+    show: { in_chart: false, in_header: false }
+  - formula: energia * cena
+    name: Koszt
+    unit: PLN
+    type: column
+    aggregate: sum
+```
+
+Seriom, z których liczysz, nadaj `id` i użyj ich w `formula` innej serii.
+Działają `+`, `-`, `*`, `/`, nawiasy, liczby oraz `min(a, b)`, `max(a, b)` i
+`abs(a)`. Cena jest uśredniana w każdej godzinie według tego, jak długo
+obowiązywała.
+
+Koszt licz z energii godzinowej, a do dni sumuj przez
+`group_by: { func: sum, duration: 1d }` na formule. `range_selector` przy
+tygodniu i miesiącu sam przechodzi na dane dzienne; `adapt_period: false`
+zostawia w nim godziny.
+
+Szczegóły są w [README.md](README.md#calculations-between-series).
 
 ### Przełączanie okresów
 
