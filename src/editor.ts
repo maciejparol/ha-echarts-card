@@ -2,6 +2,14 @@ import type { ExternalStatistic } from "./data/history";
 import { SECTIONS } from "./form";
 import type { EditorKey as Key, EditorLocalize as Localize } from "./editor-localize";
 import {
+  MULTIPLE,
+  PICKS,
+  TEMPLATES,
+  type Choices,
+  type Names,
+  type Template,
+} from "./templates";
+import {
   ALIGNS,
   CHART_TYPES,
   CURVES,
@@ -124,6 +132,65 @@ const inSections = (
       return [[section, { label: label(section), selector: { object: { fields } } }]];
     }),
   );
+
+const labelled = (t: Localize) => ({
+  computeLabel: ({ name, label_key: key }: Labelled): string =>
+    key ? t(key) : name ? t(`editor.${name}` as Key) : "",
+  computeHelper: ({ helper_key: key }: Labelled): string | undefined =>
+    key ? t(key) : undefined,
+});
+
+export const templateNames = (t: Localize): Names => ({
+  cost: t("editor.template_cost"),
+  balance: t("editor.template_balance"),
+  good: t("editor.template_good"),
+  fair: t("editor.template_fair"),
+  poor: t("editor.template_poor"),
+  heating: t("editor.template_heating"),
+  target: t("editor.template_target"),
+});
+
+export const templateForm = (
+  t: Localize,
+  offered: Partial<Record<Template, Choices>>,
+  chosen: Template | undefined,
+) => {
+  const choices: Choices = (chosen && offered[chosen]) ?? {};
+  return {
+    schema: [
+      {
+        name: "template",
+        helper_key: "editor.template_help",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: TEMPLATES.filter((name) => offered[name]).map((value) => ({
+              value,
+              label: t(`choice.template.${value}`),
+            })),
+          },
+        },
+      },
+      ...PICKS.flatMap((name): Schema[] => {
+        const ids = choices[name];
+        if (!ids) return [];
+        const multiple = MULTIPLE.some((other) => other === name);
+        const label_key: Key | undefined =
+          name === "entity" && chosen === "solar"
+            ? "editor.template_consumption"
+            : undefined;
+        return [
+          {
+            name,
+            label_key,
+            selector: { entity: { include_entities: ids, multiple } },
+          },
+        ];
+      }),
+    ] as Schema[],
+    ...labelled(t),
+  };
+};
 
 export const configForm = (
   t: Localize,
@@ -519,11 +586,5 @@ export const configForm = (
     ),
   ];
 
-  return {
-    schema,
-    computeLabel: (item: Labelled) =>
-      item.label_key ? t(item.label_key) : item.name ? label(item.name) : "",
-    computeHelper: (item: Labelled) =>
-      item.helper_key ? t(item.helper_key) : undefined,
-  };
+  return { schema, ...labelled(t) };
 };

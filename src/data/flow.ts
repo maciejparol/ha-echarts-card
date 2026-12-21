@@ -280,7 +280,9 @@ export const flowPeriod = ({ start, end }: Span): StatPeriod => {
   return days > 2 && whole("day") ? "day" : "hour";
 };
 
-const readPreferences = async (hass: HomeAssistant): Promise<EnergyPreferences> => {
+export const readPreferences = async (
+  hass: HomeAssistant,
+): Promise<EnergyPreferences> => {
   try {
     const found = await hass.callWS({ type: "energy/get_prefs" });
     return found ?? {};
