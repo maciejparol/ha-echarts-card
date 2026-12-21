@@ -145,6 +145,9 @@ export const fr: Record<Key, string> = {
   "editor.statistics": "Statistiques à long terme",
   "editor.period": "Une valeur par",
   "editor.stat_align": "Position dans la période",
+  "editor.history_only": "Historique seul, sans statistiques",
+  "editor.history_only_help":
+    "Désactivé : là où l'historique de l'enregistreur ne va pas, la ligne commence par des statistiques horaires ou journalières. Activé : seuls les états enregistrés sont tracés et les réglages des statistiques à long terme ne servent pas.",
   "editor.percentiles": "Centiles (ex. 10, 50, 90)",
   "editor.color_threshold": "Couleurs selon la valeur",
   "editor.state_colors": "Couleurs des états",

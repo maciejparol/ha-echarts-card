@@ -1,12 +1,22 @@
 import type { HassEntity, HomeAssistant } from "../ha";
 import { isZero } from "../duration";
 import type { Span } from "../span";
-import type { ChartType, Point, Series, StatPeriod, Statistics } from "../types";
+import type {
+  ChartType,
+  Func,
+  Point,
+  Series,
+  SeriesType,
+  StatPeriod,
+  StatType,
+  Statistics,
+} from "../types";
 import { boxesOf, groupBy, reduce, valuesOf, type Box } from "./aggregate";
 import { addUnits, move, offsetSpan, shift, startOf } from "../span";
 import { valueAt } from "./stats";
 import {
   fetchHistory,
+  fetchStatistics,
   loadStatistics,
   statisticPoints,
   statisticTime,
@@ -70,6 +80,7 @@ export const statisticsFor = (
     chartType === "heatmap" || chartType === "calendar" || chartType === "xy";
   const wanted: Partial<Statistics> | undefined =
     series.statistics ?? (auto && !series.attribute ? {} : undefined);
+  if (series.historyOnly) return undefined;
   if (!wanted || series.generator || series.role === "mark_area") return undefined;
   const stateClass = hass.states[series.entity]?.attributes.state_class;
   const total =
@@ -275,18 +286,78 @@ export const loadSeries = async (
     return { kind: "state" };
   }
 
-  const states = await fetchHistory(
+  const kept = await fetchHistory(
     hass,
     series.entity,
     from,
     to,
     series.attribute !== undefined,
   );
+  const older =
+    chartType === "line"
+      ? await olderStates(hass, series, from, to, kept[0]?.t ?? to)
+      : [];
+  const states = older.length ? [...older, ...kept] : kept;
   return {
     kind: "history",
     states: shown ? states.map((state) => ({ ...state, t: shown(state.t) })) : states,
     ...(to < span.end + from - span.start ? { until: shown ? shown(to) : to } : {}),
   };
+};
+
+const HOUR = 3_600_000;
+const MANY_DAYS = 100;
+const CONTINUED: ReadonlySet<SeriesType> = new Set([
+  "line",
+  "area",
+  "column",
+  "scatter",
+]);
+const NEEDS_EVERY_STATE: ReadonlySet<Func | undefined> = new Set(["sum", "count"]);
+
+const olderType = (series: Series, hass: HomeAssistant): StatType | undefined => {
+  const func = series.groupBy?.func;
+  if (
+    series.historyOnly ||
+    series.role === "mark_area" ||
+    series.attribute !== undefined ||
+    !CONTINUED.has(series.type) ||
+    NEEDS_EVERY_STATE.has(func) ||
+    NEEDS_EVERY_STATE.has(series.aggregate)
+  ) {
+    return undefined;
+  }
+  const stateClass = hass.states[series.entity]?.attributes.state_class;
+  if (stateClass === "total" || stateClass === "total_increasing") return "state";
+  if (stateClass !== "measurement") return undefined;
+  return func === "min" || func === "max" ? func : "mean";
+};
+
+const olderStates = async (
+  hass: HomeAssistant,
+  series: Series,
+  from: number,
+  to: number,
+  first: number,
+): Promise<RawState[]> => {
+  const type = olderType(series, hass);
+  if (!type || first - from <= HOUR) return [];
+  const duration = series.groupBy?.duration;
+  const fine = duration?.months === 0 && duration.ms < DAY;
+  const period = to - from > MANY_DAYS * DAY && !fine ? "day" : "hour";
+  const before = from - (period === "day" ? DAY : HOUR);
+  const rows = await fetchStatistics(hass, series.entity, before, to, period, [
+    type,
+  ]).catch(() => []);
+  const align = type === "state" ? "end" : "middle";
+  const states = rows.flatMap((row): RawState[] => {
+    const value = row[type];
+    if (typeof value !== "number" || statisticTime(row, "end") > first) return [];
+    return [{ t: statisticTime(row, align), s: String(value) }];
+  });
+  const inside = states.filter(({ t }) => t > from);
+  const carried = states.findLast(({ t }) => t <= from);
+  return carried ? [{ ...carried, t: from }, ...inside] : inside;
 };
 
 const rawValue = (

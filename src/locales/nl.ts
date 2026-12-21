@@ -144,6 +144,9 @@ export const nl: Record<Key, string> = {
   "editor.statistics": "Langetermijnstatistieken",
   "editor.period": "Eén waarde per",
   "editor.stat_align": "Plaats in de periode",
+  "editor.history_only": "Alleen geschiedenis, zonder statistieken",
+  "editor.history_only_help":
+    "Uit: waar de geschiedenis van de recorder niet reikt, begint de lijn met statistieken per uur of per dag. Aan: alleen opgeslagen statussen worden getekend en de instellingen voor langetermijnstatistieken worden niet gebruikt.",
   "editor.percentiles": "Percentielen (bijv. 10, 50, 90)",
   "editor.color_threshold": "Kleuren op waarde",
   "editor.state_colors": "Kleuren van de statussen",

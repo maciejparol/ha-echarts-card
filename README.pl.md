@@ -382,8 +382,11 @@ konfiguracje, które pisze, działają.
 **Historię**). Statystyki, mapy ciepła i kalendarze wymagają `state_class`.
 Błędy konfiguracji karta pokazuje sama.
 
-**Dane starsze niż trzyma rekorder?** Użyj `statistics` — statystyki
-długoterminowe są przechowywane bezterminowo.
+**Dane starsze niż trzyma rekorder?** Tak. Wykres liniowy sam zaczyna się od
+statystyk długoterminowych tam, gdzie nie sięga historia; encja musi mieć
+`state_class`. Starsza część to średnie godzinowe (dzienne, gdy okno jest
+dłuższe niż 100 dni), więc krótkich szczytów w niej nie widać. Wyłącza to
+`history_only: true`.
 
 **Czy to ciężkie?** Około 350 KiB po kompresji, ze wszystkimi rodzajami
 wykresów. Historia jest wczytywana raz, a potem uzupełniana stanami, które

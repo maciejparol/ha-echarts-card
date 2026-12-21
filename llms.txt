@@ -7,7 +7,7 @@ Things to know when writing a configuration:
 - A card is `type: custom:echarts-card` with a list of `series`, each with an `entity`.
 - `chart_type` picks the chart; the default, `line`, draws values over time.
 - Durations are written as `90s`, `30min`, `6h`, `2d`, `1w`, `1month` or `1y`, or combined, as in `1h30min`.
-- The recorder keeps about 10 days of history: for a longer window, give each series `statistics: true` to read long-term statistics.
+- The recorder keeps about 10 days of history: line charts start with long-term statistics before that by themselves, if the entity has a `state_class`. Use `statistics: { type: change }` for the energy used per hour, day or month.
 - `all_series_config` sets options for every series; a series' own options win.
 - What the card has no option for goes in `echarts_options`, with ECharts' option names.
 - A configuration from apexcharts-card mostly works once its `type` is changed; `apex_config` becomes `echarts_options`.

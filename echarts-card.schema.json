@@ -952,6 +952,12 @@
           },
           "additionalProperties": false
         },
+        "history_only": {
+          "type": "boolean",
+          "description": "true: draw only what the recorder keeps, without starting with statistics, and leave the statistics of the series unused. Bands and statistics without an entity need theirs and ignore it. Default: false.",
+          "markdownDescription": "`true`: draw only what the recorder keeps, without starting with statistics, and leave the `statistics` of the series unused. Bands and statistics without an entity need theirs and ignore it.\n\nDefault: `false`.",
+          "default": false
+        },
         "statistics": {
           "anyOf": [
             {
@@ -990,8 +996,8 @@
               "additionalProperties": false
             }
           ],
-          "description": "Use long-term statistics: true, or type (mean, min, max, sum, state, change), period (5minute, hour, day, week, month) and align (start, middle, end).",
-          "markdownDescription": "Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`)."
+          "description": "Use long-term statistics: true, or type (mean, min, max, sum, state, change), period (5minute, hour, day, week, month) and align (start, middle, end). Without it, a line chart starts with them where the history does not reach. See below.",
+          "markdownDescription": "Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). Without it, a line chart starts with them where the history does not reach. See [below](https://github.com/maciejparol/ha-echarts-card#where-the-data-comes-from)."
         },
         "transform": {
           "title": "JavaScript",
@@ -1988,6 +1994,9 @@
             }
           },
           "additionalProperties": false
+        },
+        "history_only": {
+          "type": "boolean"
         },
         "statistics": {
           "anyOf": [

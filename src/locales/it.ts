@@ -144,6 +144,9 @@ export const it: Record<Key, string> = {
   "editor.statistics": "Statistiche a lungo termine",
   "editor.period": "Un valore per",
   "editor.stat_align": "Posizione nel periodo",
+  "editor.history_only": "Solo cronologia, senza statistiche",
+  "editor.history_only_help":
+    "Disattivato: dove la cronologia del registratore non arriva, la linea inizia con statistiche orarie o giornaliere. Attivato: si disegnano solo gli stati registrati e le impostazioni delle statistiche a lungo termine non si usano.",
   "editor.percentiles": "Percentili (es. 10, 50, 90)",
   "editor.color_threshold": "Colori in base al valore",
   "editor.state_colors": "Colori degli stati",

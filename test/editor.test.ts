@@ -184,6 +184,23 @@ describe("the visual editor", () => {
   });
 
   describe("in Home Assistant", () => {
+    it("offers history only for a series, and keeps its statistics", async () => {
+      const statistics = { type: "max", period: "day" };
+      const { form, change, saved } = await open({
+        series: [{ entity: "sensor.a", statistics }],
+      });
+      const list = form().schema.find(({ name }) => name === "series");
+      expect(fieldsOf(list?.selector).history_only).toMatchObject({
+        selector: { boolean: {} },
+        description: expect.stringContaining("statistics") as string,
+      });
+      const [shown] = form().data.series as unknown as Node[];
+      await change({ ...form().data, series: [{ ...shown, history_only: true }] });
+      expect(saved.at(-1)?.series).toEqual([
+        { entity: "sensor.a", statistics, history_only: true },
+      ]);
+    });
+
     it("explains what animating new states costs", async () => {
       const { form } = await open({ series: [{ entity: "sensor.a" }] });
       const find = (nodes: Node[], name: string): Node | undefined =>

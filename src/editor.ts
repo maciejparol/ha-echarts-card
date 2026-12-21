@@ -33,7 +33,7 @@ interface Labelled {
 type Field = [
   name: string,
   selector: Schema,
-  more?: { label?: string; required?: boolean; on?: boolean },
+  more?: { label?: string; help?: string; required?: boolean; on?: boolean },
 ];
 
 export interface Defaults {
@@ -121,6 +121,7 @@ export const configForm = (
         name,
         {
           label: more?.label ?? label(name),
+          ...(more?.help ? { description: more.help } : {}),
           selector,
           required: more?.required,
           ...on(more?.on ?? false),
@@ -169,6 +170,7 @@ export const configForm = (
         ["align", select(ALIGNS), { label: label("stat_align") }],
       ]),
     ],
+    ["history_only", toggle, { help: label("history_only_help") }],
     ["moving_average", text],
     ["trendline", toggle],
     ["percentiles", text],

@@ -7,7 +7,7 @@ Things to know when writing a configuration:
 - A card is `type: custom:echarts-card` with a list of `series`, each with an `entity`.
 - `chart_type` picks the chart; the default, `line`, draws values over time.
 - Durations are written as `90s`, `30min`, `6h`, `2d`, `1w`, `1month` or `1y`, or combined, as in `1h30min`.
-- The recorder keeps about 10 days of history: for a longer window, give each series `statistics: true` to read long-term statistics.
+- The recorder keeps about 10 days of history: line charts start with long-term statistics before that by themselves, if the entity has a `state_class`. Use `statistics: { type: change }` for the energy used per hour, day or month.
 - `all_series_config` sets options for every series; a series' own options win.
 - What the card has no option for goes in `echarts_options`, with ECharts' option names.
 - A configuration from apexcharts-card mostly works once its `type` is changed; `apex_config` becomes `echarts_options`.
@@ -249,6 +249,14 @@ weather entity, use `attribute: wind_bearing` and `attribute: wind_speed`.
   `change` over 5 minutes is far smaller than one over an hour, so such a
   series is then hourly throughout. Statistics
   [without an entity](https://github.com/maciejparol/ha-echarts-card#statistics-without-an-entity) work too.
+- **Both**, in line charts whose window starts before the history does: the
+  card starts with statistics by itself and goes on with every recorded state.
+  They are hourly, or daily in a window of more than 100 days: means of
+  measurements, and the state of totals such as energy meters. So a peak
+  shorter than an hour shows only as far back as the history goes, unless the
+  series has `group_by` with `min` or `max`. It needs a `state_class`, works for
+  lines, areas, columns and scatter, and leaves out attributes and series that
+  add up or count states. `history_only: true` turns it off.
 - **The current state**, for donuts, gauges, radars and sankeys, which then
   load no history at all.
 - **A list in an attribute**, in `data_attribute`: prices, solar forecasts
@@ -442,7 +450,8 @@ the other.
 | `group_by.func` | one of avg, min, max, first, last, sum, median, delta, diff, count, raw | `avg` | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`. |
 | `group_by.duration` | duration | `1h` | The length of each group. Whole days, months and years follow the calendar, so a day stays midnight to midnight when the clocks change. |
 | `group_by.fill` | one of last, zero, null | `last` | Empty groups: `last` value, `zero` or `null` (a gap, quoted or not). Sums and counts fill with zero. |
-| `statistics` | true or false or mapping |  | Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). |
+| `statistics` | true or false or mapping |  | Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). Without it, a line chart starts with them where the history does not reach. See [below](https://github.com/maciejparol/ha-echarts-card#where-the-data-comes-from). |
+| `history_only` | true or false | `false` | `true`: draw only what the recorder keeps, without starting with statistics, and leave the `statistics` of the series unused. Bands and statistics without an entity need theirs and ignore it. |
 | `transform` | JavaScript |  | JavaScript turning each state `x` into a number, with `hass` and `entity` at hand: `return x === "on" ? 1 : 0;` |
 | `data_generator` | JavaScript |  | JavaScript returning the points instead of the history. See [recipes](https://github.com/maciejparol/ha-echarts-card#a-forecast-with-data_generator). |
 | `data_attribute` | text or list of texts |  | Read the points from a list in this attribute, or in several, such as `[raw_today, raw_tomorrow]`. See [recipes](https://github.com/maciejparol/ha-echarts-card#dynamic-electricity-prices). |
@@ -649,8 +658,8 @@ are ignored; the [configuration check](https://github.com/maciejparol/ha-echarts
 Some things have no counterpart here: `[[[ ]]]` code in any option,
 `config_templates`, candlesticks, bands between two entities, `header_stats`
 and `chart_stats`, `time_delta`, `hidden_by_default`, and the `calendar`
-preset of `range_selector`. For a window longer than the recorder keeps, give
-the series `statistics`.
+preset of `range_selector`. A window longer than the recorder keeps
+[starts with statistics](https://github.com/maciejparol/ha-echarts-card#where-the-data-comes-from) by itself.
 
 ## Recipes
 

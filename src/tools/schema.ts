@@ -241,6 +241,7 @@ const SERIES = {
   offset: duration,
   compare: { anyOf: [duration, compare], errorMessage: duration.errorMessage },
   group_by: groupBy,
+  history_only: flag,
   statistics: { anyOf: [flag, statistics] },
   transform: code,
   data_generator: code,
