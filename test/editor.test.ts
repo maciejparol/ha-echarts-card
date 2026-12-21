@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { normalizeConfig } from "../src/config";
 import { configForm, defaultsOf } from "../src/editor";
 import { EChartsCardEditor, EDITOR_TYPE } from "../src/editor-element";
+import { SECTIONS } from "../src/form";
 import { LANGUAGES, localizer } from "../src/localize";
 import { resolveColor } from "../src/theme";
 import { SCHEMA, type Schema } from "../src/tools/schema";
@@ -31,10 +32,11 @@ const fieldsOf = (selector: unknown): Record<string, Node> =>
     ?.fields ?? {};
 
 const pathsIn = (fields: Record<string, Node>, path: string): string[] =>
-  Object.entries(fields).flatMap(([name, field]) => [
-    path + name,
-    ...pathsIn(fieldsOf(field.selector), `${path}${name}.`),
-  ]);
+  Object.entries(fields).flatMap(([name, field]) =>
+    name in SECTIONS
+      ? pathsIn(fieldsOf(field.selector), path)
+      : [path + name, ...pathsIn(fieldsOf(field.selector), `${path}${name}.`)],
+  );
 
 const paths = (nodes: Node[], path = ""): string[] =>
   nodes.flatMap((node) => {
@@ -76,7 +78,10 @@ const optionsIn = (schema: Schema, path = ""): string[] => {
 
 describe("the visual editor", () => {
   it("has a field for every option of the card", () => {
-    const form = new Set(paths(configForm(localizer("en")).schema));
+    const formOf = (sections: boolean) =>
+      paths(configForm(localizer("en"), undefined, [], sections).schema);
+    const form = new Set(formOf(true));
+    expect(formOf(false).sort()).toEqual(formOf(true).sort());
     const host = new Set(["grid_options", "layout_options", "view_layout"]);
     const options = optionsIn(SCHEMA.definitions?.card ?? {}).filter(
       (option) =>
@@ -137,6 +142,20 @@ describe("the visual editor", () => {
       }
     });
   }
+
+  it("names every choice in every language", () => {
+    for (const language of LANGUAGES) {
+      const found = JSON.stringify(configForm(localizer(language)).schema).matchAll(
+        /\{"value":"([^"]+)"(?:,"label":"([^"]*)")?\}/g,
+      );
+      const choices = [...found];
+      expect(choices.length).toBeGreaterThan(100);
+      for (const [, value, name] of choices) {
+        expect(name, `${language} ${value}`).toBeTruthy();
+        expect(name, language).not.toBe(value);
+      }
+    }
+  });
 
   it("groups options in sections, nested where the configuration nests them", () => {
     const form = configForm(localizer("en"));
@@ -215,6 +234,56 @@ describe("the visual editor", () => {
           ],
         },
       });
+    });
+
+    it("groups the options of a series, and writes them without the groups", async () => {
+      const config = {
+        type: "custom:echarts-card",
+        series: [
+          { entity: "sensor.a", curve: "stepline", stroke_dash: [8, 4], min: 0 },
+        ],
+      };
+      const { form, change, saved } = await open(config);
+      const look = { curve: "stepline", stroke_dash: "8, 4", min: 0 };
+      expect(form().data.series).toEqual([{ entity: "sensor.a", look_section: look }]);
+      const edit = (series: Node) => change({ ...form().data, series: [series] });
+      await edit({
+        entity: "sensor.a",
+        look_section: { ...look, curve: "smooth" },
+        values_section: { offset: "-1d" },
+      });
+      expect(saved.at(-1)?.series).toEqual([
+        {
+          entity: "sensor.a",
+          curve: "smooth",
+          stroke_dash: [8, 4],
+          min: 0,
+          offset: "-1d",
+        },
+      ]);
+      await edit({
+        entity: "sensor.a",
+        look_section: "",
+        values_section: { offset: "-1d" },
+      });
+      expect(saved.at(-1)?.series).toEqual([{ entity: "sensor.a", offset: "-1d" }]);
+    });
+
+    it("has no groups where Home Assistant cannot open them", async () => {
+      const config = { series: [{ entity: "sensor.a", curve: "smooth" }] };
+      const names = async (version: string) => {
+        const { form } = await open(config, version);
+        const series = form().schema.find(({ name }) => name === "series");
+        return [
+          Object.keys(fieldsOf(series?.selector)).includes("curve"),
+          form().data.series,
+        ];
+      };
+      expect(await names("2026.5.4")).toEqual([true, config.series]);
+      expect(await names("2026.6.0")).toEqual([
+        false,
+        [{ entity: "sensor.a", look_section: { curve: "smooth" } }],
+      ]);
     });
 
     it("explains what animating new states costs", async () => {
@@ -334,7 +403,13 @@ describe("the visual editor", () => {
         series: [{ entity: "sensor.a" }],
       });
       for (const typed of ["8", "8,", "8, 4"]) {
-        const series = [{ entity: "sensor.a", stroke_dash: typed, percentiles: null }];
+        const series = [
+          {
+            entity: "sensor.a",
+            look_section: { stroke_dash: typed },
+            values_section: { percentiles: null },
+          },
+        ];
         await change({ ...form().data, series });
         expect(form().data.series).toBe(series);
       }

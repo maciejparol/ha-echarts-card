@@ -50,6 +50,15 @@ describe("the form of the visual editor", () => {
     expect(drawn(written)).toEqual(drawn(normalizeConfig(config)));
   });
 
+  it.each(configs)("groups %s without changing it", (_, config) => {
+    const grouped = toForm(config, { sections: true });
+    expect(fromForm(config, grouped, structuredClone(grouped))).toBe(config);
+    expect(fromForm(config, grouped, { ...grouped, title: "A" })).toEqual({
+      ...config,
+      title: "A",
+    });
+  });
+
   it("keeps what is not touched as it was written", () => {
     const config = card({
       chart_type: "pie",

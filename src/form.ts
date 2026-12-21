@@ -2,6 +2,33 @@ import { CHART_ALIASES } from "./types";
 
 export type Json = Record<string, unknown>;
 
+export const SECTIONS: Readonly<Record<string, readonly string[]>> = {
+  look_section: [
+    "yaxis_id",
+    "stack",
+    "curve",
+    "stroke_width",
+    "stroke_dash",
+    "opacity",
+    "float_precision",
+    "min",
+    "max",
+    "extend_to",
+    "state_colors",
+  ],
+  values_section: [
+    "aggregate",
+    "offset",
+    "moving_average",
+    "trendline",
+    "percentiles",
+    "invert",
+    "transform",
+  ],
+  source_section: ["source", "data_attribute", "data_keys", "data_generator"],
+  actions_section: ["tap_action", "hold_action", "double_tap_action"],
+};
+
 type Views = Record<string, (value: unknown) => unknown>;
 
 const isObject = (value: unknown): value is Json =>
@@ -62,6 +89,32 @@ const seriesView = (value: unknown): unknown => {
   return viewed(stack === undefined ? rest : { ...rest, stack }, SERIES);
 };
 
+const SECTIONED = new Set(Object.values(SECTIONS).flat());
+
+const intoSections = (value: unknown): unknown => {
+  if (!isObject(value)) return value;
+  const given = Object.entries(value).filter(([, item]) => item !== undefined);
+  return Object.fromEntries([
+    ...given.filter(([name]) => !SECTIONED.has(name)),
+    ...Object.entries(SECTIONS)
+      .map(([section, names]): [string, Json] => [
+        section,
+        Object.fromEntries(given.filter(([name]) => names.includes(name))),
+      ])
+      .filter(([, inside]) => Object.keys(inside).length > 0),
+  ]);
+};
+
+const outOfSections = (value: unknown): unknown => {
+  if (!isObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([name, item]) => {
+      if (!(name in SECTIONS)) return [[name, item]];
+      return isObject(item) ? Object.entries(item) : [];
+    }),
+  );
+};
+
 const flatRange = (value: unknown): unknown => {
   if (!isObject(value) || !isObject(value.navigation)) return value;
   return { ...value, ...value.navigation, navigation: true };
@@ -88,8 +141,20 @@ const LISTS: Views = {
   mark_lines: each((item) => viewed(item, { name: partsAsText })),
 };
 
-export const toForm = (config: Json, listsInYaml = false): Json =>
-  viewed(config, listsInYaml ? CARD : { ...CARD, ...LISTS }) as Json;
+export interface Abilities {
+  lists?: boolean;
+  sections?: boolean;
+}
+
+export const toForm = (
+  config: Json,
+  { lists = true, sections = false }: Abilities = {},
+): Json => {
+  const shown = viewed(config, lists ? { ...CARD, ...LISTS } : CARD) as Json;
+  return sections ? (viewed(shown, { series: each(intoSections) }) as Json) : shown;
+};
+
+const FLAT: Views = { series: each(outOfSections) };
 
 const numbers = (value: unknown): number[] | undefined => {
   if (typeof value !== "string") return undefined;
@@ -183,4 +248,4 @@ const restored = (
 };
 
 export const fromForm = (config: Json, shown: Json, next: Json): Json =>
-  restored(config, shown, next) as Json;
+  restored(config, viewed(shown, FLAT), viewed(next, FLAT)) as Json;

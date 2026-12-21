@@ -755,6 +755,10 @@ display, effects, y-axes, marks, interactions and advanced options. Raw
 ECharts options, `all_series_config`, state colors and the `config` of a
 preset are fields for YAML.
 
+The options of a series are in groups: look, calculations, data from elsewhere
+and interactions. They are only in the form, the YAML stays flat. Before Home
+Assistant 2026.6, which cannot open them, the form is one long list.
+
 The editor writes only what you change, and leaves the rest of the YAML as
 you wrote it. A name made of parts is shown as JSON. Before Home Assistant
 2026.5, [statistics without an entity](#statistics-without-an-entity) can only
