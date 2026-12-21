@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 67f59157d047050c
+// Built by pnpm run tools from sources f75e9f098cd038a7
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7568,6 +7568,7 @@ var FUNCS = [
 var FILLS = ["last", "zero", "null"];
 var STAT_TYPES = ["mean", "min", "max", "sum", "state", "change"];
 var STAT_PERIODS = ["5minute", "hour", "day", "week", "month"];
+var FORECASTS = ["hourly", "daily", "twice_daily"];
 var ALIGNS = ["start", "middle", "end"];
 var SPAN_UNITS = ["minute", "hour", "day", "week", "month", "year"];
 var STACK_TYPES = ["normal", "percent"];
@@ -7836,7 +7837,7 @@ var compareOf = (raw, entity2) => {
 var COMPARABLE = /* @__PURE__ */ new Set(["line", "area", "column", "scatter"]);
 var comparisons = (series, chartType) => {
   if (chartType !== "line") return [];
-  return series.filter((item) => item.compare && COMPARABLE.has(item.type)).map((item, position) => {
+  return series.filter((item) => item.compare && !item.forecast && COMPARABLE.has(item.type)).map((item, position) => {
     const index = series.length + position;
     const compare2 = item.compare ?? { duration: NO_TIME };
     return {
@@ -7881,6 +7882,10 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
   if (bare && raw.data_attribute !== void 0) needsEntity("data_attribute", entity2);
   if (bare && chartType === "timeline") needsEntity("chart_type timeline", entity2);
   const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity2}`) ?? defaultType;
+  const forecast = oneOf(FORECASTS, raw.forecast, `forecast of ${entity2}`);
+  if (forecast && !entity2.startsWith("weather.")) {
+    throw new Error(`forecast needs a weather entity, not ${entity2}`);
+  }
   const line = type === "line" || type === "area";
   const grouped = raw.group_by?.func === "raw" ? void 0 : raw.group_by;
   const groupBy2 = grouped && {
@@ -7930,6 +7935,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     statistics: statistics2,
     historyOnly: raw.history_only === true && type !== "band" && !(bare && !raw.data_generator),
     transform: raw.transform ? compileTransform(raw.transform, entity2) : void 0,
+    forecast,
     generator: raw.data_generator ? compileGenerator(raw.data_generator, entity2) : void 0,
     dataAttribute: raw.data_attribute === void 0 ? void 0 : Array.isArray(raw.data_attribute) ? raw.data_attribute : [raw.data_attribute],
     dataKeys: raw.data_keys ?? {},
@@ -8057,6 +8063,10 @@ var rangeOf = (raw) => {
     presets
   };
 };
+var aheadOf = (series) => {
+  if (series.length === 0 || series.some(({ forecast }) => !forecast)) return void 0;
+  return series.some(({ forecast }) => forecast !== "hourly") ? { length: "7d", start: "day" } : { length: "48h", start: "hour" };
+};
 var RAW_KEYS = /* @__PURE__ */ new Set(["echarts_options", "echarts"]);
 var withoutBlanks = (value) => {
   if (Array.isArray(value)) return value.map(withoutBlanks);
@@ -8150,12 +8160,13 @@ var readConfig = (input) => {
       extendTo: oneOf(LINE_ENDS, line.extend_to, "extend_to of mark_lines") ?? "end"
     };
   });
+  const ahead = chartType === "line" ? aheadOf(series) : void 0;
   const graphSpan = calendarDuration(
-    raw.graph_span ?? (energyDashboard ? "1d" : DEFAULT_SPAN[chartType])
+    raw.graph_span ?? ahead?.length ?? (energyDashboard ? "1d" : DEFAULT_SPAN[chartType])
   );
   if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
   const today = energyDashboard && raw.graph_span === void 0;
-  const span = raw.span ?? (today ? { start: "day" } : {});
+  const span = raw.span ?? (ahead ? { start: ahead.start } : today ? { start: "day" } : {});
   if (span.start && span.end) throw new Error("Use either span.start or span.end");
   const updateIntervalMs = Math.max(
     MIN_UPDATE_INTERVAL,
@@ -8401,6 +8412,7 @@ var SERIES = {
   history_only: flag,
   statistics: { anyOf: [flag, statistics] },
   transform: code,
+  forecast: { enum: [...FORECASTS] },
   data_generator: code,
   data_attribute: { anyOf: [{ type: "string" }, list({ type: "string" })] },
   data_keys: object({ time: { type: "string" }, value: { type: "string" } }),

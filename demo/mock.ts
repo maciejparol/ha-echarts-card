@@ -156,6 +156,11 @@ const NUMERIC: Record<string, Numeric> = {
     stateClass: "measurement",
     value: outdoor,
   },
+  "weather.home": {
+    name: "Home",
+    value: outdoor,
+    attributes: () => ({ temperature_unit: "°C", precipitation_unit: "mm" }),
+  },
   "sensor.heat_pump_power": {
     name: "Heat pump",
     unit: "W",
@@ -365,6 +370,20 @@ const energyIn = (id: string, at: number): number => {
   );
 };
 
+const rain = (at: number): number => Math.max(0, 3 * noise("rain", at, 7 * HOUR) - 0.9);
+
+const hourlyForecast = () => {
+  const first = Math.floor(Date.now() / HOUR) * HOUR;
+  return Array.from({ length: 60 }, (_, hour) => {
+    const at = first + hour * HOUR;
+    return {
+      datetime: new Date(at).toISOString(),
+      temperature: Number(outdoor(at).toFixed(1)),
+      precipitation: Number(rain(at).toFixed(1)),
+    };
+  });
+};
+
 const PREFERENCES = {
   energy_sources: [
     {
@@ -499,7 +518,9 @@ export const mockHass = (
           ? each(message.statistic_ids, message, statisticsOf)
           : message.type === "energy/get_prefs"
             ? PREFERENCES
-            : {};
+            : message.type === "call_service"
+              ? { response: { "weather.home": { forecast: hourlyForecast() } } }
+              : {};
     return new Promise((resolve) =>
       setTimeout(
         () => {

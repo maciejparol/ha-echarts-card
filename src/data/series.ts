@@ -13,6 +13,7 @@ import type {
 } from "../types";
 import { boxesOf, groupBy, reduce, valuesOf, type Box } from "./aggregate";
 import { addUnits, move, offsetSpan, shift, startOf } from "../span";
+import { loadForecast } from "./forecast";
 import { valueAt } from "./stats";
 import {
   fetchHistory,
@@ -42,6 +43,7 @@ export type Source =
   | { kind: "points"; points: Point[] }
   | { kind: "band"; lower: Point[]; upper: Point[] }
   | { kind: "boxes"; boxes: Box[] }
+  | { kind: "forecast"; points: Point[] }
   | { kind: "attribute" }
   | { kind: "state" };
 
@@ -221,6 +223,17 @@ export const loadSeries = async (
   const shown = shownAt(series, span);
 
   if (series.dataAttribute) return { kind: "attribute" };
+
+  if (series.forecast) {
+    const { points, lowest } = await loadForecast(hass, series, series.forecast);
+    return series.type === "band"
+      ? {
+          kind: "band",
+          lower: shiftPoints(lowest, shown),
+          upper: shiftPoints(points, shown),
+        }
+      : { kind: "forecast", points: shiftPoints(points, shown) };
+  }
 
   if (series.generator) {
     const output = await series.generator(
@@ -512,6 +525,19 @@ interface ComputeContext {
   chartType: ChartType;
 }
 
+const ahead = (
+  series: Series,
+  points: readonly Point[],
+  { start, end, now }: ComputeContext,
+): Computed => {
+  const step = stepOf(points);
+  const inside = points.filter(([at]) => at + (step ?? 0) > start && at <= end);
+  const value = series.aggregate
+    ? reduce(valuesOf(inside), series.aggregate)
+    : (valueAt(inside, now) ?? lastValue(inside));
+  return { points: inside, step, value, first: firstValue(inside) };
+};
+
 export const computeSeries = (
   series: Series,
   source: Source,
@@ -528,7 +554,7 @@ export const computeSeries = (
   if (source.kind === "band") {
     const lower = clip(source.lower, start, end);
     const upper = clip(source.upper, start, end);
-    const mid = lastValue(upper);
+    const mid = valueAt(upper, now) ?? lastValue(upper);
     return { points: lower, upper, value: mid, first: firstValue(upper) };
   }
 
@@ -544,18 +570,20 @@ export const computeSeries = (
         shown ? shown(at) : at,
         raw === null ? null : finalValue(series, raw, hass, entity),
       ]);
-    const step = stepOf(points);
-    const inside = points.filter(([at]) => at + (step ?? 0) > start && at <= end);
-    const current = valueAt(inside, now);
-    const value = series.aggregate
-      ? reduce(valuesOf(inside), series.aggregate)
-      : (current ?? lastValue(inside));
-    return { points: inside, step, value, first: firstValue(inside) };
+    return ahead(series, points, context);
   }
 
   if (source.kind === "boxes") {
     const boxes = source.boxes.filter((box) => box.end > start && box.start < end);
     return boxSeries(series, boxes);
+  }
+
+  if (source.kind === "forecast" && !series.groupBy && series.type !== "boxplot") {
+    const points = source.points.map(([at, value]): Point => [
+      at,
+      value === null ? null : finalValue(series, value, hass, entity),
+    ]);
+    return ahead(series, points, context);
   }
 
   let points: Point[];
