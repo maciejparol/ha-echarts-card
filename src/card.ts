@@ -7,11 +7,11 @@ import {
 } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { followedConfig, normalizeConfig, withPreset } from "./config";
+import { computeAll } from "./data/formula";
 import { fetchStatisticInfo, type StatisticInfo } from "./data/history";
 import {
   SINGLE_VALUE,
   addState,
-  computeSeries,
   extendHistory,
   loadSeries,
   stateTime,
@@ -1260,25 +1260,13 @@ export class EChartsCard extends LitElement {
     const span = this.window(now);
     this.span = span;
     try {
-      const computed: Computed[] = [];
-      for (const [index, series] of config.series.entries()) {
-        const source = this.sources[index];
-        computed.push(
-          source
-            ? computeSeries(series, source, {
-                hass,
-                start: span.start,
-                end: span.end,
-                now,
-                chartType: config.chartType,
-                original:
-                  series.compareOf === undefined
-                    ? undefined
-                    : computed[series.compareOf],
-              })
-            : EMPTY,
-        );
-      }
+      const computed = computeAll(config, this.sources, {
+        hass,
+        start: span.start,
+        end: span.end,
+        now,
+        chartType: config.chartType,
+      });
       this.computed = joinBands(config, computed);
       this.drawn = { from: config, config: withLimits(config, hass) };
       this.computeError = undefined;
@@ -1491,7 +1479,10 @@ export class EChartsCard extends LitElement {
           chooseSeries([this], chosen, index === undefined ? all : [{ index }]);
           return;
         }
-        const opened = isStatistic(entity) ? undefined : entity;
+        const formula = this.config?.series.some(
+          (series) => series.formula && series.entity === entity,
+        );
+        const opened = formula || isStatistic(entity) ? undefined : entity;
         runAction(this, opened, actions, kind);
       },
     };

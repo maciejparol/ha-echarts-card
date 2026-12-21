@@ -1,5 +1,6 @@
 import type { Actions, ActionsConfig } from "./actions";
 import type { Duration } from "./duration";
+import type { Expression } from "./expression";
 import type { EntityName, NamePart } from "./ha";
 
 export const CHART_TYPES = [
@@ -161,7 +162,9 @@ export interface CompareConfig {
 }
 
 export interface SeriesConfig extends ActionsConfig {
-  entity: string;
+  entity?: string;
+  id?: string;
+  formula?: string;
   name?: NameConfig;
   attribute?: string;
   type?: SeriesType;
@@ -355,6 +358,8 @@ export interface Series {
   entity: string;
   name?: EntityName;
   attribute?: string;
+  formula?: { expression: Expression; operands: ReadonlyMap<string, number> };
+  everyPoint?: boolean;
   type: SeriesType;
   curve: Curve;
   color?: string;
@@ -398,7 +403,7 @@ export interface Series {
   > & { extremas: Extremas; header_stats: Stat[]; chart_stats: Stat[] };
   actions: Actions;
   echarts?: Record<string, unknown>;
-  role?: "mark_area" | "compare" | "upper";
+  role?: "mark_area" | "compare" | "upper" | "operand";
   marks?: { states?: string[]; above?: number; below?: number };
 }
 

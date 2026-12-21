@@ -280,7 +280,7 @@ describe("the options' schema", () => {
         message:
           '"Sensor Power": Use an entity id such as sensor.power, or a statistic\'s such as opower:energy.',
       },
-      { path: ["series", 1], message: "needs entity" },
+      { path: ["series", 1], message: "Give each series an entity or a formula." },
       {
         path: ["tap_action"],
         message: '"more-info": Use an action, such as { action: more-info }.',

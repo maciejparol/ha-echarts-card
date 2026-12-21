@@ -161,7 +161,9 @@ export const configForm = (
   const group = (entries: Field[]) => ({ object: { fields: fields(entries) } });
 
   const options = fields([
-    ["entity", entityOrStatistic(statistics), { required: true }],
+    ["entity", entityOrStatistic(statistics)],
+    ["formula", text, { help: label("formula_help") }],
+    ["id", text, { label: label("series_id"), help: label("series_id_help") }],
     ["name", text],
     ["type", select(SERIES_TYPES)],
     ["color", color],
@@ -297,7 +299,14 @@ export const configForm = (
       : []),
     {
       name: "series",
-      selector: { object: { multiple: true, label_field: "entity", fields: series } },
+      selector: {
+        object: {
+          multiple: true,
+          label_field: "entity",
+          description_field: "formula",
+          fields: series,
+        },
+      },
     },
     expandable("span", "mdi:calendar-range", [
       grid([

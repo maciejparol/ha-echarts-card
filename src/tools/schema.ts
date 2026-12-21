@@ -266,6 +266,13 @@ const seriesShow = object({
 
 const SERIES = {
   entity: entityOrStatistic,
+  id: {
+    type: "string",
+    pattern: String.raw`^(?!(?:min|max|abs)$)[\p{L}_][\p{L}\p{N}_]*$`,
+    errorMessage:
+      "Use one word of letters, digits and _, such as price; not min, max or abs.",
+  },
+  formula: { type: "string" },
   name: entityName,
   attribute: { type: "string" },
   type: { enum: [...SERIES_TYPES] },
@@ -527,7 +534,11 @@ export const SCHEMA: Schema = {
       else: { required: ["series"] },
     },
     series_options: object(SERIES),
-    series: { allOf: [ref("series_options")], required: ["entity"] },
+    series: {
+      allOf: [ref("series_options")],
+      anyOf: [{ required: ["entity"] }, { required: ["formula"] }],
+      errorMessage: "Give each series an entity or a formula.",
+    },
     preset,
     preset_config: object({
       ...except(CARD, "type", "series", "range_selector", "energy_date_selection"),

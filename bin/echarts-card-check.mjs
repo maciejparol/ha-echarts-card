@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 2a4b9aec86b5ab15
+// Built by pnpm run tools from sources 02deed05c22b2451
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7476,6 +7476,202 @@ var optionalDuration = (value) => value === void 0 ? NO_TIME : calendarDuration(
 // src/energy.ts
 var DEFAULT_COLLECTION = "energy";
 
+// src/expression.ts
+var FUNCTIONS = {
+  min: Math.min,
+  max: Math.max,
+  abs: Math.abs
+};
+var TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|([\p{L}_][\p{L}\p{N}_]*)|([-+*/(),]))/uy;
+var NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+var isName = (text2) => NAME.test(text2) && !Object.hasOwn(FUNCTIONS, text2);
+var tokensOf = (text2) => {
+  const tokens = [];
+  const source = text2.trimEnd();
+  let at = 0;
+  while (at < source.length) {
+    TOKEN.lastIndex = at;
+    const match = TOKEN.exec(source);
+    if (!match) {
+      throw new Error(`"${source.slice(at).trim().charAt(0)}" is not allowed`);
+    }
+    const [, number2, name, sign] = match;
+    if (number2 !== void 0) tokens.push({ kind: "number", text: number2 });
+    else if (name !== void 0) tokens.push({ kind: "name", text: name });
+    else tokens.push({ kind: "sign", text: sign ?? "" });
+    at = TOKEN.lastIndex;
+  }
+  return tokens;
+};
+var END = { kind: "end", text: "the end" };
+var treeOf = (text2) => {
+  const tokens = tokensOf(text2);
+  let at = 0;
+  const peek = () => tokens[at] ?? END;
+  const isSign = (...signs) => peek().kind === "sign" && signs.includes(peek().text);
+  const next = () => {
+    const token = peek();
+    at += 1;
+    return token;
+  };
+  const expect = (sign) => {
+    if (!isSign(sign)) throw new Error(`"${sign}" is missing before ${said(peek())}`);
+    next();
+  };
+  const said = (token) => token.kind === "end" ? token.text : `"${token.text}"`;
+  const single = () => {
+    const token = next();
+    if (token.kind === "number") return { kind: "number", value: Number(token.text) };
+    if (token.kind === "name") {
+      if (!isSign("(")) {
+        if (!isName(token.text)) throw new Error(`${token.text} needs brackets`);
+        return { kind: "name", name: token.text };
+      }
+      if (isName(token.text)) {
+        throw new Error(
+          `there is no function ${token.text}; use one of: ${Object.keys(FUNCTIONS).join(", ")}`
+        );
+      }
+      next();
+      const given = [sum()];
+      while (isSign(",")) {
+        next();
+        given.push(sum());
+      }
+      expect(")");
+      if (token.text === "abs" && given.length > 1) {
+        throw new Error("abs takes one value");
+      }
+      return { kind: "call", name: token.text, given };
+    }
+    if (token.kind === "sign" && token.text === "-") {
+      return { kind: "minus", of: single() };
+    }
+    if (token.kind === "sign" && token.text === "(") {
+      const inside = sum();
+      expect(")");
+      return inside;
+    }
+    throw new Error(`a value is missing before ${said(token)}`);
+  };
+  const chain = (part, ...signs) => {
+    let left = part();
+    while (isSign(...signs)) {
+      const sign = next().text;
+      left = { kind: "math", sign, left, right: part() };
+    }
+    return left;
+  };
+  const product = () => chain(single, "*", "/");
+  const sum = () => chain(product, "+", "-");
+  const tree = sum();
+  if (peek().kind !== "end") {
+    throw new Error(`+, -, * or / is missing before ${said(peek())}`);
+  }
+  return tree;
+};
+var math = (sign, left, right) => {
+  if (sign === "+") return left + right;
+  if (sign === "-") return left - right;
+  return sign === "*" ? left * right : left / right;
+};
+var evaluate = (node, values) => {
+  switch (node.kind) {
+    case "number":
+      return node.value;
+    case "name":
+      return values.get(node.name) ?? null;
+    case "minus": {
+      const value = evaluate(node.of, values);
+      return value === null ? null : -value;
+    }
+    case "math": {
+      const left = evaluate(node.left, values);
+      const right = evaluate(node.right, values);
+      return left === null || right === null ? null : math(node.sign, left, right);
+    }
+    case "call": {
+      const given = [];
+      for (const item of node.given) {
+        const value = evaluate(item, values);
+        if (value === null) return null;
+        given.push(value);
+      }
+      return FUNCTIONS[node.name]?.(...given) ?? null;
+    }
+  }
+};
+var addsUp = (node, adds) => {
+  switch (node.kind) {
+    case "number":
+      return false;
+    case "name":
+      return adds.has(node.name);
+    case "minus":
+      return addsUp(node.of, adds);
+    case "math": {
+      const left = addsUp(node.left, adds);
+      const right = addsUp(node.right, adds);
+      if (node.sign === "*") return left !== right;
+      return node.sign === "/" ? left && !right : left && right;
+    }
+    case "call":
+      return node.given.every((item) => addsUp(item, adds));
+  }
+};
+var namesIn = (node) => {
+  switch (node.kind) {
+    case "number":
+      return [];
+    case "name":
+      return [node.name];
+    case "minus":
+      return namesIn(node.of);
+    case "math":
+      return [...namesIn(node.left), ...namesIn(node.right)];
+    case "call":
+      return node.given.flatMap(namesIn);
+  }
+};
+var DIGITS = 12;
+var parseExpression = (text2) => {
+  const tree = treeOf(text2);
+  return {
+    names: [...new Set(namesIn(tree))],
+    valueOf: (values) => {
+      const value = evaluate(tree, values);
+      return value === null || !Number.isFinite(value) ? null : Number(value.toPrecision(DIGITS));
+    },
+    addsUp: (adds) => addsUp(tree, adds)
+  };
+};
+
+// src/data/aggregate.ts
+var DAY2 = 864e5;
+var WEEK = 7 * DAY2;
+
+// src/data/series.ts
+var SINGLE_VALUE = /* @__PURE__ */ new Set([
+  "pie",
+  "donut",
+  "rose",
+  "gauge",
+  "radar",
+  "sankey",
+  "treemap",
+  "sunburst"
+]);
+var PERIODS = {
+  "5minute": calendarDuration("5min"),
+  hour: calendarDuration("1h"),
+  day: calendarDuration("1d"),
+  week: calendarDuration("1w"),
+  month: calendarDuration("1month")
+};
+
+// src/data/formula.ts
+var byValue = (series, chartType) => SINGLE_VALUE.has(chartType) && !series.aggregate && !series.groupBy;
+
 // src/merge.ts
 var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var overlay = (base, over) => {
@@ -7951,7 +8147,7 @@ var HEADER_MODES = ["stacked", "compact", "table"];
 
 // src/range.ts
 var HOUR2 = 36e5;
-var DAY2 = 24 * HOUR2;
+var DAY3 = 24 * HOUR2;
 var CALENDAR = {
   today: { unit: "day", ago: 0 },
   yesterday: { unit: "day", ago: 1 },
@@ -7984,8 +8180,8 @@ var builtIn = (name) => {
 };
 var bucketsFor = (length) => {
   if (length <= 6 * HOUR2) return { period: "5minute", duration: "5min" };
-  if (length <= 2 * DAY2) return { period: "hour", duration: "1h" };
-  if (length <= 62 * DAY2) return { period: "day", duration: "1d" };
+  if (length <= 2 * DAY3) return { period: "hour", duration: "1h" };
+  if (length <= 62 * DAY3) return { period: "day", duration: "1d" };
   return { period: "month", duration: "1month" };
 };
 var adapt = (series, { period, duration: duration2 }) => {
@@ -8331,12 +8527,143 @@ var extremasOf = (value, entity2) => {
   const chosen = oneOf(EXTREMAS, value, `show.extremas of ${entity2}`) ?? "off";
   return chosen === "on" ? true : chosen === "off" ? false : chosen;
 };
+var NOT_WITH_FORMULA = [
+  "entity",
+  "attribute",
+  "statistics",
+  "history_only",
+  "offset",
+  "transform",
+  "upper",
+  "forecast",
+  "data_generator",
+  "data_attribute",
+  "data_keys"
+];
+var FROM_ELSEWHERE = /* @__PURE__ */ new Set([...NOT_WITH_FORMULA, "group_by"]);
+var baseFor = (base, item) => item.formula === void 0 ? base : Object.fromEntries(
+  Object.entries(base).filter(([key]) => !FROM_ELSEWHERE.has(key))
+);
+var formulaText = (raw) => {
+  if (raw.formula === void 0) return void 0;
+  const text2 = show(raw.formula).trim();
+  const extra = NOT_WITH_FORMULA.find((key) => raw[key] !== void 0);
+  if (extra) {
+    throw new Error(
+      `${extra} does not go with a formula, of ${text2}: set it on the series that the formula uses`
+    );
+  }
+  return text2;
+};
+var withFormulas = (series, listed2, chartType) => {
+  const ids = /* @__PURE__ */ new Map();
+  for (const [index, { id }] of listed2.entries()) {
+    if (id === void 0) continue;
+    const name = show(id);
+    const { entity: entity2 = "" } = series[index] ?? {};
+    if (!isName(name)) {
+      throw new Error(
+        `id of ${entity2}: "${name}" must be one word of letters, digits and _, and not min, max or abs`
+      );
+    }
+    if (ids.has(name)) throw new Error(`id of ${entity2}: two series have "${name}"`);
+    ids.set(name, index);
+  }
+  const result = [...series];
+  for (const [index, { formula }] of listed2.entries()) {
+    const item = result[index];
+    if (formula === void 0 || !item) continue;
+    const what = `formula of ${item.entity}`;
+    if (chartType === "timeline" || chartType === "wind_rose") {
+      throw new Error(`${what}: not for chart_type ${chartType}`);
+    }
+    if (!COMPARABLE.has(item.type))
+      throw new Error(`${what}: not for type ${item.type}`);
+    let expression;
+    try {
+      expression = parseExpression(show(formula));
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`${what}: ${reason}`, { cause: error });
+    }
+    if (expression.names.length === 0) {
+      throw new Error(`${what}: it uses no series; name one by its id`);
+    }
+    const operands = /* @__PURE__ */ new Map();
+    for (const name of expression.names) {
+      const at = ids.get(name);
+      if (at === void 0) {
+        const known = [...ids.keys()].join(", ");
+        throw new Error(
+          `${what}: no series has the id ${name}${known ? `; use one of: ${known}` : ""}`
+        );
+      }
+      const used = series[at];
+      if (used && !COMPARABLE.has(used.type)) {
+        throw new Error(`${what}: ${name} is a ${used.type}, not one line of values`);
+      }
+      operands.set(name, at);
+    }
+    result[index] = { ...item, formula: { expression, operands } };
+  }
+  const reach = (index, path, everyPoint) => {
+    const item = result[index];
+    if (!item) return;
+    if (path.includes(index)) {
+      throw new Error(`formula of ${item.entity}: it uses itself`);
+    }
+    if (everyPoint && !item.everyPoint) result[index] = { ...item, everyPoint };
+    if (!item.formula) return;
+    const every = everyPoint || !byValue(item, chartType);
+    for (const at of item.formula.operands.values()) reach(at, [...path, index], every);
+  };
+  for (const index of result.keys()) {
+    if (result[index]?.formula) reach(index, [], false);
+  }
+  return result;
+};
+var earlierOperands = (series) => {
+  for (const [index, ghost] of [...series.entries()]) {
+    if (!ghost.formula || !ghost.compare) continue;
+    const { duration: duration2 } = ghost.compare;
+    const copies = /* @__PURE__ */ new Map();
+    const copied = ({ expression, operands }) => ({
+      expression,
+      operands: new Map([...operands].map(([name, at]) => [name, copyOf(at)]))
+    });
+    const copyOf = (at) => {
+      const known = copies.get(at);
+      if (known !== void 0) return known;
+      const item = series[at];
+      if (!item) return at;
+      const own = series.length;
+      copies.set(at, own);
+      const copy = {
+        ...item,
+        index: own,
+        id: `s${own}`,
+        stack: void 0,
+        offset: item.formula ? item.offset : minus(item.offset, duration2),
+        thresholds: [],
+        limits: void 0,
+        compares: [],
+        role: "operand",
+        show: { ...item.show, ...UPPER_SHOW, header_stats: [], chart_stats: [] }
+      };
+      series.push(copy);
+      if (item.formula) series[own] = { ...copy, formula: copied(item.formula) };
+      return own;
+    };
+    series[index] = { ...ghost, formula: copied(ghost.formula) };
+  }
+};
 var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
-  const named2 = raw.entity;
-  if (typeof named2 !== "string" || !/[.:]/.test(named2)) {
+  const formula = formulaText(raw);
+  const named2 = formula ?? raw.entity;
+  if (formula === void 0 && (typeof named2 !== "string" || !/[.:]/.test(named2))) {
     throw new Error(`Series ${index + 1} needs an entity, such as sensor.temperature`);
   }
-  const entity2 = named2;
+  const entity2 = String(named2);
   const bare = isStatistic(entity2);
   if (bare && raw.attribute !== void 0) needsEntity("attribute", entity2);
   if (bare && raw.data_attribute !== void 0) needsEntity("data_attribute", entity2);
@@ -8352,12 +8679,12 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
   const limits = limitsOf(raw.color_threshold, entity2);
   const line = type === "line" || type === "area";
   const grouped = raw.group_by?.func === "raw" ? void 0 : raw.group_by;
-  const groupBy2 = grouped && {
+  const groupBy3 = grouped && {
     func: oneOf(FUNCS, grouped.func, `group_by func of ${entity2}`) ?? "avg",
     duration: calendarDuration(grouped.duration ?? "1h"),
     fill: grouped.fill === null ? "null" : oneOf(FILLS, grouped.fill, `group_by fill of ${entity2}`) ?? "last"
   };
-  if (groupBy2 && lengthOf(groupBy2.duration) <= 0) {
+  if (groupBy3 && lengthOf(groupBy3.duration) <= 0) {
     throw new Error(`group_by duration of ${entity2} must be positive`);
   }
   const statistics2 = raw.statistics === true ? {} : raw.statistics ? {
@@ -8397,7 +8724,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     compares: (raw.compare === void 0 ? [] : [raw.compare].flat()).map(
       (item) => compareOf(item, entity2)
     ),
-    groupBy: groupBy2,
+    groupBy: groupBy3,
     statistics: statistics2,
     historyOnly: raw.history_only === true && !ranges && !(bare && !raw.data_generator),
     transform: raw.transform ? compileTransform(raw.transform, entity2) : void 0,
@@ -8580,9 +8907,13 @@ var readConfig = (input) => {
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
   const listed2 = energyDashboard ? [] : raw.series ?? [];
-  const merged = listed2.map((item) => mergeSeries(base, item));
-  const series = merged.map(
-    (item, index) => normalizeSeries(item, index, chartType, defaultType, effects.pulse)
+  const merged = listed2.map((item) => mergeSeries(baseFor(base, item), item));
+  const series = withFormulas(
+    merged.map(
+      (item, index) => normalizeSeries(item, index, chartType, defaultType, effects.pulse)
+    ),
+    merged,
+    chartType
   );
   for (const item of series) item.actions = { ...actions, ...item.actions };
   const ahead = chartType === "line" ? aheadOf(series) : void 0;
@@ -8598,6 +8929,7 @@ var readConfig = (input) => {
     );
   }
   series.push(...comparisons(series, chartType, graphSpan));
+  earlierOperands(series);
   series.push(...uppers(merged, series, chartType));
   if (raw.mark_areas !== void 0 && !Array.isArray(raw.mark_areas)) {
     throw new Error("mark_areas must be a list");
@@ -8860,7 +9192,7 @@ var threshold = {
   ),
   anyOf: [{ required: ["value"] }, { required: ["entity"] }]
 };
-var groupBy = object({
+var groupBy2 = object({
   func: { enum: [...FUNCS, "raw"] },
   duration,
   fill: { enum: [...FILLS, null] }
@@ -8919,6 +9251,12 @@ var seriesShow = object({
 });
 var SERIES = {
   entity: entityOrStatistic,
+  id: {
+    type: "string",
+    pattern: String.raw`^(?!(?:min|max|abs)$)[\p{L}_][\p{L}\p{N}_]*$`,
+    errorMessage: "Use one word of letters, digits and _, such as price; not min, max or abs."
+  },
+  formula: { type: "string" },
   name: entityName,
   attribute: { type: "string" },
   type: { enum: [...SERIES_TYPES] },
@@ -8942,7 +9280,7 @@ var SERIES = {
     anyOf: [earlier, compare, list({ anyOf: [earlier, compare] })],
     errorMessage: earlier.errorMessage
   },
-  group_by: groupBy,
+  group_by: groupBy2,
   history_only: flag,
   statistics: { anyOf: [flag, statistics] },
   transform: code,
@@ -9163,7 +9501,11 @@ var SCHEMA = {
       else: { required: ["series"] }
     },
     series_options: object(SERIES),
-    series: { allOf: [ref("series_options")], required: ["entity"] },
+    series: {
+      allOf: [ref("series_options")],
+      anyOf: [{ required: ["entity"] }, { required: ["formula"] }],
+      errorMessage: "Give each series an entity or a formula."
+    },
     preset,
     preset_config: object({
       ...except(CARD, "type", "series", "range_selector", "energy_date_selection"),
@@ -9239,7 +9581,7 @@ var distance = (a, b) => {
   return previous[b.length] ?? 0;
 };
 var plain = (word) => word.toLowerCase().replace(/[-_\s]/g, "");
-var within = (short, long) => {
+var within2 = (short, long) => {
   let at = 0;
   for (const letter of long) if (letter === short[at]) at += 1;
   return at === short.length;
@@ -9259,7 +9601,7 @@ var closest = (word, options) => {
   }
   return best ?? options.find((option) => wanted.length >= 4 && plain(option).startsWith(wanted)) ?? options.find((option) => {
     const short = plain(option);
-    return short.length >= 3 && wanted.startsWith(short.slice(0, 1)) && within(short, wanted);
+    return short.length >= 3 && wanted.startsWith(short.slice(0, 1)) && within2(short, wanted);
   });
 };
 var suggestion = (word, options) => {
@@ -9360,7 +9702,7 @@ var Validator = class {
       return [{ path, message: schema.errorMessage ?? message }];
     }
     if (typeof value === "string" && schema.pattern) {
-      if (!new RegExp(schema.pattern).test(value)) {
+      if (!new RegExp(schema.pattern, "u").test(value)) {
         const message = schema.patternErrorMessage ?? "is not valid";
         return [{ path, message: `${shown(value)}: ${message}` }];
       }
@@ -9464,7 +9806,8 @@ var whereSaid = (message, config) => {
   const [own = message] = message.split(": ");
   const series = Array.isArray(config.series) ? config.series : [];
   const index = series.findIndex((item2) => {
-    const entity2 = item2?.entity;
+    const given = item2;
+    const entity2 = given?.entity ?? given?.formula;
     return typeof entity2 === "string" && own.includes(` of ${entity2}`);
   });
   if (index < 0) {

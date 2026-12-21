@@ -1,5 +1,5 @@
 import { firstWeekday, type HassEntity, type HomeAssistant } from "../ha";
-import { isZero } from "../duration";
+import { calendarDuration, isZero, type Duration } from "../duration";
 import type { Span } from "../span";
 import type {
   ChartType,
@@ -40,7 +40,13 @@ export interface HistorySource {
 
 export type Source =
   | HistorySource
-  | { kind: "points"; points: Point[]; filling?: Point }
+  | {
+      kind: "points";
+      points: Point[];
+      filling?: Point;
+      grid?: { duration: Duration; adds: boolean };
+    }
+  | { kind: "formula" }
   | { kind: "band"; lower: Point[]; upper: Point[]; conditions?: Condition[] }
   | { kind: "boxes"; boxes: Box[] }
   | { kind: "forecast"; points: Point[]; conditions?: Condition[] }
@@ -236,6 +242,8 @@ export const loadSeries = async (
   const { start: from, end: to } = offsetSpan(span, series.offset);
   const shown = shownAt(series, span);
 
+  if (series.formula) return { kind: "formula" };
+
   if (series.dataAttribute) return { kind: "attribute" };
 
   if (series.forecast) {
@@ -319,6 +327,10 @@ export const loadSeries = async (
       return {
         kind: "points",
         points: shiftPoints(points, shown),
+        grid: {
+          duration: PERIODS[periodOf(rows, statistics.period)],
+          adds: statistics.type === "change",
+        },
         ...(filling ? { filling } : {}),
       };
     }
@@ -327,6 +339,7 @@ export const loadSeries = async (
   if (
     SINGLE_VALUE.has(chartType) &&
     !past &&
+    !series.everyPoint &&
     (series.aggregate ?? "last") === "last" &&
     !series.groupBy &&
     isZero(series.offset)
@@ -354,6 +367,21 @@ export const loadSeries = async (
 };
 
 const HOUR = 3_600_000;
+const PERIODS: Readonly<Record<StatPeriod, Duration>> = {
+  "5minute": calendarDuration("5min"),
+  hour: calendarDuration("1h"),
+  day: calendarDuration("1d"),
+  week: calendarDuration("1w"),
+  month: calendarDuration("1month"),
+};
+
+const periodOf = (rows: readonly StatisticRow[], period: StatPeriod): StatPeriod => {
+  const [row] = rows;
+  if (period !== "5minute" || !row) return period;
+  const length = statisticTime(row, "end") - statisticTime(row, "start");
+  return length >= HOUR ? "hour" : period;
+};
+
 const FILLED_BY_HOUR: ReadonlySet<StatPeriod> = new Set(["day", "week", "month"]);
 
 const fillingBucket = async (
@@ -490,6 +518,12 @@ const search = <T>(
 
 const timeOfPoint = (point: Point): number => point[0];
 
+export const within = (points: readonly Point[], from: number, to: number): Point[] =>
+  points.slice(
+    search(points, timeOfPoint, from, false),
+    search(points, timeOfPoint, to, false),
+  );
+
 export const clip = (points: readonly Point[], start: number, end: number): Point[] => {
   const from = search(points, timeOfPoint, start, false);
   const to = search(points, timeOfPoint, end, true);
@@ -569,7 +603,7 @@ const historyPoints = (
   return points;
 };
 
-const lastValue = (points: readonly Point[]): number | null => {
+export const lastValue = (points: readonly Point[]): number | null => {
   for (let index = points.length - 1; index >= 0; index--) {
     const value = points[index]?.[1];
     if (value !== null && value !== undefined) return value;
@@ -577,7 +611,7 @@ const lastValue = (points: readonly Point[]): number | null => {
   return null;
 };
 
-const firstValue = (points: readonly Point[]): number | null => {
+export const firstValue = (points: readonly Point[]): number | null => {
   let first: number | null = null;
   for (const [, value] of points) {
     if (value === null) continue;
@@ -587,7 +621,7 @@ const firstValue = (points: readonly Point[]): number | null => {
   return null;
 };
 
-interface ComputeContext {
+export interface ComputeContext {
   hass: HomeAssistant;
   start: number;
   end: number;
@@ -659,6 +693,8 @@ const valuesFrom = (
 ): Computed => {
   const { hass, start, end, now, chartType, upTo } = context;
   const entity = hass.states[series.entity];
+
+  if (source.kind === "formula") return { points: [], value: null, first: null };
 
   if (source.kind === "state") {
     const value = currentValue(series, hass);

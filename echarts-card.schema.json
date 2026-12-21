@@ -728,8 +728,20 @@
           "type": "string",
           "pattern": "^[a-z0-9_]+[.:][a-z0-9_]+$",
           "patternErrorMessage": "Use an entity id such as sensor.power, or a statistic's such as opower:energy.",
-          "description": "An entity, or a statistic without one, such as opower:energy. Required.",
-          "markdownDescription": "An entity, or a [statistic without one](https://github.com/maciejparol/ha-echarts-card#statistics-without-an-entity), such as `opower:energy`.\n\nRequired."
+          "description": "An entity, or a statistic without one, such as opower:energy. Not with a formula. Required.",
+          "markdownDescription": "An entity, or a [statistic without one](https://github.com/maciejparol/ha-echarts-card#statistics-without-an-entity), such as `opower:energy`. Not with a `formula`.\n\nRequired."
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^(?!(?:min|max|abs)$)[\\p{L}_][\\p{L}\\p{N}_]*$",
+          "errorMessage": "Use one word of letters, digits and _, such as price; not min, max or abs.",
+          "description": "A name for this series in formulas: one word, such as price.",
+          "markdownDescription": "A name for this series in formulas: one word, such as `price`."
+        },
+        "formula": {
+          "type": "string",
+          "description": "Instead of an entity: a calculation from other series, such as energy * price.",
+          "markdownDescription": "Instead of an `entity`: a [calculation from other series](https://github.com/maciejparol/ha-echarts-card#calculations-between-series), such as `energy * price`."
         },
         "name": {
           "anyOf": [
@@ -1674,9 +1686,19 @@
           "$ref": "#/definitions/series_options"
         }
       ],
-      "required": [
-        "entity"
-      ]
+      "anyOf": [
+        {
+          "required": [
+            "entity"
+          ]
+        },
+        {
+          "required": [
+            "formula"
+          ]
+        }
+      ],
+      "errorMessage": "Give each series an entity or a formula."
     },
     "preset": {
       "type": "object",
@@ -2117,6 +2139,14 @@
           "type": "string",
           "pattern": "^[a-z0-9_]+[.:][a-z0-9_]+$",
           "patternErrorMessage": "Use an entity id such as sensor.power, or a statistic's such as opower:energy."
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^(?!(?:min|max|abs)$)[\\p{L}_][\\p{L}\\p{N}_]*$",
+          "errorMessage": "Use one word of letters, digits and _, such as price; not min, max or abs."
+        },
+        "formula": {
+          "type": "string"
         },
         "name": {
           "anyOf": [

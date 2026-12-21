@@ -601,7 +601,9 @@ preset's `config` stay with the card they are written in, except its
 
 | Option                                           | Default           | Description                                                                                                                                                                                                                                                                                                     |
 | ------------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entity`                                         | **required**      | An entity, or a [statistic without one](#statistics-without-an-entity), such as `opower:energy`.                                                                                                                                                                                                                |
+| `entity`                                         | **required**      | An entity, or a [statistic without one](#statistics-without-an-entity), such as `opower:energy`. Not with a `formula`.                                                                                                                                                                                          |
+| `formula`                                        |                   | Instead of an `entity`: a [calculation from other series](#calculations-between-series), such as `energy * price`.                                                                                                                                                                                              |
+| `id`                                             |                   | A name for this series in formulas: one word, such as `price`.                                                                                                                                                                                                                                                  |
 | `name`                                           | friendly name     | A text, or parts as in Home Assistant's own cards, e.g. `[{ type: area }, { type: entity }]`. See [names](#names-from-home-assistant).                                                                                                                                                                          |
 | `attribute`                                      |                   | Show an attribute instead of the state.                                                                                                                                                                                                                                                                         |
 | `type`                                           | `line`            | `line`, `area`, `column`, `scatter`, `band` (minimum to maximum, from statistics) or `boxplot` (a box per day, or per `group_by.duration`).                                                                                                                                                                     |
@@ -924,6 +926,7 @@ configurations it writes work.
   and the like, read again whenever the entity changes.
 - **The forecast of a weather entity**, in `forecast`, loaded again every
   `update_interval`.
+- **Other series**, in a `formula`.
 - **Your own JavaScript**, in `data_generator`.
 
 Everything runs in your browser; the card sends nothing anywhere else.
@@ -1090,6 +1093,69 @@ series:
   - entity: sensor.outdoor_temperature
     name: Mean
     statistics: { type: mean, period: day }
+```
+
+### Calculations between series
+
+What each hour cost, from a meter and a price that changes:
+
+```yaml
+type: custom:echarts-card
+title: Cost today
+graph_span: 24h
+span: { start: day }
+series:
+  - entity: sensor.energy
+    id: energy
+    statistics: { type: change, period: hour }
+    show: { in_chart: false, in_header: false }
+  - entity: sensor.electricity_price
+    id: price
+    show: { in_chart: false, in_header: false }
+  - formula: energy * price
+    name: Cost
+    unit: EUR
+    type: column
+    aggregate: sum
+```
+
+Give the series you calculate with an `id`, and use the ids in the `formula` of
+another, with `+`, `-`, `*`, `/`, brackets, numbers, and `min(a, b)`,
+`max(a, b)` and `abs(a)`. A formula can use the series of another formula. It
+has no entity, so set its `name` and `unit`.
+
+- **Statistics and `group_by`** come in hours or days, and so does the
+  formula. Anything else, such as the price above, is averaged over each of
+  them, by how long each value lasted. If the lengths differ, the longest
+  counts: changes and sums are added up, others averaged. For costs, keep the
+  energy hourly, and add up days with `group_by: { func: sum, duration: 1d }`
+  on the formula.
+- **States** alone are calculated anew whenever one of them changes.
+- **In donuts, gauges and other charts of one value**, the formula takes the
+  values the series show. With `aggregate` or `group_by`, it is calculated
+  over time first.
+
+Where a value is missing, or divided by zero, there is a gap. `compare` works
+too; the header tells the change so far if the formula's values are shorter
+than a day. `statistics`, `offset`, `transform` and the like go on the series
+that the formula uses. Not for timelines and wind roses.
+
+The rest of the house, as what no other meter covers:
+
+```yaml
+type: custom:echarts-card
+chart_type: donut
+series:
+  - entity: sensor.power
+    id: house
+    show: { in_chart: false }
+  - entity: sensor.heat_pump_power
+    id: heat_pump
+  - entity: sensor.ev_charger_power
+    id: car
+  - formula: max(house - heat_pump - car, 0)
+    name: The rest
+    unit: W
 ```
 
 ### A band between two entities

@@ -6,7 +6,7 @@ import { durations, extent } from "./stats";
 const MAX_BUCKETS = 50_000;
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
-const ADDITIVE: ReadonlySet<Func> = new Set([
+export const ADDITIVE: ReadonlySet<Func> = new Set([
   "sum",
   "count",
   "delta",

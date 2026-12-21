@@ -120,7 +120,8 @@ const whereSaid = (message: string, config: Record<string, unknown>): Path => {
   const [own = message] = message.split(": ");
   const series = Array.isArray(config.series) ? (config.series as unknown[]) : [];
   const index = series.findIndex((item) => {
-    const entity = (item as { entity?: unknown } | null)?.entity;
+    const given = item as { entity?: unknown; formula?: unknown } | null;
+    const entity = given?.entity ?? given?.formula;
     return typeof entity === "string" && own.includes(` of ${entity}`);
   });
   if (index < 0) {

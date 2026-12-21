@@ -129,6 +129,11 @@ export const en = {
   "editor.color_threshold": "Colors by value",
   "editor.threshold_entity_help":
     "Instead of a value: the color starts at the current value of this entity.",
+  "editor.formula": "Formula",
+  "editor.formula_help":
+    "Instead of an entity: a calculation from other series by their ids, such as energy * price.",
+  "editor.series_id": "Id",
+  "editor.series_id_help": "A short name for formulas, such as price.",
   "editor.upper": "Band up to another entity",
   "editor.upper_entity": "Upper entity",
   "editor.upper_help":
