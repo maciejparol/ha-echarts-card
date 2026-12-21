@@ -590,7 +590,7 @@ the other.
 | `data_keys`                                      | found             | The keys of the time and the value in each item of that list: `{ time: start, value: price }`.                                                                                                                                                                                                                  |
 | `invert`                                         | `false`           | Negate the values.                                                                                                                                                                                                                                                                                              |
 | `float_precision`                                | the entity's      | Decimals shown.                                                                                                                                                                                                                                                                                                 |
-| `color_threshold`                                |                   | A list of `{ value, color }`: the color from each value up. A `name` names the range for time in range.                                                                                                                                                                                                         |
+| `color_threshold`                                |                   | A list of `{ value, color }`: the color from each value up. An `entity` instead of the `value` follows [another entity](#colors-that-follow-another-entity). A `name` names the range for time in range.                                                                                                        |
 | `aggregate`                                      | latest            | The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window.                                                                                                                                                                                                      |
 | `min`, `max`                                     | `0`, `100`        | The range of gauges and radars.                                                                                                                                                                                                                                                                                 |
 | `source`                                         |                   | Sankeys: the node this series flows from. Treemaps and sunbursts: the group it belongs to, or a list of groups from the top down.                                                                                                                                                                               |
@@ -1128,6 +1128,37 @@ was 80% of the time. Each value counts for as long as it held, so a sensor
 that reports more often when it changes does not tip the scales; columns
 count alike. All three hide with the series when you click it in the
 legend, and the tooltip adds the average at the cursor.
+
+### Colors that follow another entity
+
+```yaml
+type: custom:echarts-card
+series:
+  - entity: sensor.living_room_temperature
+    color_threshold:
+      - { value: 0, color: "#3B82F6" }
+      - { entity: climate.living_room, attribute: temperature, color: "#EF4444" }
+```
+
+A threshold takes a `value`, or an `entity` and, if needed, its `attribute`.
+`transform` changes what it reads, such as to 80% of a limit:
+
+```yaml
+type: custom:echarts-card
+chart_type: gauge
+series:
+  - entity: sensor.power
+    max: 5000
+    color_threshold:
+      - { value: 0, color: "#10B981" }
+      - entity: input_number.power_limit
+        transform: return x * 0.8;
+        color: "#F59E0B"
+      - { entity: input_number.power_limit, color: "#EF4444" }
+```
+
+The whole chart takes the entity's current value, the past too. A threshold is
+left out while its entity has no number.
 
 ### Dashed and dotted lines
 

@@ -224,6 +224,25 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "limits",
+    title: "Colors that follow another entity",
+    description: "Red from the target temperature up, wherever the target is set.",
+    config: {
+      graph_span: "24h",
+      mark_lines: [{ entity: "input_number.target_temperature", color: "#EF4444" }],
+      series: [
+        {
+          entity: "sensor.living_room_temperature",
+          name: "Living room",
+          color_threshold: [
+            { value: 0, color: "#3B82F6" },
+            { entity: "input_number.target_temperature", color: "#EF4444" },
+          ],
+        },
+      ],
+    },
+  },
+  {
     id: "gauge",
     title: "Gauge",
     description: "A gradient arc whose color follows thresholds.",

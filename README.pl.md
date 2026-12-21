@@ -27,6 +27,8 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
 ## Co potrafi
 
 - **Boxploty** każdego dnia: kwartyle, mediana i skrajne wartości.
+- **Kolory według progów**, stałych albo z innej encji, np. temperatury zadanej
+  termostatu lub limitu mocy.
 - **Prognoza pogody** z encji `weather`: `forecast: hourly`, `daily` lub
   `twice_daily`, z temperaturą, opadami, wiatrem i innymi przez `attribute`.
 - **Ceny dynamiczne i prognozy** z listy w atrybucie (`data_attribute`, np.

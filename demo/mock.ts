@@ -150,6 +150,11 @@ const NUMERIC: Record<string, Numeric> = {
     stateClass: "measurement",
     value: (at) => 21.2 + 1.1 * wave(at, 18) + 0.6 * noise("living", at, 2 * HOUR),
   },
+  "input_number.target_temperature": {
+    name: "Target",
+    unit: "°C",
+    value: () => 21.5,
+  },
   "sensor.outdoor_temperature": {
     name: "Outdoor",
     unit: "°C",

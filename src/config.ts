@@ -47,7 +47,9 @@ import {
   type SeriesConfig,
   type SeriesType,
   type SpanUnit,
+  type Limit,
   type Threshold,
+  type ThresholdConfig,
   type Transform,
 } from "./types";
 
@@ -155,22 +157,41 @@ const compileGenerator = (code: string, entity: string): Generator =>
     );
   }) as Generator;
 
-const thresholds = (value: unknown, entity: string): Threshold[] => {
+const limitsOf = (value: unknown, entity: string): Limit[] => {
   if (value === undefined) return [];
   if (!Array.isArray(value))
     throw new Error(`color_threshold of ${entity} must be a list`);
-  return (value as Partial<Threshold>[])
-    .map((item) => {
-      const at = finite(item.value, `color_threshold value of ${entity}`);
-      if (at === undefined || typeof item.color !== "string") {
-        throw new Error(`Each color_threshold of ${entity} needs a value and a color`);
-      }
-      return item.name === undefined
-        ? { value: at, color: item.color }
-        : { value: at, color: item.color, name: show(item.name) };
+  return (value as Partial<ThresholdConfig>[]).map((item) => {
+    const at = finite(item.value, `color_threshold value of ${entity}`);
+    const source = item.entity === "" ? undefined : item.entity;
+    if ((at === undefined && source === undefined) || typeof item.color !== "string") {
+      throw new Error(
+        `Each color_threshold of ${entity} needs a color, and a value or an entity`,
+      );
+    }
+    if (source !== undefined && isStatistic(source)) {
+      needsEntity("color_threshold", source);
+    }
+    return {
+      value: at,
+      entity: source,
+      attribute: item.attribute === "" ? undefined : item.attribute,
+      transform: item.transform
+        ? compileTransform(item.transform, `color_threshold of ${entity}`)
+        : undefined,
+      color: item.color,
+      name: item.name === undefined ? undefined : show(item.name),
+    };
+  });
+};
+
+const thresholdsOf = (limits: readonly Limit[]): Threshold[] =>
+  limits
+    .flatMap(({ value, color, name }) => {
+      if (value === undefined) return [];
+      return [name === undefined ? { value, color } : { value, color, name }];
     })
     .sort((a, b) => a.value - b.value);
-};
 
 const positiveDuration = (
   value: string | undefined,
@@ -285,6 +306,7 @@ const normalizeSeries = (
   if (forecast && !entity.startsWith("weather.")) {
     throw new Error(`forecast needs a weather entity, not ${entity}`);
   }
+  const limits = limitsOf(raw.color_threshold, entity);
   const line = type === "line" || type === "area";
   const grouped =
     (raw.group_by?.func as string | undefined) === "raw" ? undefined : raw.group_by;
@@ -360,7 +382,8 @@ const normalizeSeries = (
     dataKeys: raw.data_keys ?? {},
     invert: raw.invert ?? false,
     precision: finite(raw.float_precision, `float_precision of ${entity}`),
-    thresholds: thresholds(raw.color_threshold, entity),
+    thresholds: thresholdsOf(limits),
+    limits: limits.some(({ value }) => value === undefined) ? limits : undefined,
     aggregate: oneOf(FUNCS, raw.aggregate, `aggregate of ${entity}`),
     min: finite(raw.min, `min of ${entity}`),
     max: finite(raw.max, `max of ${entity}`),

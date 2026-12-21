@@ -27,7 +27,7 @@ import {
   type RangeSelectorConfig,
   type SeriesChange,
   type SeriesConfig,
-  type Threshold,
+  type ThresholdConfig,
   type YAxisConfig,
 } from "../types";
 
@@ -178,14 +178,20 @@ const bound: Schema = {
 
 const func: Schema = { enum: [...FUNCS] };
 
-const threshold = object(
-  {
-    value: number,
-    color,
-    name: text,
-  } satisfies Props<Threshold>,
-  ["value", "color"],
-);
+const threshold: Schema = {
+  ...object(
+    {
+      value: number,
+      entity,
+      attribute: { type: "string" },
+      transform: code,
+      color,
+      name: text,
+    } satisfies Props<ThresholdConfig>,
+    ["color"],
+  ),
+  anyOf: [{ required: ["value"] }, { required: ["entity"] }],
+};
 
 const groupBy = object({
   func: { enum: [...FUNCS, "raw"] },

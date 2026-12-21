@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources f75e9f098cd038a7
+// Built by pnpm run tools from sources b7310e8bf71ce3ab
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7781,18 +7781,35 @@ ${code2}
 })();`
   );
 });
-var thresholds = (value, entity2) => {
+var limitsOf = (value, entity2) => {
   if (value === void 0) return [];
   if (!Array.isArray(value))
     throw new Error(`color_threshold of ${entity2} must be a list`);
   return value.map((item) => {
     const at = finite(item.value, `color_threshold value of ${entity2}`);
-    if (at === void 0 || typeof item.color !== "string") {
-      throw new Error(`Each color_threshold of ${entity2} needs a value and a color`);
+    const source = item.entity === "" ? void 0 : item.entity;
+    if (at === void 0 && source === void 0 || typeof item.color !== "string") {
+      throw new Error(
+        `Each color_threshold of ${entity2} needs a color, and a value or an entity`
+      );
     }
-    return item.name === void 0 ? { value: at, color: item.color } : { value: at, color: item.color, name: show(item.name) };
-  }).sort((a, b) => a.value - b.value);
+    if (source !== void 0 && isStatistic(source)) {
+      needsEntity("color_threshold", source);
+    }
+    return {
+      value: at,
+      entity: source,
+      attribute: item.attribute === "" ? void 0 : item.attribute,
+      transform: item.transform ? compileTransform(item.transform, `color_threshold of ${entity2}`) : void 0,
+      color: item.color,
+      name: item.name === void 0 ? void 0 : show(item.name)
+    };
+  });
 };
+var thresholdsOf = (limits) => limits.flatMap(({ value, color: color2, name }) => {
+  if (value === void 0) return [];
+  return [name === void 0 ? { value, color: color2 } : { value, color: color2, name }];
+}).sort((a, b) => a.value - b.value);
 var positiveDuration = (value, what) => {
   if (value === void 0) return void 0;
   const ms = parseDuration(value);
@@ -7886,6 +7903,7 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
   if (forecast && !entity2.startsWith("weather.")) {
     throw new Error(`forecast needs a weather entity, not ${entity2}`);
   }
+  const limits = limitsOf(raw.color_threshold, entity2);
   const line = type === "line" || type === "area";
   const grouped = raw.group_by?.func === "raw" ? void 0 : raw.group_by;
   const groupBy2 = grouped && {
@@ -7941,7 +7959,8 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     dataKeys: raw.data_keys ?? {},
     invert: raw.invert ?? false,
     precision: finite(raw.float_precision, `float_precision of ${entity2}`),
-    thresholds: thresholds(raw.color_threshold, entity2),
+    thresholds: thresholdsOf(limits),
+    limits: limits.some(({ value }) => value === void 0) ? limits : void 0,
     aggregate: oneOf(FUNCS, raw.aggregate, `aggregate of ${entity2}`),
     min: finite(raw.min, `min of ${entity2}`),
     max: finite(raw.max, `max of ${entity2}`),
@@ -8351,14 +8370,20 @@ var bound = {
   errorMessage: 'Use a number, "~10", "|+2|" or auto.'
 };
 var func = { enum: [...FUNCS] };
-var threshold = object(
-  {
-    value: number,
-    color,
-    name: text
-  },
-  ["value", "color"]
-);
+var threshold = {
+  ...object(
+    {
+      value: number,
+      entity,
+      attribute: { type: "string" },
+      transform: code,
+      color,
+      name: text
+    },
+    ["color"]
+  ),
+  anyOf: [{ required: ["value"] }, { required: ["entity"] }]
+};
 var groupBy = object({
   func: { enum: [...FUNCS, "raw"] },
   duration,
