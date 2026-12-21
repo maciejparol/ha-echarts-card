@@ -11,6 +11,8 @@ const chart = vi.hoisted(() => ({
   resize: vi.fn(),
   dispose: vi.fn(),
   on: vi.fn(),
+  onSelect: vi.fn(),
+  select: vi.fn(),
   onMove: vi.fn(),
   setGroup: vi.fn(),
 }));

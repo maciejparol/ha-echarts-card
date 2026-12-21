@@ -1,9 +1,11 @@
 import { durations, linearFit, movingAverage, weightedQuantiles } from "../data/stats";
 import { valuesOf } from "../data/aggregate";
 import type { Computed } from "../data/series";
+import { statOf } from "../data/summary";
+import type { Key } from "../localize";
 import { alpha } from "../theme";
 import type { Track } from "../tracks";
-import type { Point, Series } from "../types";
+import type { Point, Series, Stat } from "../types";
 import { formatSeriesValue, lineData, type BuildContext, type Json } from "./common";
 
 const HOUR = 3_600_000;
@@ -22,7 +24,7 @@ const tag = (context: BuildContext, color: string): Json => ({
 
 export const averageId = (series: Series): string => `${series.id}-average`;
 
-const sampled = (series: Series): boolean =>
+export const sampled = (series: Series): boolean =>
   series.type === "line" || series.type === "area";
 
 export const trendOf = (
@@ -41,6 +43,22 @@ export const trendOf = (
     to: [last, at(last)],
     slopePerMs: fit.slope / HOUR,
   };
+};
+
+const STAT_TEXT: Readonly<Partial<Record<Stat, Key>>> = {
+  min: "min",
+  max: "max",
+  avg: "mean",
+  time_avg: "mean",
+  median: "median",
+  sum: "total",
+  diff: "change",
+  range: "range",
+};
+
+export const statLabel = ({ t }: Pick<BuildContext, "t">, stat: Stat): string => {
+  const key = STAT_TEXT[stat];
+  return key ? t(key) : `P${stat.slice(1)}`;
 };
 
 const percentileValues = (
@@ -178,6 +196,35 @@ export const overlayItems = (
               data: [[{ yAxis: low }, { yAxis: high }]],
             }
           : undefined,
+    });
+  }
+
+  const drawn = series.stack === undefined && !computed.upper && !computed.boxes;
+  const lines = (drawn ? series.show.chart_stats : []).flatMap((stat) => {
+    const value = statOf(computed, stat, Math.min(now, span.end), sampled(series));
+    return value === null ? [] : [{ yAxis: value, name: statLabel(context, stat) }];
+  });
+  if (lines.length) {
+    items.push({
+      id: `${series.id}-stats`,
+      name,
+      type: "line",
+      yAxisIndex,
+      data: [],
+      silent: true,
+      markLine: {
+        silent: true,
+        symbol: ["none", "none"],
+        animation: false,
+        lineStyle: { color: alpha(color, 0.8), type: [6, 4], width: 1 },
+        data: lines,
+        label: {
+          position: "insideEndTop",
+          ...tag(context, color),
+          formatter: (params: { name?: string; value?: unknown }) =>
+            `${params.name ?? ""}  ${formatSeriesValue(context, index, Number(params.value))}`,
+        },
+      },
     });
   }
   return items;

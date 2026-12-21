@@ -6,12 +6,14 @@ import {
   NO_TIME,
   optionalDuration,
   parseDuration,
+  type Duration,
 } from "./duration";
 import { DEFAULT_COLLECTION } from "./energy";
 import { isStatistic, type EntityName, type NamePart } from "./ha";
 import { mergeSeries } from "./merge";
 import { unreadable } from "./pattern";
-import { builtIn, BUILT_IN_NAMES, presetConfig } from "./range";
+import { builtIn, BUILT_IN_NAMES, CALENDAR_PRESET, presetConfig } from "./range";
+import type { Turn } from "./together";
 import {
   ALIGNS,
   CHART_ALIASES,
@@ -32,7 +34,10 @@ import {
   STACK_TYPES,
   STAT_PERIODS,
   STAT_TYPES,
+  STATS,
+  LEVELS,
   type CardConfig,
+  type CompareConfig,
   type ChartType,
   type Config,
   type Extremas,
@@ -47,6 +52,7 @@ import {
   type SeriesConfig,
   type SeriesType,
   type SpanUnit,
+  type Stat,
   type Limit,
   type Threshold,
   type ThresholdConfig,
@@ -230,11 +236,20 @@ const dashOf = (raw: unknown, entity: string): Series["strokeDash"] => {
   return Array.isArray(raw) ? lengths : lengths[0];
 };
 
-const compareOf = (raw: SeriesConfig["compare"], entity: string): Series["compare"] => {
-  if (raw === undefined) return undefined;
+const SPANS = /^\s*[+-]?\s*(\d+)\s*spans?\s*$/i;
+
+const compareOf = (
+  raw: string | CompareConfig,
+  entity: string,
+): Series["compares"][number] => {
   const { offset, name, color } = typeof raw === "object" ? raw : { offset: raw };
   if (offset === undefined) {
     throw new Error(`compare of ${entity} needs an offset, such as 1d`);
+  }
+  const spans = SPANS.exec(offset)?.[1];
+  if (spans !== undefined) {
+    if (Number(spans) === 0) throw new Error(`compare of ${entity} must not be zero`);
+    return { spans: Number(spans), name, color };
   }
   const given = calendarDuration(offset);
   const length = lengthOf(given);
@@ -244,13 +259,41 @@ const compareOf = (raw: SeriesConfig["compare"], entity: string): Series["compar
 
 const COMPARABLE = new Set<SeriesType>(["line", "area", "column", "scatter"]);
 
-const comparisons = (series: Series[], chartType: ChartType): Series[] => {
+const statsOf = (
+  raw: string | string[] | undefined,
+  known: readonly string[],
+  what: string,
+): Stat[] =>
+  (raw === undefined ? [] : [raw].flat()).map((stat) => {
+    const share = /^p(\d+(?:\.\d+)?)$/.exec(show(stat))?.[1];
+    if (known.includes(stat) || (share !== undefined && Number(share) <= 100)) {
+      return stat as Stat;
+    }
+    throw new Error(
+      `Invalid ${what} "${show(stat)}"; use any of: ${known.join(", ")}, or a percentile such as p95`,
+    );
+  });
+
+const comparisons = (
+  series: Series[],
+  chartType: ChartType,
+  graphSpan: Duration,
+): Series[] => {
   if (chartType !== "line") return [];
   return series
-    .filter((item) => item.compare && !item.forecast && COMPARABLE.has(item.type))
-    .map((item, position): Series => {
+    .filter((item) => !item.forecast && COMPARABLE.has(item.type))
+    .flatMap((item) => item.compares.map((given, rank) => ({ item, given, rank })))
+    .map(({ item, given, rank }, position): Series => {
       const index = series.length + position;
-      const compare = item.compare ?? { duration: NO_TIME };
+      const { spans = 0, name, color } = given;
+      const compare = {
+        duration: given.duration ?? {
+          months: graphSpan.months * spans,
+          ms: graphSpan.ms * spans,
+        },
+        name,
+        color,
+      };
       return {
         ...item,
         index,
@@ -262,7 +305,10 @@ const comparisons = (series: Series[], chartType: ChartType): Series[] => {
         thresholds: [],
         trendline: false,
         role: "compare",
+        compares: [],
+        compare,
         compareOf: item.index,
+        compareRank: rank,
         show: {
           ...item.show,
           in_header: false,
@@ -427,7 +473,9 @@ const normalizeSeries = (
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
     offset: optionalDuration(raw.offset),
-    compare: compareOf(raw.compare, entity),
+    compares: (raw.compare === undefined ? [] : [raw.compare].flat()).map((item) =>
+      compareOf(item, entity),
+    ),
     groupBy,
     statistics,
     historyOnly: raw.history_only === true && !ranges && !(bare && !raw.data_generator),
@@ -472,6 +520,8 @@ const normalizeSeries = (
       extremas: extremasOf(show.extremas, entity),
       datalabels: show.datalabels ?? false,
       pulse: show.pulse ?? (pulse && line),
+      header_stats: statsOf(show.header_stats, STATS, `show.header_stats of ${entity}`),
+      chart_stats: statsOf(show.chart_stats, LEVELS, `show.chart_stats of ${entity}`),
     },
     echarts: raw.echarts,
     actions: parseActions(raw, entity),
@@ -522,9 +572,9 @@ const periodOf = (raw: unknown, name: string): Preset["period"] => {
 
 const presetOf = (raw: string | Partial<PresetConfig>): Preset => {
   if (typeof raw === "string") {
-    if (builtIn(raw)) return { name: raw };
+    if (raw === CALENDAR_PRESET || builtIn(raw)) return { name: raw };
     throw new Error(
-      `range_selector has no preset "${raw}"; use one of: ${BUILT_IN_NAMES.join(", ")}, last_ and a duration such as last_24h, or a name with a config`,
+      `range_selector has no preset "${raw}"; use one of: ${BUILT_IN_NAMES.join(", ")}, ${CALENDAR_PRESET}, last_ and a duration such as last_24h, or a name with a config`,
     );
   }
   const { name, label, icon, range_label: period, config } = raw;
@@ -557,7 +607,7 @@ const navigationOf = (given: RangeSelectorConfig): RangeSelector["navigation"] =
   return { step: by, showRange: showRange ?? true, max };
 };
 
-const rangeOf = (raw: CardConfig): RangeSelector | undefined => {
+const rangeOf = (raw: CardConfig, bar: boolean): RangeSelector | undefined => {
   const given = raw.range_selector;
   if (!given) return undefined;
   if (!Array.isArray(given.presets)) {
@@ -573,6 +623,10 @@ const rangeOf = (raw: CardConfig): RangeSelector | undefined => {
   if (twice !== undefined) {
     throw new Error(`range_selector has two presets named "${twice}"`);
   }
+  const shared = given.shared ?? bar;
+  if (shared && raw.group === undefined) {
+    throw new Error("shared of range_selector needs a group, the same on every card");
+  }
   const chosen = given.default === undefined ? first : show(given.default);
   if (!names.includes(chosen)) {
     throw new Error(
@@ -586,6 +640,7 @@ const rangeOf = (raw: CardConfig): RangeSelector | undefined => {
     align: oneOf(RANGE_ALIGNS, given.align, "align of range_selector") ?? "end",
     first: chosen,
     adapt: given.adapt_period ?? true,
+    shared,
     navigation: navigationOf(given),
     presets,
   };
@@ -625,7 +680,13 @@ const readConfig = (input: unknown): Config => {
   if (energyDashboard && chartType !== "sankey") {
     throw new Error("energy_dashboard needs chart_type: sankey");
   }
-  if (!Array.isArray(raw.series) && !energyDashboard) {
+  const bar =
+    !energyDashboard &&
+    raw.group !== undefined &&
+    (raw.range_selector?.presets?.length ?? 0) > 0 &&
+    (raw.series === undefined ||
+      (Array.isArray(raw.series) && raw.series.length === 0));
+  if (!Array.isArray(raw.series) && !energyDashboard && !bar) {
     throw new Error(
       "Add at least one entry under series, such as - entity: sensor.power",
     );
@@ -645,7 +706,21 @@ const readConfig = (input: unknown): Config => {
     normalizeSeries(item, index, chartType, defaultType, effects.pulse),
   );
   for (const item of series) item.actions = { ...actions, ...item.actions };
-  series.push(...comparisons(series, chartType));
+  const ahead = chartType === "line" ? aheadOf(series) : undefined;
+  const graphSpan = calendarDuration(
+    raw.graph_span ??
+      ahead?.length ??
+      (energyDashboard ? "1d" : DEFAULT_SPAN[chartType]),
+  );
+  if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
+  const following = raw.energy_date_selection === true;
+  const spans = series.find(({ compares }) => compares.some((one) => one.spans));
+  if (following && spans) {
+    throw new Error(
+      `compare of ${spans.entity} needs a duration such as 1d with energy_date_selection, not a span`,
+    );
+  }
+  series.push(...comparisons(series, chartType, graphSpan));
   series.push(...uppers(merged, series, chartType));
 
   if (raw.mark_areas !== undefined && !Array.isArray(raw.mark_areas)) {
@@ -697,13 +772,6 @@ const readConfig = (input: unknown): Config => {
     };
   });
 
-  const ahead = chartType === "line" ? aheadOf(series) : undefined;
-  const graphSpan = calendarDuration(
-    raw.graph_span ??
-      ahead?.length ??
-      (energyDashboard ? "1d" : DEFAULT_SPAN[chartType]),
-  );
-  if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
   const today = energyDashboard && raw.graph_span === undefined;
   const span =
     raw.span ?? (ahead ? { start: ahead.start } : today ? { start: "day" } : {});
@@ -714,13 +782,13 @@ const readConfig = (input: unknown): Config => {
   );
 
   const header = raw.header ?? {};
-  const showStates = header.show_states ?? chartType === "line";
+  const showStates = header.show_states ?? (chartType === "line" && !bar);
   const headerMode = oneOf(HEADER_MODES, header.mode, "mode of header") ?? "stacked";
   const title = raw.title;
   const heading = header.title ?? title;
   const rowsHeight =
     chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
-  const range = rangeOf(raw);
+  const range = rangeOf(raw, bar);
   if (range && raw.energy_date_selection === true) {
     throw new Error("Use either range_selector or energy_date_selection");
   }
@@ -741,6 +809,7 @@ const readConfig = (input: unknown): Config => {
       offset: optionalDuration(span.offset),
     },
     range,
+    bar,
     updateIntervalMs,
     height: cssSize(
       raw.height,
@@ -765,7 +834,8 @@ const readConfig = (input: unknown): Config => {
       mode: headerMode,
       showStates,
       colorize: header.colorize_states ?? true,
-      showTrend: header.show_trend ?? headerMode !== "compact",
+      showTrend: Boolean(header.show_trend ?? headerMode !== "compact"),
+      trendOver: header.show_trend === "window" ? "window" : "compare",
     },
     show: {
       legend: raw.show?.legend,
@@ -805,13 +875,28 @@ export const withPreset = (
     if (shown.energy) {
       throw new Error("use either range_selector or energy_date_selection");
     }
-    return { ...shown, range };
+    const header = config.bar
+      ? { ...shown.header, show: shown.header.title !== undefined }
+      : shown.header;
+    return { ...shown, header, range, bar: config.bar };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`range_selector, preset ${preset.name}: ${reason}`, {
       cause: error,
     });
   }
+};
+
+export const followedConfig = (base: Config, turn: Turn): Config => {
+  const { preset, window } = turn;
+  const own = base.range?.presets.find(({ name }) => name === preset.name);
+  const adapt = turn.range.adapt && (turn.picked ?? builtIn(preset.name)) !== undefined;
+  const config = withPreset(
+    base,
+    { ...turn.range, adapt },
+    { name: preset.name, window, options: own?.options },
+  );
+  return { ...config, range: base.range, led: true };
 };
 
 export const normalizeConfig = (input: unknown): Config => {

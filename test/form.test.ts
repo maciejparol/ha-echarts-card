@@ -176,9 +176,9 @@ describe("options that can be written in more than one way", () => {
     [
       "compare",
       { compare: "1d" },
-      { compare: { offset: "1d" } },
-      { compare: { offset: "1d", name: "Yesterday" } },
-      { compare: { offset: "1d", name: "Yesterday" } },
+      { compare: [{ offset: "1d" }] },
+      { compare: [{ offset: "1d", name: "Yesterday" }] },
+      { compare: [{ offset: "1d", name: "Yesterday" }] },
     ],
     [
       "stroke_dash",
@@ -235,6 +235,13 @@ describe("options that can be written in more than one way", () => {
       { show: { extremas: "on" } },
       { show: { extremas: "max" } },
       { show: { extremas: "max" } },
+    ],
+    [
+      "show.header_stats",
+      { show: { header_stats: "min" } },
+      { show: { header_stats: ["min"] } },
+      { show: { header_stats: ["min", "p95"] } },
+      { show: { header_stats: ["min", "p95"] } },
     ],
     [
       "stack_group",

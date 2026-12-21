@@ -39,6 +39,7 @@ describe("the presets of range_selector", () => {
       align: "end",
       first: "today",
       adapt: true,
+      shared: false,
       navigation: undefined,
       presets: [{ name: "today" }, { name: "last_7d" }],
     });

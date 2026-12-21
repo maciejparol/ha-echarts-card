@@ -208,6 +208,26 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "earlier",
+    title: "Compared with two periods",
+    description:
+      "Today's power over yesterday's and last week's, with the change so far in the header, and the lowest, average and highest of the day.",
+    config: {
+      title: "Power today",
+      graph_span: "24h",
+      span: { start: "day" },
+      series: [
+        {
+          entity: "sensor.power",
+          name: "Power",
+          type: "area",
+          compare: ["1span", "1w"],
+          show: { header_stats: ["min", "time_avg", "max"], chart_stats: ["time_avg"] },
+        },
+      ],
+    },
+  },
+  {
     id: "shares",
     title: "Shares of a whole",
     description:

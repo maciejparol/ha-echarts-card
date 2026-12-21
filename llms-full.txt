@@ -328,6 +328,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `range_selector.position` | one of top, header, bottom | `top` | `top`: above the chart, `header`: next to the title, or `bottom`: below the chart. |
 | `range_selector.align` | one of start, center, end | `end` | Where the presets go: `start`, `center` or `end`. |
 | `range_selector.adapt_period` | true or false | `true` | In line charts, the built-in presets give series with `statistics` or `group_by` buckets to suit the period. |
+| `range_selector.shared` | true or false | `false` | Share the period with the cards of the same `group`. See [one period for many cards](https://github.com/maciejparol/ha-echarts-card#one-period-for-many-cards). |
 | `update_interval` | duration | `15min` | How often to load what was recorded since. New states are added live in between, so it matters most for statistics and generators. |
 | `height` | CSS length | depends | In pixels, or any CSS length. In sections dashboards the card also follows the rows you give it. |
 | `renderer` | one of canvas, svg | `canvas` | `canvas`, or `svg` for crisper text on some screens. |
@@ -346,7 +347,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `header.size` | one of small, medium, large | `medium` | The title and the values `small`, `medium` or `large`. With `standard_format`, the title keeps its own size. |
 | `header.show_states` | true or false | `true` for `line` | Each series' value in the header. |
 | `header.colorize_states` | true or false | `true` | Values in the series' color. |
-| `header.show_trend` | true or false | auto | How much the value changed over the window: ▲ 1.2 °C. Shown unless `header.mode` is `compact`. |
+| `header.show_trend` | one of true, false, window | auto | How much the value changed over the window: ▲ 1.2 °C. With `compare`, against the same moment of the earlier period; `window` keeps to the window. Shown unless `header.mode` is `compact`. |
 | `show.legend` | true or false | auto | Shown for more than one series. |
 | `show.zoom` | one of true, false, on, off, slider | `false` | `true`: zoom with pinch or Ctrl + scroll and drag to pan. `slider`: also a slider below. Draws every point, for zooming in. |
 | `show.now_marker` | true or false | auto | A line at the current time; shown when the window reaches into the future. |
@@ -360,7 +361,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `effects.animation` | true or false | `true` | Off by itself, with the pulse, when the system asks for reduced motion. |
 | `effects.live_animation` | true or false | `false` | Lines and columns glide to each new value instead of being drawn there at once. Smoother, but [heavier for the processor](https://github.com/maciejparol/ha-echarts-card#faq). |
 | `hours_12` | true or false | your profile | Force a 12- or 24-hour clock. |
-| `group` | text |  | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment. |
+| `group` | text |  | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment. They can share [their period](https://github.com/maciejparol/ha-echarts-card#one-period-for-many-cards) too. |
 | `energy_date_selection` | true or false | `false` | On an Energy dashboard, show the period picked in its date picker instead of `graph_span`. See [below](https://github.com/maciejparol/ha-echarts-card#on-the-energy-dashboard). |
 | `collection_key` | text | the dashboard's | The date picker to follow, when it has a `collection_key` of its own: the same one as on the picker. |
 | `tap_action`, `hold_action`, `double_tap_action` | action | more info | [Actions](https://www.home-assistant.io/dashboards/actions/) for the title, and for every series that sets none of its own. |
@@ -398,6 +399,7 @@ The built-in presets take the place of the card's `graph_span` and `span`:
 | `today`, `this_week`, `this_month`, `this_year` | The whole day, week, month or year; what is still to come is empty |
 | `yesterday`, `last_week`, `last_month`, `last_year` | The one before |
 | `last_` and a duration, such as `last_24h`, `last_7d` | As much time, up to now |
+| `calendar` | Any days you pick; before that, the card's own window |
 
 Weeks start on the first day of the week in your Home Assistant profile.
 Weekly long-term statistics always start on Monday.
@@ -468,6 +470,32 @@ To follow the date picker of Home Assistant's Energy dashboard instead, use
 [`energy_date_selection`](https://github.com/maciejparol/ha-echarts-card#on-the-energy-dashboard). One card takes one or
 the other.
 
+### One period for many cards
+
+Cards with the same `group` share a period when their `range_selector` has
+`shared: true`; cards in the group without a `range_selector` follow. A card
+without `series` is a bar of its own that drives the others:
+
+```yaml
+type: custom:echarts-card
+group: energy
+range_selector:
+  presets: [today, this_week, this_month, calendar]
+  navigation: true
+---
+type: custom:echarts-card
+group: energy
+series:
+  - entity: sensor.energy
+    type: column
+    statistics: { type: change }
+```
+
+A `range_selector` that is not shared keeps its own period, and cards with
+`energy_date_selection` keep to the Energy dashboard's. The options in a
+preset's `config` stay with the card they are written in, except its
+`graph_span` and `span`.
+
 ### Series
 
 | Option | Type | Default | Description |
@@ -485,7 +513,7 @@ the other.
 | `unit` | text | the entity's |  |
 | `yaxis_id` | text |  | The `id` of the y-axis to use. |
 | `offset` | duration |  | Shift this series in time, e.g. `-1d` to compare with yesterday. |
-| `compare` | duration or mapping |  | Add this series from earlier, dashed, e.g. `1d` or `1w`; the tooltip tells the change. Or `{ offset, name, color }`. Charts over time only. |
+| `compare` | duration or spans or mapping or list of items |  | Add this series from earlier, dashed: `1d`, `1w`, or `1span` for the period before the one shown. Or `{ offset, name, color }`, or a list of them. The header and the tooltip tell the change. See [recipes](https://github.com/maciejparol/ha-echarts-card#today-against-yesterday). Charts over time only. |
 | `upper` | entity or statistic id or mapping |  | Fill a [band up to another entity](https://github.com/maciejparol/ha-echarts-card#a-band-between-two-entities), or `{ entity, attribute }`. Charts over time only. |
 | `tap_action`, `hold_action`, `double_tap_action` | action | the card's | [Actions](https://www.home-assistant.io/dashboards/actions/) for the series' value in the header and its data in the chart. |
 | `group_by.func` | one of avg, min, max, first, last, sum, median, delta, diff, count, time_avg, increase, raw | `avg` | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff`, `count`, `time_avg` or `increase`. See [below](https://github.com/maciejparol/ha-echarts-card#averages-over-time-and-counters). |
@@ -519,6 +547,8 @@ the other.
 | `show.extremas` | one of true, false, on, off, min, max, time, min+time, max+time | `false` | Mark the minimum and the maximum, with their values kept inside the plot. `min` or `max` marks only that one; `time`, `min+time` and `max+time` add when it was. |
 | `show.datalabels` | true or false | `false` | Write every value on the chart. |
 | `show.pulse` | true or false | `effects.pulse` |  |
+| `show.header_stats` | one of min, max, avg, time_avg, median, sum, diff, range or text or list of items |  | Values over the window under the state in the header: any of `min`, `max`, `avg`, `time_avg`, `median`, `sum`, `diff`, `range`, or a percentile such as `p95`. Bands have `min`, `max` and `range`. |
+| `show.chart_stats` | one of min, max, avg, time_avg, median or text or list of items |  | Lines across the chart at any of `min`, `max`, `avg`, `time_avg`, `median`, or a percentile such as `p95`. Not for stacks, bands and box plots. |
 | `echarts` | mapping |  | ECharts options for this series only, e.g. `{ markArea: … }`. |
 
 ### Averages over time and counters
@@ -593,7 +623,7 @@ series:
 | Option | Type | Description |
 | --- | --- | --- |
 | `id` | text | What series refer to in `yaxis_id`. |
-| `min`, `max` | number or text | A number; `~N`, which the data may go past; `\|+N\|` or `\|-N\|`, that far beyond the data; or `auto`. |
+| `min`, `max` | number or text | A number; `~N`, which the data may go past; `\|+N\|` or `\|-N\|`, that far beyond the data; an entity with the number, such as `input_number.limit` or `~input_number.limit`; or `auto`. |
 | `decimals` | whole number | Of the labels. |
 | `opposite` | true or false | On the right. |
 | `log` | true or false | A logarithmic scale. |
@@ -717,15 +747,15 @@ are ignored; the [configuration check](https://github.com/maciejparol/ha-echarts
 | `now: { show: true }` | `show.now_marker: true` |
 | `zoom: true` | `show.zoom: true` |
 | `brush` | `show.zoom: slider` |
+| `show.header_stats`, `show.chart_stats` | the same, without `first`, `last` and `diff_pct` |
 | `sync.group` | `group`, for the cursor and the zoom |
 | `apex_config` | `echarts_options` ([ECharts names](https://echarts.apache.org/en/option.html)) |
 | `data_generator` with `(entity, start, end, hass, moment)` | `(entity, start, end, hass, series)`; use `Date` instead of `moment` |
 | `cache`, `downsample`, `locale`, `update_delay`, `section_mode` | not needed |
 
 Some things have no counterpart here: `[[[ ]]]` code in any option,
-`config_templates`, candlesticks, `header_stats`
-and `chart_stats`, `time_delta`, and the `calendar`
-preset of `range_selector`. A window longer than the recorder keeps
+`config_templates`, candlesticks
+and `time_delta`. A window longer than the recorder keeps
 [starts with statistics](https://github.com/maciejparol/ha-echarts-card#where-the-data-comes-from) by itself.
 
 ## Recipes
@@ -746,10 +776,28 @@ series:
 
 The same series from a day earlier is drawn dashed in its color, named
 "Power (yesterday)" in your language, and runs on past now, so you see
-what the rest of the day looked like. Hover for both values and the change:
+what the rest of the day looked like. The header tells
+the change against the same moment: at noon, today so far against yesterday
+until noon. A day's, week's or month's `change` from statistics is compared
+up to the last whole hour. Hover for both values and the change:
 ▲ 120 W · 15%. Over columns, the earlier period is a dashed step over each
 column. For a series of its own, styled any way, shift a copy with
 `offset: -1d` instead.
+
+Give a list to compare with more than one, fainter the further down the
+list. `1span` is one `graph_span` back, so with a `range_selector` it is the
+day before today, or the week before this week:
+
+```yaml
+type: custom:echarts-card
+range_selector: { presets: [today, this_week, this_month] }
+series:
+  - entity: sensor.energy
+    type: column
+    statistics: { type: change }
+    aggregate: sum
+    compare: [1span, { offset: 1y, name: A year ago }]
+```
 
 ### Energy per day, as columns
 
@@ -904,6 +952,40 @@ The same actions as Home Assistant's own cards: `more-info`, `toggle`,
 values in the header and on the series in the chart; the card's own apply to
 its title and to the series without any. Without actions, a tap opens more
 info.
+
+### Showing one series, from the header or another card
+
+The card adds actions of its own: `toggle-series`, `isolate-series`,
+`show-series` and `hide-series`. As the card's `tap_action`, they act on the
+series that is tapped; tap an isolated one again to bring the others back:
+
+```yaml
+type: custom:echarts-card
+tap_action: { action: isolate-series }
+hold_action: { action: more-info }
+series:
+  - entity: sensor.living_room_temperature
+  - entity: sensor.bedroom_temperature
+```
+
+Any other card with Home Assistant's `fire-dom-event` can do the same:
+
+```yaml
+type: button
+name: Living room
+tap_action:
+  action: fire-dom-event
+  echarts_card:
+    action: isolate-series
+    group: climate
+    series:
+      - entity: sensor.living_room_temperature
+```
+
+`series` picks by `entity`, with `attribute` if need be, or by `index`, `0`
+being the first. Without `group`, it acts on every ECharts Card on the page;
+`show-series` without `series` shows them all. What is hidden is forgotten
+when the page is reloaded.
 
 ### On the Energy dashboard
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 99ebcc9a9b6bc18c
+// Built by pnpm run tools from sources 2a4b9aec86b5ab15
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -887,7 +887,7 @@ var require_Collection = __commonJS({
         const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
         if (schema)
           copy.schema = schema;
-        copy.items = copy.items.map((it) => identity.isNode(it) || identity.isPair(it) ? it.clone(schema) : it);
+        copy.items = copy.items.map((it2) => identity.isNode(it2) || identity.isPair(it2) ? it2.clone(schema) : it2);
         if (this.range)
           copy.range = this.range.slice();
         return copy;
@@ -1717,11 +1717,11 @@ var require_merge = __commonJS({
     function addMergeToJSMap(ctx, map, value) {
       const source = resolveAliasValue(ctx, value);
       if (identity.isSeq(source))
-        for (const it of source.items)
-          mergeValue(ctx, map, it);
+        for (const it2 of source.items)
+          mergeValue(ctx, map, it2);
       else if (Array.isArray(source))
-        for (const it of source)
-          mergeValue(ctx, map, it);
+        for (const it2 of source)
+          mergeValue(ctx, map, it2);
       else
         mergeValue(ctx, map, source);
     }
@@ -2023,12 +2023,12 @@ var require_YAMLMap = __commonJS({
     var Scalar2 = require_Scalar();
     function findPair(items, key) {
       const k = identity.isScalar(key) ? key.value : key;
-      for (const it of items) {
-        if (identity.isPair(it)) {
-          if (it.key === key || it.key === k)
-            return it;
-          if (identity.isScalar(it.key) && it.key.value === k)
-            return it;
+      for (const it2 of items) {
+        if (identity.isPair(it2)) {
+          if (it2.key === key || it2.key === k)
+            return it2;
+          if (identity.isScalar(it2.key) && it2.key.value === k)
+            return it2;
         }
       }
       return void 0;
@@ -2102,15 +2102,15 @@ var require_YAMLMap = __commonJS({
         }
       }
       delete(key) {
-        const it = findPair(this.items, key);
-        if (!it)
+        const it2 = findPair(this.items, key);
+        if (!it2)
           return false;
-        const del = this.items.splice(this.items.indexOf(it), 1);
+        const del = this.items.splice(this.items.indexOf(it2), 1);
         return del.length > 0;
       }
       get(key, keepScalar) {
-        const it = findPair(this.items, key);
-        const node = it?.value;
+        const it2 = findPair(this.items, key);
+        const node = it2?.value;
         return (!keepScalar && identity.isScalar(node) ? node.value : node) ?? void 0;
       }
       has(key) {
@@ -2217,8 +2217,8 @@ var require_YAMLSeq = __commonJS({
         const idx = asItemIndex(key);
         if (typeof idx !== "number")
           return void 0;
-        const it = this.items[idx];
-        return !keepScalar && identity.isScalar(it) ? it.value : it;
+        const it2 = this.items[idx];
+        return !keepScalar && identity.isScalar(it2) ? it2.value : it2;
       }
       /**
        * Checks if the collection includes a value with the key `key`.
@@ -2272,12 +2272,12 @@ var require_YAMLSeq = __commonJS({
         const seq = new this(schema);
         if (obj && Symbol.iterator in Object(obj)) {
           let i = 0;
-          for (let it of obj) {
+          for (let it2 of obj) {
             if (typeof replacer === "function") {
-              const key = obj instanceof Set ? it : String(i++);
-              it = replacer.call(obj, key, it);
+              const key = obj instanceof Set ? it2 : String(i++);
+              it2 = replacer.call(obj, key, it2);
             }
-            seq.items.push(createNode.createNode(it, void 0, ctx));
+            seq.items.push(createNode.createNode(it2, void 0, ctx));
           }
         }
         return seq;
@@ -2695,26 +2695,26 @@ ${cn.comment}` : item.comment;
       pairs2.tag = "tag:yaml.org,2002:pairs";
       let i = 0;
       if (iterable && Symbol.iterator in Object(iterable))
-        for (let it of iterable) {
+        for (let it2 of iterable) {
           if (typeof replacer === "function")
-            it = replacer.call(iterable, String(i++), it);
+            it2 = replacer.call(iterable, String(i++), it2);
           let key, value;
-          if (Array.isArray(it)) {
-            if (it.length === 2) {
-              key = it[0];
-              value = it[1];
+          if (Array.isArray(it2)) {
+            if (it2.length === 2) {
+              key = it2[0];
+              value = it2[1];
             } else
-              throw new TypeError(`Expected [key, value] tuple: ${it}`);
-          } else if (it && it instanceof Object) {
-            const keys = Object.keys(it);
+              throw new TypeError(`Expected [key, value] tuple: ${it2}`);
+          } else if (it2 && it2 instanceof Object) {
+            const keys = Object.keys(it2);
             if (keys.length === 1) {
               key = keys[0];
-              value = it[key];
+              value = it2[key];
             } else {
               throw new TypeError(`Expected tuple with one key, not ${keys.length} keys`);
             }
           } else {
-            key = it;
+            key = it2;
           }
           pairs2.items.push(Pair.createPair(key, value, ctx));
         }
@@ -3927,16 +3927,16 @@ var require_util_contains_newline = __commonJS({
           }
           return false;
         case "flow-collection":
-          for (const it of key.items) {
-            for (const st of it.start)
+          for (const it2 of key.items) {
+            for (const st of it2.start)
               if (st.type === "newline")
                 return true;
-            if (it.sep) {
-              for (const st of it.sep)
+            if (it2.sep) {
+              for (const st of it2.sep)
                 if (st.type === "newline")
                   return true;
             }
-            if (containsNewline(it.key) || containsNewline(it.value))
+            if (containsNewline(it2.key) || containsNewline(it2.value))
               return true;
           }
           return false;
@@ -4404,9 +4404,9 @@ var require_compose_collection = __commonJS({
       const tagToken = props.tag;
       const tagName = !tagToken ? null : ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg));
       if (token.type === "block-seq") {
-        const { anchor, newlineAfterProp: nl } = props;
+        const { anchor, newlineAfterProp: nl2 } = props;
         const lastProp = anchor && tagToken ? anchor.offset > tagToken.offset ? anchor : tagToken : anchor ?? tagToken;
-        if (lastProp && (!nl || nl.offset < lastProp.offset)) {
+        if (lastProp && (!nl2 || nl2.offset < lastProp.offset)) {
           const message = "Missing newline after block sequence props";
           onError(lastProp, "MISSING_CHAR", message);
         }
@@ -5178,11 +5178,11 @@ ${comment}` : comment;
           } else if (afterEmptyLine || doc.directives.docStart || !dc) {
             doc.commentBefore = comment;
           } else if (identity.isCollection(dc) && !dc.flow && dc.items.length > 0) {
-            let it = dc.items[0];
-            if (identity.isPair(it))
-              it = it.key;
-            const cb = it.commentBefore;
-            it.commentBefore = cb ? `${comment}
+            let it2 = dc.items[0];
+            if (identity.isPair(it2))
+              it2 = it2.key;
+            const cb = it2.commentBefore;
+            it2.commentBefore = cb ? `${comment}
 ${cb}` : comment;
           } else {
             const cb = dc.commentBefore;
@@ -5479,9 +5479,9 @@ var require_cst_scalar = __commonJS({
         case "block-map":
         case "block-seq": {
           const offset = token.offset + source.length;
-          const nl = { type: "newline", offset, indent: token.indent, source: "\n" };
+          const nl2 = { type: "newline", offset, indent: token.indent, source: "\n" };
           delete token.items;
-          Object.assign(token, { type, source, end: [nl] });
+          Object.assign(token, { type, source, end: [nl2] });
           break;
         }
         default: {
@@ -5972,18 +5972,18 @@ var require_lexer = __commonJS({
         }
       }
       *parseFlowCollection() {
-        let nl, sp;
+        let nl2, sp;
         let indent = -1;
         do {
-          nl = yield* this.pushNewline();
-          if (nl > 0) {
+          nl2 = yield* this.pushNewline();
+          if (nl2 > 0) {
             sp = yield* this.pushSpaces(false);
             this.indentValue = indent = sp;
           } else {
             sp = 0;
           }
           sp += yield* this.pushSpaces(true);
-        } while (nl + sp > 0);
+        } while (nl2 + sp > 0);
         const line = this.getLine();
         if (line === null)
           return this.setNext("flow");
@@ -6059,16 +6059,16 @@ var require_lexer = __commonJS({
           }
         }
         const qb = this.buffer.substring(0, end);
-        let nl = qb.indexOf("\n", this.pos);
-        if (nl !== -1) {
-          while (nl !== -1) {
-            const cs = this.continueScalar(nl + 1);
+        let nl2 = qb.indexOf("\n", this.pos);
+        if (nl2 !== -1) {
+          while (nl2 !== -1) {
+            const cs = this.continueScalar(nl2 + 1);
             if (cs === -1)
               break;
-            nl = qb.indexOf("\n", cs);
+            nl2 = qb.indexOf("\n", cs);
           }
-          if (nl !== -1) {
-            end = nl - (qb[nl - 1] === "\r" ? 2 : 1);
+          if (nl2 !== -1) {
+            end = nl2 - (qb[nl2 - 1] === "\r" ? 2 : 1);
           }
         }
         if (end === -1) {
@@ -6095,7 +6095,7 @@ var require_lexer = __commonJS({
         return yield* this.pushUntil((ch) => isEmpty(ch) || ch === "#");
       }
       *parseBlockScalar() {
-        let nl = this.pos - 1;
+        let nl2 = this.pos - 1;
         let indent = 0;
         let ch;
         loop: for (let i2 = this.pos; ch = this.buffer[i2]; ++i2) {
@@ -6104,7 +6104,7 @@ var require_lexer = __commonJS({
               indent += 1;
               break;
             case "\n":
-              nl = i2;
+              nl2 = i2;
               indent = 0;
               break;
             case "\r": {
@@ -6128,28 +6128,28 @@ var require_lexer = __commonJS({
             this.indentNext = this.blockScalarIndent + (this.indentNext === 0 ? 1 : this.indentNext);
           }
           do {
-            const cs = this.continueScalar(nl + 1);
+            const cs = this.continueScalar(nl2 + 1);
             if (cs === -1)
               break;
-            nl = this.buffer.indexOf("\n", cs);
-          } while (nl !== -1);
-          if (nl === -1) {
+            nl2 = this.buffer.indexOf("\n", cs);
+          } while (nl2 !== -1);
+          if (nl2 === -1) {
             if (!this.atEnd)
               return this.setNext("block-scalar");
-            nl = this.buffer.length;
+            nl2 = this.buffer.length;
           }
         }
-        let i = nl + 1;
+        let i = nl2 + 1;
         ch = this.buffer[i];
         while (ch === " ")
           ch = this.buffer[++i];
         if (ch === "	") {
           while (ch === "	" || ch === " " || ch === "\r" || ch === "\n")
             ch = this.buffer[++i];
-          nl = i - 1;
+          nl2 = i - 1;
         } else if (!this.blockScalarKeep) {
           do {
-            let i2 = nl - 1;
+            let i2 = nl2 - 1;
             let ch2 = this.buffer[i2];
             if (ch2 === "\r")
               ch2 = this.buffer[--i2];
@@ -6157,13 +6157,13 @@ var require_lexer = __commonJS({
             while (ch2 === " ")
               ch2 = this.buffer[--i2];
             if (ch2 === "\n" && i2 >= this.pos && i2 + 1 + indent > lastChar)
-              nl = i2;
+              nl2 = i2;
             else
               break;
           } while (true);
         }
         yield cst.SCALAR;
-        yield* this.pushToIndex(nl + 1, true);
+        yield* this.pushToIndex(nl2 + 1, true);
         return yield* this.parseLineStart();
       }
       *parsePlainScalar() {
@@ -6388,8 +6388,8 @@ var require_parser = __commonJS({
         case "document":
           return parent.start;
         case "block-map": {
-          const it = parent.items[parent.items.length - 1];
-          return it.sep ?? it.start;
+          const it2 = parent.items[parent.items.length - 1];
+          return it2.sep ?? it2.start;
         }
         case "block-seq":
           return parent.items[parent.items.length - 1].start;
@@ -6425,19 +6425,19 @@ var require_parser = __commonJS({
     }
     function fixFlowSeqItems(fc) {
       if (fc.start.type === "flow-seq-start") {
-        for (const it of fc.items) {
-          if (it.sep && !it.value && !includesToken(it.start, "explicit-key-ind") && !includesToken(it.sep, "map-value-ind")) {
-            if (it.key)
-              it.value = it.key;
-            delete it.key;
-            if (isFlowToken(it.value)) {
-              if (it.value.end)
-                arrayPushArray(it.value.end, it.sep);
+        for (const it2 of fc.items) {
+          if (it2.sep && !it2.value && !includesToken(it2.start, "explicit-key-ind") && !includesToken(it2.sep, "map-value-ind")) {
+            if (it2.key)
+              it2.value = it2.key;
+            delete it2.key;
+            if (isFlowToken(it2.value)) {
+              if (it2.value.end)
+                arrayPushArray(it2.value.end, it2.sep);
               else
-                it.value.end = it.sep;
+                it2.value.end = it2.sep;
             } else
-              arrayPushArray(it.start, it.sep);
-            delete it.sep;
+              arrayPushArray(it2.start, it2.sep);
+            delete it2.sep;
           }
         }
       }
@@ -6602,36 +6602,36 @@ var require_parser = __commonJS({
               top.props.push(token);
               break;
             case "block-map": {
-              const it = top.items[top.items.length - 1];
-              if (it.value) {
+              const it2 = top.items[top.items.length - 1];
+              if (it2.value) {
                 top.items.push({ start: [], key: token, sep: [] });
                 this.onKeyLine = true;
                 return;
-              } else if (it.sep) {
-                it.value = token;
+              } else if (it2.sep) {
+                it2.value = token;
               } else {
-                Object.assign(it, { key: token, sep: [] });
-                this.onKeyLine = !it.explicitKey;
+                Object.assign(it2, { key: token, sep: [] });
+                this.onKeyLine = !it2.explicitKey;
                 return;
               }
               break;
             }
             case "block-seq": {
-              const it = top.items[top.items.length - 1];
-              if (it.value)
+              const it2 = top.items[top.items.length - 1];
+              if (it2.value)
                 top.items.push({ start: [], value: token });
               else
-                it.value = token;
+                it2.value = token;
               break;
             }
             case "flow-collection": {
-              const it = top.items[top.items.length - 1];
-              if (!it || it.value)
+              const it2 = top.items[top.items.length - 1];
+              if (!it2 || it2.value)
                 top.items.push({ start: [], key: token, sep: [] });
-              else if (it.sep)
-                it.value = token;
+              else if (it2.sep)
+                it2.value = token;
               else
-                Object.assign(it, { key: token, sep: [] });
+                Object.assign(it2, { key: token, sep: [] });
               return;
             }
             /* istanbul ignore next should not happen */
@@ -6748,10 +6748,10 @@ var require_parser = __commonJS({
             this.atNewLine = true;
             this.indent = 0;
             if (this.onNewLine) {
-              let nl = this.source.indexOf("\n") + 1;
-              while (nl !== 0) {
-                this.onNewLine(this.offset + nl);
-                nl = this.source.indexOf("\n", nl) + 1;
+              let nl2 = this.source.indexOf("\n") + 1;
+              while (nl2 !== 0) {
+                this.onNewLine(this.offset + nl2);
+                nl2 = this.source.indexOf("\n", nl2) + 1;
               }
             }
             yield* this.pop();
@@ -6763,87 +6763,87 @@ var require_parser = __commonJS({
         }
       }
       *blockMap(map) {
-        const it = map.items[map.items.length - 1];
+        const it2 = map.items[map.items.length - 1];
         switch (this.type) {
           case "newline":
             this.onKeyLine = false;
-            if (it.value) {
-              const end = "end" in it.value ? it.value.end : void 0;
+            if (it2.value) {
+              const end = "end" in it2.value ? it2.value.end : void 0;
               const last = Array.isArray(end) ? end[end.length - 1] : void 0;
               if (last?.type === "comment")
                 end?.push(this.sourceToken);
               else
                 map.items.push({ start: [this.sourceToken] });
-            } else if (it.sep) {
-              it.sep.push(this.sourceToken);
+            } else if (it2.sep) {
+              it2.sep.push(this.sourceToken);
             } else {
-              it.start.push(this.sourceToken);
+              it2.start.push(this.sourceToken);
             }
             return;
           case "space":
           case "comment":
-            if (it.value) {
+            if (it2.value) {
               map.items.push({ start: [this.sourceToken] });
-            } else if (it.sep) {
-              it.sep.push(this.sourceToken);
+            } else if (it2.sep) {
+              it2.sep.push(this.sourceToken);
             } else {
-              if (this.atIndentedComment(it.start, map.indent)) {
+              if (this.atIndentedComment(it2.start, map.indent)) {
                 const prev = map.items[map.items.length - 2];
                 const end = prev?.value?.end;
                 if (Array.isArray(end)) {
-                  arrayPushArray(end, it.start);
+                  arrayPushArray(end, it2.start);
                   end.push(this.sourceToken);
                   map.items.pop();
                   return;
                 }
               }
-              it.start.push(this.sourceToken);
+              it2.start.push(this.sourceToken);
             }
             return;
         }
         if (this.indent >= map.indent) {
           const atMapIndent = !this.onKeyLine && this.indent === map.indent;
-          const atNextItem = atMapIndent && (it.sep || it.explicitKey) && this.type !== "seq-item-ind";
+          const atNextItem = atMapIndent && (it2.sep || it2.explicitKey) && this.type !== "seq-item-ind";
           let start = [];
-          if (atNextItem && it.sep && !it.value) {
-            const nl = [];
-            for (let i = 0; i < it.sep.length; ++i) {
-              const st = it.sep[i];
+          if (atNextItem && it2.sep && !it2.value) {
+            const nl2 = [];
+            for (let i = 0; i < it2.sep.length; ++i) {
+              const st = it2.sep[i];
               switch (st.type) {
                 case "newline":
-                  nl.push(i);
+                  nl2.push(i);
                   break;
                 case "space":
                   break;
                 case "comment":
                   if (st.indent > map.indent)
-                    nl.length = 0;
+                    nl2.length = 0;
                   break;
                 default:
-                  nl.length = 0;
+                  nl2.length = 0;
               }
             }
-            if (nl.length >= 2)
-              start = it.sep.splice(nl[1]);
+            if (nl2.length >= 2)
+              start = it2.sep.splice(nl2[1]);
           }
           switch (this.type) {
             case "anchor":
             case "tag":
-              if (atNextItem || it.value) {
+              if (atNextItem || it2.value) {
                 start.push(this.sourceToken);
                 map.items.push({ start });
                 this.onKeyLine = true;
-              } else if (it.sep) {
-                it.sep.push(this.sourceToken);
+              } else if (it2.sep) {
+                it2.sep.push(this.sourceToken);
               } else {
-                it.start.push(this.sourceToken);
+                it2.start.push(this.sourceToken);
               }
               return;
             case "explicit-key-ind":
-              if (!it.sep && !it.explicitKey) {
-                it.start.push(this.sourceToken);
-                it.explicitKey = true;
-              } else if (atNextItem || it.value) {
+              if (!it2.sep && !it2.explicitKey) {
+                it2.start.push(this.sourceToken);
+                it2.explicitKey = true;
+              } else if (atNextItem || it2.value) {
                 start.push(this.sourceToken);
                 map.items.push({ start, explicitKey: true });
               } else {
@@ -6857,12 +6857,12 @@ var require_parser = __commonJS({
               this.onKeyLine = true;
               return;
             case "map-value-ind":
-              if (it.explicitKey) {
-                if (!it.sep) {
-                  if (includesToken(it.start, "newline")) {
-                    Object.assign(it, { key: null, sep: [this.sourceToken] });
+              if (it2.explicitKey) {
+                if (!it2.sep) {
+                  if (includesToken(it2.start, "newline")) {
+                    Object.assign(it2, { key: null, sep: [this.sourceToken] });
                   } else {
-                    const start2 = getFirstKeyStartProps(it.start);
+                    const start2 = getFirstKeyStartProps(it2.start);
                     this.stack.push({
                       type: "block-map",
                       offset: this.offset,
@@ -6870,22 +6870,22 @@ var require_parser = __commonJS({
                       items: [{ start: start2, key: null, sep: [this.sourceToken] }]
                     });
                   }
-                } else if (it.value) {
+                } else if (it2.value) {
                   map.items.push({ start: [], key: null, sep: [this.sourceToken] });
-                } else if (includesToken(it.sep, "map-value-ind")) {
+                } else if (includesToken(it2.sep, "map-value-ind")) {
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
                     items: [{ start, key: null, sep: [this.sourceToken] }]
                   });
-                } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
-                  const start2 = getFirstKeyStartProps(it.start);
-                  const key = it.key;
-                  const sep = it.sep;
+                } else if (isFlowToken(it2.key) && !includesToken(it2.sep, "newline")) {
+                  const start2 = getFirstKeyStartProps(it2.start);
+                  const key = it2.key;
+                  const sep = it2.sep;
                   sep.push(this.sourceToken);
-                  delete it.key;
-                  delete it.sep;
+                  delete it2.key;
+                  delete it2.sep;
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
@@ -6893,16 +6893,16 @@ var require_parser = __commonJS({
                     items: [{ start: start2, key, sep }]
                   });
                 } else if (start.length > 0) {
-                  it.sep = it.sep.concat(start, this.sourceToken);
+                  it2.sep = it2.sep.concat(start, this.sourceToken);
                 } else {
-                  it.sep.push(this.sourceToken);
+                  it2.sep.push(this.sourceToken);
                 }
               } else {
-                if (!it.sep) {
-                  Object.assign(it, { key: null, sep: [this.sourceToken] });
-                } else if (it.value || atNextItem) {
+                if (!it2.sep) {
+                  Object.assign(it2, { key: null, sep: [this.sourceToken] });
+                } else if (it2.value || atNextItem) {
                   map.items.push({ start, key: null, sep: [this.sourceToken] });
-                } else if (includesToken(it.sep, "map-value-ind")) {
+                } else if (includesToken(it2.sep, "map-value-ind")) {
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
@@ -6910,7 +6910,7 @@ var require_parser = __commonJS({
                     items: [{ start: [], key: null, sep: [this.sourceToken] }]
                   });
                 } else {
-                  it.sep.push(this.sourceToken);
+                  it2.sep.push(this.sourceToken);
                 }
               }
               this.onKeyLine = true;
@@ -6920,13 +6920,13 @@ var require_parser = __commonJS({
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
               const fs = this.flowScalar(this.type);
-              if (atNextItem || it.value) {
+              if (atNextItem || it2.value) {
                 map.items.push({ start, key: fs, sep: [] });
                 this.onKeyLine = true;
-              } else if (it.sep) {
+              } else if (it2.sep) {
                 this.stack.push(fs);
               } else {
-                Object.assign(it, { key: fs, sep: [] });
+                Object.assign(it2, { key: fs, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -6935,7 +6935,7 @@ var require_parser = __commonJS({
               const bv = this.startBlockValue(map);
               if (bv) {
                 if (bv.type === "block-seq") {
-                  if (!it.explicitKey && it.sep && !includesToken(it.sep, "newline")) {
+                  if (!it2.explicitKey && it2.sep && !includesToken(it2.sep, "newline")) {
                     yield* this.pop({
                       type: "error",
                       offset: this.offset,
@@ -6957,50 +6957,50 @@ var require_parser = __commonJS({
         yield* this.step();
       }
       *blockSequence(seq) {
-        const it = seq.items[seq.items.length - 1];
+        const it2 = seq.items[seq.items.length - 1];
         switch (this.type) {
           case "newline":
-            if (it.value) {
-              const end = "end" in it.value ? it.value.end : void 0;
+            if (it2.value) {
+              const end = "end" in it2.value ? it2.value.end : void 0;
               const last = Array.isArray(end) ? end[end.length - 1] : void 0;
               if (last?.type === "comment")
                 end?.push(this.sourceToken);
               else
                 seq.items.push({ start: [this.sourceToken] });
             } else
-              it.start.push(this.sourceToken);
+              it2.start.push(this.sourceToken);
             return;
           case "space":
           case "comment":
-            if (it.value)
+            if (it2.value)
               seq.items.push({ start: [this.sourceToken] });
             else {
-              if (this.atIndentedComment(it.start, seq.indent)) {
+              if (this.atIndentedComment(it2.start, seq.indent)) {
                 const prev = seq.items[seq.items.length - 2];
                 const end = prev?.value?.end;
                 if (Array.isArray(end)) {
-                  arrayPushArray(end, it.start);
+                  arrayPushArray(end, it2.start);
                   end.push(this.sourceToken);
                   seq.items.pop();
                   return;
                 }
               }
-              it.start.push(this.sourceToken);
+              it2.start.push(this.sourceToken);
             }
             return;
           case "anchor":
           case "tag":
-            if (it.value || this.indent <= seq.indent)
+            if (it2.value || this.indent <= seq.indent)
               break;
-            it.start.push(this.sourceToken);
+            it2.start.push(this.sourceToken);
             return;
           case "seq-item-ind":
             if (this.indent !== seq.indent)
               break;
-            if (it.value || includesToken(it.start, "seq-item-ind"))
+            if (it2.value || includesToken(it2.start, "seq-item-ind"))
               seq.items.push({ start: [this.sourceToken] });
             else
-              it.start.push(this.sourceToken);
+              it2.start.push(this.sourceToken);
             return;
         }
         if (this.indent > seq.indent) {
@@ -7014,7 +7014,7 @@ var require_parser = __commonJS({
         yield* this.step();
       }
       *flowCollection(fc) {
-        const it = fc.items[fc.items.length - 1];
+        const it2 = fc.items[fc.items.length - 1];
         if (this.type === "flow-error-end") {
           let top;
           do {
@@ -7025,42 +7025,42 @@ var require_parser = __commonJS({
           switch (this.type) {
             case "comma":
             case "explicit-key-ind":
-              if (!it || it.sep)
+              if (!it2 || it2.sep)
                 fc.items.push({ start: [this.sourceToken] });
               else
-                it.start.push(this.sourceToken);
+                it2.start.push(this.sourceToken);
               return;
             case "map-value-ind":
-              if (!it || it.value)
+              if (!it2 || it2.value)
                 fc.items.push({ start: [], key: null, sep: [this.sourceToken] });
-              else if (it.sep)
-                it.sep.push(this.sourceToken);
+              else if (it2.sep)
+                it2.sep.push(this.sourceToken);
               else
-                Object.assign(it, { key: null, sep: [this.sourceToken] });
+                Object.assign(it2, { key: null, sep: [this.sourceToken] });
               return;
             case "space":
             case "comment":
             case "newline":
             case "anchor":
             case "tag":
-              if (!it || it.value)
+              if (!it2 || it2.value)
                 fc.items.push({ start: [this.sourceToken] });
-              else if (it.sep)
-                it.sep.push(this.sourceToken);
+              else if (it2.sep)
+                it2.sep.push(this.sourceToken);
               else
-                it.start.push(this.sourceToken);
+                it2.start.push(this.sourceToken);
               return;
             case "alias":
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
               const fs = this.flowScalar(this.type);
-              if (!it || it.value)
+              if (!it2 || it2.value)
                 fc.items.push({ start: [], key: fs, sep: [] });
-              else if (it.sep)
+              else if (it2.sep)
                 this.stack.push(fs);
               else
-                Object.assign(it, { key: fs, sep: [] });
+                Object.assign(it2, { key: fs, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7101,10 +7101,10 @@ var require_parser = __commonJS({
       }
       flowScalar(type) {
         if (this.onNewLine) {
-          let nl = this.source.indexOf("\n") + 1;
-          while (nl !== 0) {
-            this.onNewLine(this.offset + nl);
-            nl = this.source.indexOf("\n", nl) + 1;
+          let nl2 = this.source.indexOf("\n") + 1;
+          while (nl2 !== 0) {
+            this.onNewLine(this.offset + nl2);
+            nl2 = this.source.indexOf("\n", nl2) + 1;
           }
         }
         return {
@@ -7515,6 +7515,354 @@ var AGO = [
   ["minute", 6e4]
 ];
 
+// src/locales/de.ts
+var de = {
+  description: "Schöne, interaktive Diagramme auf Basis von Apache ECharts: Verlauf, Statistiken, Messanzeigen, Ringdiagramme, Heatmaps, Zustandszeitleisten und Energieflüsse.",
+  loading: "Wird geladen…",
+  no_data: "Keine Daten in diesem Zeitraum",
+  now: "jetzt",
+  total: "Gesamt",
+  min: "min.",
+  max: "max.",
+  range: "Spanne",
+  duration: "Dauer",
+  trend: "Trend",
+  slope: "Steigung",
+  median: "Median",
+  mean: "Mittelwert",
+  other: "Sonstige",
+  moving_average: "Gleitender Durchschnitt",
+  change: "Änderung",
+  "tool.zoom": "Zoomen",
+  "tool.zoom_back": "Zoom rückgängig",
+  "tool.restore": "Zurücksetzen",
+  "tool.image": "Als Bild speichern",
+  "tool.table": "Datentabelle",
+  "tool.csv": "CSV herunterladen",
+  "flow.grid": "Netz",
+  "flow.solar": "Solar",
+  "flow.battery": "Batterie",
+  "flow.home": "Zuhause",
+  "flow.grid_return": "Ins Netz eingespeist",
+  "flow.battery_charge": "Batterieladung",
+  "flow.other": "Andere Geräte",
+  "flow.untracked": "Nicht erfasst",
+  "table.time": "Zeitpunkt",
+  "table.close": "Schließen",
+  "table.latest": "Die neuesten {shown} von {total} Zeilen; die CSV-Datei enthält alle.",
+  "range.last": "Letzte {length}",
+  "range.earlier": "Früher",
+  "range.later": "Später",
+  "range.now": "Zurück zu jetzt",
+  "range.period": "Zeitraum",
+  "range.custom": "Eigener",
+  "range.pick": "Zeitraum wählen",
+  "range.from": "Von",
+  "range.to": "Bis",
+  "range.show": "Anzeigen",
+  editor_missing: "Der visuelle Editor wurde nicht geladen. Prüfe, ob echarts-card-editor.js im selben Ordner wie echarts-card.js liegt. Die Karte lässt sich weiterhin im Code-Editor bearbeiten."
+};
+
+// src/locales/en.ts
+var en = {
+  description: "Beautiful, interactive charts built on Apache ECharts: history, statistics, gauges, donuts, heatmaps, state timelines and energy flows.",
+  loading: "Loading…",
+  no_data: "No data in this period",
+  now: "now",
+  total: "Total",
+  min: "min",
+  max: "max",
+  range: "range",
+  duration: "Duration",
+  trend: "Trend",
+  slope: "Slope",
+  median: "Median",
+  mean: "Mean",
+  other: "Other",
+  moving_average: "Moving average",
+  change: "Change",
+  "tool.zoom": "Zoom",
+  "tool.zoom_back": "Undo zoom",
+  "tool.restore": "Reset",
+  "tool.image": "Save as image",
+  "tool.table": "Data table",
+  "tool.csv": "Download CSV",
+  "flow.grid": "Grid",
+  "flow.solar": "Solar",
+  "flow.battery": "Battery",
+  "flow.home": "Home",
+  "flow.grid_return": "Returned to grid",
+  "flow.battery_charge": "Battery charging",
+  "flow.other": "Other devices",
+  "flow.untracked": "Untracked",
+  "table.time": "Time",
+  "table.close": "Close",
+  "table.latest": "The latest {shown} of {total} rows; the CSV has them all.",
+  "range.last": "Last {length}",
+  "range.earlier": "Earlier",
+  "range.later": "Later",
+  "range.now": "Back to now",
+  "range.period": "Period",
+  "range.custom": "Custom",
+  "range.pick": "Pick dates",
+  "range.from": "From",
+  "range.to": "To",
+  "range.show": "Show",
+  editor_missing: "The visual editor did not load. Check that echarts-card-editor.js is in the same folder as echarts-card.js. You can still edit the card in the code editor."
+};
+
+// src/locales/es.ts
+var es = {
+  description: "Gráficos bonitos e interactivos basados en Apache ECharts: historial, estadísticas, indicadores, anillos, mapas de calor, líneas de tiempo de estados y flujos de energía.",
+  loading: "Cargando…",
+  no_data: "No hay datos en este periodo",
+  now: "ahora",
+  total: "Total",
+  min: "mín.",
+  max: "máx.",
+  range: "rango",
+  duration: "Duración",
+  trend: "Tendencia",
+  slope: "Pendiente",
+  median: "Mediana",
+  mean: "Media",
+  other: "Otros",
+  moving_average: "Media móvil",
+  change: "Cambio",
+  "tool.zoom": "Ampliar",
+  "tool.zoom_back": "Deshacer zoom",
+  "tool.restore": "Restablecer",
+  "tool.image": "Guardar como imagen",
+  "tool.table": "Tabla de datos",
+  "tool.csv": "Descargar CSV",
+  "flow.grid": "Red",
+  "flow.solar": "Solar",
+  "flow.battery": "Batería",
+  "flow.home": "Casa",
+  "flow.grid_return": "Devuelto a la red",
+  "flow.battery_charge": "Carga de la batería",
+  "flow.other": "Otros dispositivos",
+  "flow.untracked": "Sin seguimiento",
+  "table.time": "Fecha y hora",
+  "table.close": "Cerrar",
+  "table.latest": "Las últimas {shown} de {total} filas; el CSV las incluye todas.",
+  "range.last": "Desde hace {length}",
+  "range.earlier": "Anterior",
+  "range.later": "Siguiente",
+  "range.now": "Volver a ahora",
+  "range.period": "Periodo",
+  "range.custom": "Personalizado",
+  "range.pick": "Elegir fechas",
+  "range.from": "Desde",
+  "range.to": "Hasta",
+  "range.show": "Mostrar",
+  editor_missing: "El editor visual no se ha cargado. Comprueba que echarts-card-editor.js está en la misma carpeta que echarts-card.js. Aún puedes editar la tarjeta en el editor de código."
+};
+
+// src/locales/fr.ts
+var fr = {
+  description: "De beaux graphiques interactifs basés sur Apache ECharts : historique, statistiques, jauges, anneaux, cartes de chaleur, chronologies d'états et flux d'énergie.",
+  loading: "Chargement…",
+  no_data: "Aucune donnée sur cette période",
+  now: "maintenant",
+  total: "Total",
+  min: "min.",
+  max: "max.",
+  range: "plage",
+  duration: "Durée",
+  trend: "Tendance",
+  slope: "Pente",
+  median: "Médiane",
+  mean: "Moyenne",
+  other: "Autres",
+  moving_average: "Moyenne mobile",
+  change: "Variation",
+  "tool.zoom": "Zoomer",
+  "tool.zoom_back": "Annuler le zoom",
+  "tool.restore": "Réinitialiser",
+  "tool.image": "Enregistrer comme image",
+  "tool.table": "Tableau de données",
+  "tool.csv": "Télécharger en CSV",
+  "flow.grid": "Réseau",
+  "flow.solar": "Solaire",
+  "flow.battery": "Batterie",
+  "flow.home": "Maison",
+  "flow.grid_return": "Renvoyé au réseau",
+  "flow.battery_charge": "Charge de la batterie",
+  "flow.other": "Autres appareils",
+  "flow.untracked": "Non suivi",
+  "table.time": "Date et heure",
+  "table.close": "Fermer",
+  "table.latest": "Les {shown} dernières lignes sur {total} ; le CSV les contient toutes.",
+  "range.last": "Depuis {length}",
+  "range.earlier": "Précédent",
+  "range.later": "Suivant",
+  "range.now": "Revenir à maintenant",
+  "range.period": "Période",
+  "range.custom": "Personnalisé",
+  "range.pick": "Choisir les dates",
+  "range.from": "Du",
+  "range.to": "Au",
+  "range.show": "Afficher",
+  editor_missing: "L’éditeur visuel ne s’est pas chargé. Vérifiez que echarts-card-editor.js est dans le même dossier que echarts-card.js. La carte reste modifiable dans l’éditeur de code."
+};
+
+// src/locales/it.ts
+var it = {
+  description: "Grafici belli e interattivi basati su Apache ECharts: cronologia, statistiche, indicatori, ciambelle, mappe di calore, sequenze di stati e flussi di energia.",
+  loading: "Caricamento…",
+  no_data: "Nessun dato in questo periodo",
+  now: "ora",
+  total: "Totale",
+  min: "min.",
+  max: "max.",
+  range: "intervallo",
+  duration: "Durata",
+  trend: "Tendenza",
+  slope: "Pendenza",
+  median: "Mediana",
+  mean: "Media",
+  other: "Altro",
+  moving_average: "Media mobile",
+  change: "Variazione",
+  "tool.zoom": "Ingrandisci",
+  "tool.zoom_back": "Annulla zoom",
+  "tool.restore": "Ripristina",
+  "tool.image": "Salva come immagine",
+  "tool.table": "Tabella dei dati",
+  "tool.csv": "Scarica CSV",
+  "flow.grid": "Rete",
+  "flow.solar": "Solare",
+  "flow.battery": "Batteria",
+  "flow.home": "Casa",
+  "flow.grid_return": "Restituita alla rete",
+  "flow.battery_charge": "Carica della batteria",
+  "flow.other": "Altri dispositivi",
+  "flow.untracked": "Non monitorata",
+  "table.time": "Data e ora",
+  "table.close": "Chiudi",
+  "table.latest": "Le ultime {shown} di {total} righe; il CSV le contiene tutte.",
+  "range.last": "Da {length}",
+  "range.earlier": "Precedente",
+  "range.later": "Successivo",
+  "range.now": "Torna ad adesso",
+  "range.period": "Periodo",
+  "range.custom": "Personalizzato",
+  "range.pick": "Scegli le date",
+  "range.from": "Dal",
+  "range.to": "Al",
+  "range.show": "Mostra",
+  editor_missing: "L’editor visivo non è stato caricato. Controlla che echarts-card-editor.js sia nella stessa cartella di echarts-card.js. Puoi comunque modificare la scheda nell’editor di codice."
+};
+
+// src/locales/nl.ts
+var nl = {
+  description: "Mooie, interactieve grafieken op basis van Apache ECharts: geschiedenis, statistieken, meters, ringdiagrammen, heatmaps, tijdlijnen van statussen en energiestromen.",
+  loading: "Laden…",
+  no_data: "Geen gegevens in deze periode",
+  now: "nu",
+  total: "Totaal",
+  min: "min.",
+  max: "max.",
+  range: "bereik",
+  duration: "Duur",
+  trend: "Trend",
+  slope: "Helling",
+  median: "Mediaan",
+  mean: "Gemiddelde",
+  other: "Overig",
+  moving_average: "Voortschrijdend gemiddelde",
+  change: "Verandering",
+  "tool.zoom": "Inzoomen",
+  "tool.zoom_back": "Zoom ongedaan maken",
+  "tool.restore": "Herstellen",
+  "tool.image": "Opslaan als afbeelding",
+  "tool.table": "Gegevenstabel",
+  "tool.csv": "CSV downloaden",
+  "flow.grid": "Net",
+  "flow.solar": "Zon",
+  "flow.battery": "Batterij",
+  "flow.home": "Thuis",
+  "flow.grid_return": "Teruggeleverd",
+  "flow.battery_charge": "Batterij laden",
+  "flow.other": "Andere apparaten",
+  "flow.untracked": "Niet gevolgd",
+  "table.time": "Tijd",
+  "table.close": "Sluiten",
+  "table.latest": "De laatste {shown} van {total} rijen; de CSV bevat ze allemaal.",
+  "range.last": "Laatste {length}",
+  "range.earlier": "Eerder",
+  "range.later": "Later",
+  "range.now": "Terug naar nu",
+  "range.period": "Periode",
+  "range.custom": "Aangepast",
+  "range.pick": "Datums kiezen",
+  "range.from": "Van",
+  "range.to": "Tot en met",
+  "range.show": "Tonen",
+  editor_missing: "De visuele editor is niet geladen. Controleer of echarts-card-editor.js in dezelfde map staat als echarts-card.js. Je kunt de kaart nog wel bewerken in de code-editor."
+};
+
+// src/locales/pl.ts
+var pl = {
+  description: "Piękne, interaktywne wykresy na Apache ECharts: historia, statystyki, wskaźniki, wykresy kołowe, mapy ciepła, osie czasu stanów i przepływy energii.",
+  loading: "Wczytywanie…",
+  no_data: "Brak danych w tym okresie",
+  now: "teraz",
+  total: "Razem",
+  min: "min.",
+  max: "maks.",
+  range: "zakres",
+  duration: "Czas trwania",
+  trend: "Trend",
+  slope: "Nachylenie",
+  median: "Mediana",
+  mean: "Średnia",
+  other: "Pozostałe",
+  moving_average: "Średnia krocząca",
+  change: "Zmiana",
+  "tool.zoom": "Powiększ",
+  "tool.zoom_back": "Cofnij powiększenie",
+  "tool.restore": "Przywróć",
+  "tool.image": "Zapisz jako obraz",
+  "tool.table": "Tabela danych",
+  "tool.csv": "Pobierz CSV",
+  "flow.grid": "Sieć",
+  "flow.solar": "Fotowoltaika",
+  "flow.battery": "Bateria",
+  "flow.home": "Dom",
+  "flow.grid_return": "Oddane do sieci",
+  "flow.battery_charge": "Ładowanie baterii",
+  "flow.other": "Inne urządzenia",
+  "flow.untracked": "Nieśledzone",
+  "table.time": "Czas",
+  "table.close": "Zamknij",
+  "table.latest": "Ostatnie {shown} z {total} wierszy; CSV zawiera wszystkie.",
+  "range.last": "Ostatnie {length}",
+  "range.earlier": "Wcześniej",
+  "range.later": "Później",
+  "range.now": "Wróć do teraz",
+  "range.period": "Okres",
+  "range.custom": "Własny",
+  "range.pick": "Wybierz daty",
+  "range.from": "Od",
+  "range.to": "Do",
+  "range.show": "Pokaż",
+  editor_missing: "Edytor wizualny się nie wczytał. Sprawdź, czy plik echarts-card-editor.js jest w tym samym folderze co echarts-card.js. Kartę nadal można edytować w edytorze kodu."
+};
+
+// src/localize.ts
+var TEXTS = {
+  en,
+  pl,
+  de,
+  es,
+  fr,
+  it,
+  nl
+};
+var LANGUAGES = Object.keys(TEXTS);
+
 // src/types.ts
 var CHART_TYPES = [
   "line",
@@ -7583,6 +7931,17 @@ var EXTREMAS = [
   "min+time",
   "max+time"
 ];
+var STATS = [
+  "min",
+  "max",
+  "avg",
+  "time_avg",
+  "median",
+  "sum",
+  "diff",
+  "range"
+];
+var LEVELS = ["min", "max", "avg", "time_avg", "median"];
 var LINE_ENDS = ["end", "now"];
 var RANGE_TYPES = ["buttons", "dropdown"];
 var RANGE_POSITIONS = ["top", "header", "bottom"];
@@ -7604,6 +7963,7 @@ var CALENDAR = {
   last_year: { unit: "year", ago: 1 }
 };
 var BUILT_IN_NAMES = Object.keys(CALENDAR);
+var CALENDAR_PRESET = "calendar";
 var ROLLING = /^last_(\d.*)$/;
 var builtIn = (name) => {
   const whole = CALENDAR[name];
@@ -7683,14 +8043,14 @@ var presetConfig = (raw, range, preset2) => {
     span,
     ...options
   } = preset2.options ?? {};
-  const window2 = builtIn(preset2.name);
+  const window2 = preset2.window ?? builtIn(preset2.name);
   const config = {
     ...overlay({ ...raw, ...window2 }, options),
     range_selector: void 0,
     all_series_config: void 0
   };
   if (span) config.span = span;
-  const buckets = range.adapt && window2 && drawsTime(config) ? bucketsFor(lengthOf(calendarDuration(window2.graph_span))) : void 0;
+  const buckets = range.adapt && window2 && drawsTime(config) ? bucketsFor(lengthOf(calendarDuration(window2.graph_span ?? config.graph_span))) : void 0;
   const series = (raw.series ?? []).map((item) => {
     const own = mergeSeries(raw.all_series_config ?? {}, item);
     return overlay(buckets ? adapt(own, buckets) : own, over);
@@ -7849,11 +8209,16 @@ var dashOf = (raw, entity2) => {
   }
   return Array.isArray(raw) ? lengths : lengths[0];
 };
+var SPANS = /^\s*[+-]?\s*(\d+)\s*spans?\s*$/i;
 var compareOf = (raw, entity2) => {
-  if (raw === void 0) return void 0;
   const { offset, name, color: color2 } = typeof raw === "object" ? raw : { offset: raw };
   if (offset === void 0) {
     throw new Error(`compare of ${entity2} needs an offset, such as 1d`);
+  }
+  const spans = SPANS.exec(offset)?.[1];
+  if (spans !== void 0) {
+    if (Number(spans) === 0) throw new Error(`compare of ${entity2} must not be zero`);
+    return { spans: Number(spans), name, color: color2 };
   }
   const given = calendarDuration(offset);
   const length = lengthOf(given);
@@ -7861,11 +8226,28 @@ var compareOf = (raw, entity2) => {
   return { duration: length < 0 ? minus(NO_TIME, given) : given, name, color: color2 };
 };
 var COMPARABLE = /* @__PURE__ */ new Set(["line", "area", "column", "scatter"]);
-var comparisons = (series, chartType) => {
+var statsOf = (raw, known, what) => (raw === void 0 ? [] : [raw].flat()).map((stat2) => {
+  const share = /^p(\d+(?:\.\d+)?)$/.exec(show(stat2))?.[1];
+  if (known.includes(stat2) || share !== void 0 && Number(share) <= 100) {
+    return stat2;
+  }
+  throw new Error(
+    `Invalid ${what} "${show(stat2)}"; use any of: ${known.join(", ")}, or a percentile such as p95`
+  );
+});
+var comparisons = (series, chartType, graphSpan) => {
   if (chartType !== "line") return [];
-  return series.filter((item) => item.compare && !item.forecast && COMPARABLE.has(item.type)).map((item, position) => {
+  return series.filter((item) => !item.forecast && COMPARABLE.has(item.type)).flatMap((item) => item.compares.map((given, rank) => ({ item, given, rank }))).map(({ item, given, rank }, position) => {
     const index = series.length + position;
-    const compare2 = item.compare ?? { duration: NO_TIME };
+    const { spans = 0, name, color: color2 } = given;
+    const compare2 = {
+      duration: given.duration ?? {
+        months: graphSpan.months * spans,
+        ms: graphSpan.ms * spans
+      },
+      name,
+      color: color2
+    };
     return {
       ...item,
       index,
@@ -7877,7 +8259,10 @@ var comparisons = (series, chartType) => {
       thresholds: [],
       trendline: false,
       role: "compare",
+      compares: [],
+      compare: compare2,
       compareOf: item.index,
+      compareRank: rank,
       show: {
         ...item.show,
         in_header: false,
@@ -8009,7 +8394,9 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
     unit: raw.unit,
     yaxisId: raw.yaxis_id,
     offset: optionalDuration(raw.offset),
-    compare: compareOf(raw.compare, entity2),
+    compares: (raw.compare === void 0 ? [] : [raw.compare].flat()).map(
+      (item) => compareOf(item, entity2)
+    ),
     groupBy: groupBy2,
     statistics: statistics2,
     historyOnly: raw.history_only === true && !ranges && !(bare && !raw.data_generator),
@@ -8046,7 +8433,9 @@ var normalizeSeries = (raw, index, chartType, defaultType, pulse) => {
       legend_value: show2.legend_value ?? false,
       extremas: extremasOf(show2.extremas, entity2),
       datalabels: show2.datalabels ?? false,
-      pulse: show2.pulse ?? (pulse && line)
+      pulse: show2.pulse ?? (pulse && line),
+      header_stats: statsOf(show2.header_stats, STATS, `show.header_stats of ${entity2}`),
+      chart_stats: statsOf(show2.chart_stats, LEVELS, `show.chart_stats of ${entity2}`)
     },
     echarts: raw.echarts,
     actions: parseActions(raw, entity2)
@@ -8083,9 +8472,9 @@ var periodOf = (raw, name) => {
 };
 var presetOf = (raw) => {
   if (typeof raw === "string") {
-    if (builtIn(raw)) return { name: raw };
+    if (raw === CALENDAR_PRESET || builtIn(raw)) return { name: raw };
     throw new Error(
-      `range_selector has no preset "${raw}"; use one of: ${BUILT_IN_NAMES.join(", ")}, last_ and a duration such as last_24h, or a name with a config`
+      `range_selector has no preset "${raw}"; use one of: ${BUILT_IN_NAMES.join(", ")}, ${CALENDAR_PRESET}, last_ and a duration such as last_24h, or a name with a config`
     );
   }
   const { name, label, icon, range_label: period, config } = raw;
@@ -8115,7 +8504,7 @@ var navigationOf = (given) => {
   }
   return { step: by, showRange: showRange ?? true, max };
 };
-var rangeOf = (raw) => {
+var rangeOf = (raw, bar) => {
   const given = raw.range_selector;
   if (!given) return void 0;
   if (!Array.isArray(given.presets)) {
@@ -8131,6 +8520,10 @@ var rangeOf = (raw) => {
   if (twice !== void 0) {
     throw new Error(`range_selector has two presets named "${twice}"`);
   }
+  const shared = given.shared ?? bar;
+  if (shared && raw.group === void 0) {
+    throw new Error("shared of range_selector needs a group, the same on every card");
+  }
   const chosen = given.default === void 0 ? first : show(given.default);
   if (!names.includes(chosen)) {
     throw new Error(
@@ -8143,6 +8536,7 @@ var rangeOf = (raw) => {
     align: oneOf(RANGE_ALIGNS, given.align, "align of range_selector") ?? "end",
     first: chosen,
     adapt: given.adapt_period ?? true,
+    shared,
     navigation: navigationOf(given),
     presets
   };
@@ -8170,7 +8564,8 @@ var readConfig = (input) => {
   if (energyDashboard && chartType !== "sankey") {
     throw new Error("energy_dashboard needs chart_type: sankey");
   }
-  if (!Array.isArray(raw.series) && !energyDashboard) {
+  const bar = !energyDashboard && raw.group !== void 0 && (raw.range_selector?.presets?.length ?? 0) > 0 && (raw.series === void 0 || Array.isArray(raw.series) && raw.series.length === 0);
+  if (!Array.isArray(raw.series) && !energyDashboard && !bar) {
     throw new Error(
       "Add at least one entry under series, such as - entity: sensor.power"
     );
@@ -8190,7 +8585,19 @@ var readConfig = (input) => {
     (item, index) => normalizeSeries(item, index, chartType, defaultType, effects.pulse)
   );
   for (const item of series) item.actions = { ...actions, ...item.actions };
-  series.push(...comparisons(series, chartType));
+  const ahead = chartType === "line" ? aheadOf(series) : void 0;
+  const graphSpan = calendarDuration(
+    raw.graph_span ?? ahead?.length ?? (energyDashboard ? "1d" : DEFAULT_SPAN[chartType])
+  );
+  if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
+  const following = raw.energy_date_selection === true;
+  const spans = series.find(({ compares }) => compares.some((one) => one.spans));
+  if (following && spans) {
+    throw new Error(
+      `compare of ${spans.entity} needs a duration such as 1d with energy_date_selection, not a span`
+    );
+  }
+  series.push(...comparisons(series, chartType, graphSpan));
   series.push(...uppers(merged, series, chartType));
   if (raw.mark_areas !== void 0 && !Array.isArray(raw.mark_areas)) {
     throw new Error("mark_areas must be a list");
@@ -8240,11 +8647,6 @@ var readConfig = (input) => {
       extendTo: oneOf(LINE_ENDS, line.extend_to, "extend_to of mark_lines") ?? "end"
     };
   });
-  const ahead = chartType === "line" ? aheadOf(series) : void 0;
-  const graphSpan = calendarDuration(
-    raw.graph_span ?? ahead?.length ?? (energyDashboard ? "1d" : DEFAULT_SPAN[chartType])
-  );
-  if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
   const today = energyDashboard && raw.graph_span === void 0;
   const span = raw.span ?? (ahead ? { start: ahead.start } : today ? { start: "day" } : {});
   if (span.start && span.end) throw new Error("Use either span.start or span.end");
@@ -8253,12 +8655,12 @@ var readConfig = (input) => {
     parseDuration(raw.update_interval ?? "15min")
   );
   const header = raw.header ?? {};
-  const showStates = header.show_states ?? chartType === "line";
+  const showStates = header.show_states ?? (chartType === "line" && !bar);
   const headerMode = oneOf(HEADER_MODES, header.mode, "mode of header") ?? "stacked";
   const title = raw.title;
   const heading = header.title ?? title;
   const rowsHeight = chartType === "timeline" ? 44 + series.length * 34 : 52 + series.length * 38;
-  const range = rangeOf(raw);
+  const range = rangeOf(raw, bar);
   if (range && raw.energy_date_selection === true) {
     throw new Error("Use either range_selector or energy_date_selection");
   }
@@ -8278,6 +8680,7 @@ var readConfig = (input) => {
       offset: optionalDuration(span.offset)
     },
     range,
+    bar,
     updateIntervalMs,
     height: cssSize(
       raw.height,
@@ -8299,7 +8702,8 @@ var readConfig = (input) => {
       mode: headerMode,
       showStates,
       colorize: header.colorize_states ?? true,
-      showTrend: header.show_trend ?? headerMode !== "compact"
+      showTrend: Boolean(header.show_trend ?? headerMode !== "compact"),
+      trendOver: header.show_trend === "window" ? "window" : "compare"
     },
     show: {
       legend: raw.show?.legend,
@@ -8328,7 +8732,8 @@ var withPreset = (config, range, preset2) => {
     if (shown2.energy) {
       throw new Error("use either range_selector or energy_date_selection");
     }
-    return { ...shown2, range };
+    const header = config.bar ? { ...shown2.header, show: shown2.header.title !== void 0 } : shown2.header;
+    return { ...shown2, header, range, bar: config.bar };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`range_selector, preset ${preset2.name}: ${reason}`, {
@@ -8342,6 +8747,14 @@ var normalizeConfig = (input) => {
   if (range) for (const preset2 of range.presets) withPreset(config, range, preset2);
   return config;
 };
+
+// src/choose.ts
+var SERIES_ACTIONS = [
+  "toggle-series",
+  "isolate-series",
+  "show-series",
+  "hide-series"
+];
 
 // src/tools/schema.ts
 var CARD_TYPE = "custom:echarts-card";
@@ -8414,7 +8827,8 @@ var action = {
         "perform-action",
         "assist",
         "fire-dom-event",
-        "none"
+        "none",
+        ...SERIES_ACTIONS
       ]
     }
   },
@@ -8426,10 +8840,10 @@ var bound = {
     { type: "number" },
     {
       type: "string",
-      pattern: String.raw`^\s*(?:auto|~\s*${NUMBER}|\|\s*[+-]\s*\d+(?:\.\d+)?\s*\||${NUMBER})\s*$`
+      pattern: String.raw`^\s*(?:auto|~\s*${NUMBER}|~?\s*[a-z_][a-z0-9_]*\.[a-z0-9_]+|\|\s*[+-]\s*\d+(?:\.\d+)?\s*\||${NUMBER})\s*$`
     }
   ],
-  errorMessage: 'Use a number, "~10", "|+2|" or auto.'
+  errorMessage: 'Use a number, "~10", "|+2|", an entity such as input_number.limit, or auto.'
 };
 var func = { enum: [...FUNCS] };
 var threshold = {
@@ -8456,8 +8870,19 @@ var statistics = object({
   period: { enum: [...STAT_PERIODS] },
   align: { enum: [...ALIGNS] }
 });
+var earlier = {
+  title: "duration or spans",
+  anyOf: [
+    duration,
+    {
+      type: "string",
+      pattern: String.raw`^\s*[+-]?\s*\d+\s*[sS][pP][aA][nN][sS]?\s*$`
+    }
+  ],
+  errorMessage: "Use a duration such as 1d or 1w, or 1span for the period before."
+};
 var compare = object({
-  offset: duration,
+  offset: earlier,
   name: text,
   color
 });
@@ -8465,6 +8890,16 @@ var upper = object({
   entity: entityOrStatistic,
   attribute: { type: "string" }
 });
+var stats = (known) => {
+  const stat2 = {
+    anyOf: [
+      { enum: [...known] },
+      { type: "string", pattern: String.raw`^p(?:100|\d{1,2}(?:\.\d+)?)$` }
+    ],
+    errorMessage: `Use any of ${known.join(", ")}, or a percentile such as p95.`
+  };
+  return { anyOf: [stat2, list(stat2)], errorMessage: stat2.errorMessage };
+};
 var seriesShow = object({
   in_header: {
     type: "boolean",
@@ -8478,7 +8913,9 @@ var seriesShow = object({
   legend_value: flag,
   extremas: { enum: [true, false, ...EXTREMAS] },
   datalabels: flag,
-  pulse: flag
+  pulse: flag,
+  header_stats: stats(STATS),
+  chart_stats: stats(LEVELS)
 });
 var SERIES = {
   entity: entityOrStatistic,
@@ -8501,7 +8938,10 @@ var SERIES = {
   unit: { type: "string" },
   yaxis_id: text,
   offset: duration,
-  compare: { anyOf: [duration, compare], errorMessage: duration.errorMessage },
+  compare: {
+    anyOf: [earlier, compare, list({ anyOf: [earlier, compare] })],
+    errorMessage: earlier.errorMessage
+  },
   group_by: groupBy,
   history_only: flag,
   statistics: { anyOf: [flag, statistics] },
@@ -8598,17 +9038,18 @@ var rangeSelector = object(
         {
           title: "built-in preset",
           type: "string",
-          pattern: String.raw`^(?:${BUILT_IN_NAMES.join("|")}|last_(?:\d+(?:\.\d+)?\s*(?:${UNITS})\s*)+)$`
+          pattern: String.raw`^(?:${BUILT_IN_NAMES.join("|")}|${CALENDAR_PRESET}|last_(?:\d+(?:\.\d+)?\s*(?:${UNITS})\s*)+)$`
         },
         ref("preset")
       ],
-      errorMessage: `Use one of ${BUILT_IN_NAMES.join(", ")}, last_ and a duration such as last_24h, or a name with a config.`
+      errorMessage: `Use one of ${BUILT_IN_NAMES.join(", ")}, ${CALENDAR_PRESET}, last_ and a duration such as last_24h, or a name with a config.`
     }),
     type: { enum: [...RANGE_TYPES] },
     position: { enum: [...RANGE_POSITIONS] },
     align: { enum: [...RANGE_ALIGNS] },
     default: text,
     adapt_period: flag,
+    shared: flag,
     navigation: { anyOf: [flag, object(navigation)] },
     ...navigation
   },
@@ -8647,7 +9088,7 @@ var CARD = {
     mode: { enum: [...HEADER_MODES] },
     show_states: flag,
     colorize_states: flag,
-    show_trend: flag
+    show_trend: { enum: [true, false, "window"] }
   }),
   show: object({
     legend: flag,
@@ -8711,8 +9152,13 @@ var SCHEMA = {
     card: {
       ...object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type"]),
       if: {
-        properties: { energy_dashboard: { const: true } },
-        required: ["energy_dashboard"]
+        anyOf: [
+          {
+            properties: { energy_dashboard: { const: true } },
+            required: ["energy_dashboard"]
+          },
+          { required: ["range_selector", "group"] }
+        ]
       },
       else: { required: ["series"] }
     },
@@ -8823,7 +9269,7 @@ var suggestion = (word, options) => {
   );
   return closest(word, names);
 };
-var applies = (value, condition) => (condition?.required ?? []).every((key) => value[key] !== void 0) && Object.entries(condition?.properties ?? {}).every(
+var applies = (value, condition) => (condition?.anyOf?.some((one) => applies(value, one)) ?? true) && (condition?.required ?? []).every((key) => value[key] !== void 0) && Object.entries(condition?.properties ?? {}).every(
   ([key, property]) => value[key] === void 0 || value[key] === property.const
 );
 var Validator = class {

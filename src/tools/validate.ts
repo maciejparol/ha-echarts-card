@@ -120,6 +120,7 @@ const suggestion = (word: unknown, options: readonly unknown[]): string | undefi
 };
 
 const applies = (value: Record<string, unknown>, condition?: Schema): boolean =>
+  (condition?.anyOf?.some((one) => applies(value, one)) ?? true) &&
   (condition?.required ?? []).every((key) => value[key] !== undefined) &&
   Object.entries(condition?.properties ?? {}).every(
     ([key, property]) => value[key] === undefined || value[key] === property.const,

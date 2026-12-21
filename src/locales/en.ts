@@ -38,6 +38,11 @@ export const en = {
   "range.later": "Later",
   "range.now": "Back to now",
   "range.period": "Period",
+  "range.custom": "Custom",
+  "range.pick": "Pick dates",
+  "range.from": "From",
+  "range.to": "To",
+  "range.show": "Show",
   editor_missing:
     "The visual editor did not load. Check that echarts-card-editor.js is in the same folder as echarts-card.js. You can still edit the card in the code editor.",
 };

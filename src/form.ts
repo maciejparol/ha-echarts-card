@@ -67,6 +67,8 @@ const onOrOff = (value: unknown): unknown =>
 const listAsText = (value: unknown): unknown =>
   Array.isArray(value) ? value.join(", ") : value;
 
+const asList = (value: unknown): unknown => [value].flat();
+
 const partsAsText = (value: unknown): unknown =>
   typeof value === "object" && value !== null ? JSON.stringify(value) : value;
 
@@ -75,12 +77,14 @@ const SERIES: Views = {
   curve: instead("monotoneCubic", "smooth"),
   stroke_dash: listAsText,
   percentiles: listAsText,
-  compare: (value) => (isObject(value) ? value : { offset: value }),
+  compare: (value) =>
+    [value].flat().map((item) => (isObject(item) ? item : { offset: item })),
   upper: (value) => (isObject(value) ? value : { entity: value }),
   statistics: filled({ align: "start" }),
   group_by: (value) => viewed(filled({ duration: "1h" })(value), { fill: String }),
   extend_to: instead(false, "off"),
-  show: (value) => viewed(value, { extremas: onOrOff }),
+  show: (value) =>
+    viewed(value, { extremas: onOrOff, header_stats: asList, chart_stats: asList }),
 };
 
 const seriesView = (value: unknown): unknown => {
@@ -133,6 +137,7 @@ const CARD: Views = {
   span: (value) => viewed(value, { start: unitView, end: unitView }),
   show: (value) => viewed(value, { zoom: onOrOff }),
   range_selector: flatRange,
+  header: (value) => viewed(value, { show_trend: instead("window", true) }),
 };
 
 const LISTS: Views = {

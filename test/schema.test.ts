@@ -250,7 +250,7 @@ describe("the options' schema", () => {
       {
         path: ["series", 1, "compare"],
         message:
-          '"yesterday": Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.',
+          '"yesterday": Use a duration such as 1d or 1w, or 1span for the period before.',
       },
       {
         path: ["series", 2, "statistics", "period"],

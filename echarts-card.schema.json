@@ -126,13 +126,13 @@
                   {
                     "title": "built-in preset",
                     "type": "string",
-                    "pattern": "^(?:today|yesterday|this_week|last_week|this_month|last_month|this_year|last_year|last_(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+)$"
+                    "pattern": "^(?:today|yesterday|this_week|last_week|this_month|last_month|this_year|last_year|calendar|last_(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+)$"
                   },
                   {
                     "$ref": "#/definitions/preset"
                   }
                 ],
-                "errorMessage": "Use one of today, yesterday, this_week, last_week, this_month, last_month, this_year, last_year, last_ and a duration such as last_24h, or a name with a config."
+                "errorMessage": "Use one of today, yesterday, this_week, last_week, this_month, last_month, this_year, last_year, calendar, last_ and a duration such as last_24h, or a name with a config."
               },
               "description": "Buttons to switch the chart between periods, such as [today, this_week, this_month]. See switching periods.",
               "markdownDescription": "Buttons to switch the chart between periods, such as `[today, this_week, this_month]`. See [switching periods](https://github.com/maciejparol/ha-echarts-card#switching-periods)."
@@ -179,6 +179,12 @@
               "description": "In line charts, the built-in presets give series with statistics or group_by buckets to suit the period. Default: true.",
               "markdownDescription": "In line charts, the built-in presets give series with `statistics` or `group_by` buckets to suit the period.\n\nDefault: `true`.",
               "default": true
+            },
+            "shared": {
+              "type": "boolean",
+              "description": "Share the period with the cards of the same group. See one period for many cards. Default: false.",
+              "markdownDescription": "Share the period with the cards of the same `group`. See [one period for many cards](https://github.com/maciejparol/ha-echarts-card#one-period-for-many-cards).\n\nDefault: `false`.",
+              "default": false
             },
             "navigation": {
               "anyOf": [
@@ -404,9 +410,13 @@
               "default": true
             },
             "show_trend": {
-              "type": "boolean",
-              "description": "How much the value changed over the window: ▲ 1.2 °C. Shown unless header.mode is compact. Default: auto.",
-              "markdownDescription": "How much the value changed over the window: ▲ 1.2 °C. Shown unless `header.mode` is `compact`.\n\nDefault: auto."
+              "enum": [
+                true,
+                false,
+                "window"
+              ],
+              "description": "How much the value changed over the window: ▲ 1.2 °C. With compare, against the same moment of the earlier period; window keeps to the window. Shown unless header.mode is compact. Default: auto.",
+              "markdownDescription": "How much the value changed over the window: ▲ 1.2 °C. With `compare`, against the same moment of the earlier period; `window` keeps to the window. Shown unless `header.mode` is `compact`.\n\nDefault: auto."
             }
           },
           "additionalProperties": false
@@ -509,8 +519,8 @@
             "string",
             "number"
           ],
-          "description": "Cards with the same group share their cursor and zoom: hover one and the others show the same moment.",
-          "markdownDescription": "Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment."
+          "description": "Cards with the same group share their cursor and zoom: hover one and the others show the same moment. They can share their period too.",
+          "markdownDescription": "Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment. They can share [their period](https://github.com/maciejparol/ha-echarts-card#one-period-for-many-cards) too."
         },
         "energy_date_selection": {
           "type": "boolean",
@@ -568,7 +578,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -594,7 +608,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -620,7 +638,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -673,13 +695,23 @@
       ],
       "additionalProperties": false,
       "if": {
-        "properties": {
-          "energy_dashboard": {
-            "const": true
+        "anyOf": [
+          {
+            "properties": {
+              "energy_dashboard": {
+                "const": true
+              }
+            },
+            "required": [
+              "energy_dashboard"
+            ]
+          },
+          {
+            "required": [
+              "range_selector",
+              "group"
+            ]
           }
-        },
-        "required": [
-          "energy_dashboard"
         ]
       },
       "else": {
@@ -881,22 +913,9 @@
         "compare": {
           "anyOf": [
             {
-              "title": "duration",
+              "title": "duration or spans",
               "anyOf": [
                 {
-                  "type": "string",
-                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
-                },
-                {
-                  "type": "number"
-                }
-              ],
-              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "offset": {
                   "title": "duration",
                   "anyOf": [
                     {
@@ -908,6 +927,39 @@
                     }
                   ],
                   "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*\\d+\\s*[sS][pP][aA][nN][sS]?\\s*$"
+                }
+              ],
+              "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "offset": {
+                  "title": "duration or spans",
+                  "anyOf": [
+                    {
+                      "title": "duration",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\s*[+-]?\\s*\\d+\\s*[sS][pP][aA][nN][sS]?\\s*$"
+                    }
+                  ],
+                  "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
                 },
                 "name": {
                   "type": [
@@ -921,11 +973,80 @@
                 }
               },
               "additionalProperties": false
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "title": "duration or spans",
+                    "anyOf": [
+                      {
+                        "title": "duration",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*[+-]?\\s*\\d+\\s*[sS][pP][aA][nN][sS]?\\s*$"
+                      }
+                    ],
+                    "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "offset": {
+                        "title": "duration or spans",
+                        "anyOf": [
+                          {
+                            "title": "duration",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^\\s*[+-]?\\s*\\d+\\s*[sS][pP][aA][nN][sS]?\\s*$"
+                          }
+                        ],
+                        "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      "color": {
+                        "title": "color",
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
             }
           ],
-          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y.",
-          "description": "Add this series from earlier, dashed, e.g. 1d or 1w; the tooltip tells the change. Or { offset, name, color }. Charts over time only.",
-          "markdownDescription": "Add this series from earlier, dashed, e.g. `1d` or `1w`; the tooltip tells the change. Or `{ offset, name, color }`. Charts over time only."
+          "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before.",
+          "description": "Add this series from earlier, dashed: 1d, 1w, or 1span for the period before the one shown. Or { offset, name, color }, or a list of them. The header and the tooltip tell the change. See recipes. Charts over time only.",
+          "markdownDescription": "Add this series from earlier, dashed: `1d`, `1w`, or `1span` for the period before the one shown. Or `{ offset, name, color }`, or a list of them. The header and the tooltip tell the change. See [recipes](https://github.com/maciejparol/ha-echarts-card#today-against-yesterday). Charts over time only."
         },
         "group_by": {
           "type": "object",
@@ -1346,6 +1467,104 @@
               "type": "boolean",
               "description": "Default: effects.pulse.",
               "markdownDescription": "Default: `effects.pulse`."
+            },
+            "header_stats": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "min",
+                        "max",
+                        "avg",
+                        "time_avg",
+                        "median",
+                        "sum",
+                        "diff",
+                        "range"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^p(?:100|\\d{1,2}(?:\\.\\d+)?)$"
+                    }
+                  ],
+                  "errorMessage": "Use any of min, max, avg, time_avg, median, sum, diff, range, or a percentile such as p95."
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "min",
+                          "max",
+                          "avg",
+                          "time_avg",
+                          "median",
+                          "sum",
+                          "diff",
+                          "range"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^p(?:100|\\d{1,2}(?:\\.\\d+)?)$"
+                      }
+                    ],
+                    "errorMessage": "Use any of min, max, avg, time_avg, median, sum, diff, range, or a percentile such as p95."
+                  }
+                }
+              ],
+              "errorMessage": "Use any of min, max, avg, time_avg, median, sum, diff, range, or a percentile such as p95.",
+              "description": "Values over the window under the state in the header: any of min, max, avg, time_avg, median, sum, diff, range, or a percentile such as p95. Bands have min, max and range.",
+              "markdownDescription": "Values over the window under the state in the header: any of `min`, `max`, `avg`, `time_avg`, `median`, `sum`, `diff`, `range`, or a percentile such as `p95`. Bands have `min`, `max` and `range`."
+            },
+            "chart_stats": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "min",
+                        "max",
+                        "avg",
+                        "time_avg",
+                        "median"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^p(?:100|\\d{1,2}(?:\\.\\d+)?)$"
+                    }
+                  ],
+                  "errorMessage": "Use any of min, max, avg, time_avg, median, or a percentile such as p95."
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "min",
+                          "max",
+                          "avg",
+                          "time_avg",
+                          "median"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^p(?:100|\\d{1,2}(?:\\.\\d+)?)$"
+                      }
+                    ],
+                    "errorMessage": "Use any of min, max, avg, time_avg, median, or a percentile such as p95."
+                  }
+                }
+              ],
+              "errorMessage": "Use any of min, max, avg, time_avg, median, or a percentile such as p95.",
+              "description": "Lines across the chart at any of min, max, avg, time_avg, median, or a percentile such as p95. Not for stacks, bands and box plots.",
+              "markdownDescription": "Lines across the chart at any of `min`, `max`, `avg`, `time_avg`, `median`, or a percentile such as `p95`. Not for stacks, bands and box plots."
             }
           },
           "additionalProperties": false
@@ -1373,7 +1592,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -1399,7 +1622,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -1425,7 +1652,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -1674,7 +1905,11 @@
               "type": "boolean"
             },
             "show_trend": {
-              "type": "boolean"
+              "enum": [
+                true,
+                false,
+                "window"
+              ]
             }
           },
           "additionalProperties": false
@@ -1780,7 +2015,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -1804,7 +2043,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -1828,7 +2071,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -2023,22 +2270,9 @@
         "compare": {
           "anyOf": [
             {
-              "title": "duration",
+              "title": "duration or spans",
               "anyOf": [
                 {
-                  "type": "string",
-                  "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
-                },
-                {
-                  "type": "number"
-                }
-              ],
-              "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "offset": {
                   "title": "duration",
                   "anyOf": [
                     {
@@ -2050,6 +2284,39 @@
                     }
                   ],
                   "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\s*[+-]?\\s*\\d+\\s*[sS][pP][aA][nN][sS]?\\s*$"
+                }
+              ],
+              "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "offset": {
+                  "title": "duration or spans",
+                  "anyOf": [
+                    {
+                      "title": "duration",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\s*[+-]?\\s*\\d+\\s*[sS][pP][aA][nN][sS]?\\s*$"
+                    }
+                  ],
+                  "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
                 },
                 "name": {
                   "type": [
@@ -2063,9 +2330,78 @@
                 }
               },
               "additionalProperties": false
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "title": "duration or spans",
+                    "anyOf": [
+                      {
+                        "title": "duration",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*[+-]?\\s*\\d+\\s*[sS][pP][aA][nN][sS]?\\s*$"
+                      }
+                    ],
+                    "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "offset": {
+                        "title": "duration or spans",
+                        "anyOf": [
+                          {
+                            "title": "duration",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\s*[+-]?\\s*(?:\\d+(?:\\.\\d+)?\\s*(?:[sS][eE][cC][oO][nN][dD][sS]|[mM][iI][nN][uU][tT][eE][sS]|[sS][eE][cC][oO][nN][dD]|[mM][iI][nN][uU][tT][eE]|[mM][oO][nN][tT][hH][sS]|[hH][oO][uU][rR][sS]|[wW][eE][eE][kK][sS]|[mM][oO][nN][tT][hH]|[yY][eE][aA][rR][sS]|[mM][iI][nN][sS]|[hH][oO][uU][rR]|[dD][aA][yY][sS]|[wW][eE][eE][kK]|[yY][eE][aA][rR]|[sS][eE][cC]|[mM][iI][nN]|[dD][aA][yY]|[mM][sS]|[hH][rR]|[mM][oO]|[sS]|[mM]|[hH]|[dD]|[wW]|[yY])\\s*)+$"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^\\s*[+-]?\\s*\\d+\\s*[sS][pP][aA][nN][sS]?\\s*$"
+                          }
+                        ],
+                        "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      "color": {
+                        "title": "color",
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
             }
           ],
-          "errorMessage": "Use a duration such as 90s, 30min, 6h, 2d, 1w, 1month or 1y."
+          "errorMessage": "Use a duration such as 1d or 1w, or 1span for the period before."
         },
         "group_by": {
           "type": "object",
@@ -2406,6 +2742,100 @@
             },
             "pulse": {
               "type": "boolean"
+            },
+            "header_stats": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "min",
+                        "max",
+                        "avg",
+                        "time_avg",
+                        "median",
+                        "sum",
+                        "diff",
+                        "range"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^p(?:100|\\d{1,2}(?:\\.\\d+)?)$"
+                    }
+                  ],
+                  "errorMessage": "Use any of min, max, avg, time_avg, median, sum, diff, range, or a percentile such as p95."
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "min",
+                          "max",
+                          "avg",
+                          "time_avg",
+                          "median",
+                          "sum",
+                          "diff",
+                          "range"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^p(?:100|\\d{1,2}(?:\\.\\d+)?)$"
+                      }
+                    ],
+                    "errorMessage": "Use any of min, max, avg, time_avg, median, sum, diff, range, or a percentile such as p95."
+                  }
+                }
+              ],
+              "errorMessage": "Use any of min, max, avg, time_avg, median, sum, diff, range, or a percentile such as p95."
+            },
+            "chart_stats": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "min",
+                        "max",
+                        "avg",
+                        "time_avg",
+                        "median"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^p(?:100|\\d{1,2}(?:\\.\\d+)?)$"
+                    }
+                  ],
+                  "errorMessage": "Use any of min, max, avg, time_avg, median, or a percentile such as p95."
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "min",
+                          "max",
+                          "avg",
+                          "time_avg",
+                          "median"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^p(?:100|\\d{1,2}(?:\\.\\d+)?)$"
+                      }
+                    ],
+                    "errorMessage": "Use any of min, max, avg, time_avg, median, or a percentile such as p95."
+                  }
+                }
+              ],
+              "errorMessage": "Use any of min, max, avg, time_avg, median, or a percentile such as p95."
             }
           },
           "additionalProperties": false
@@ -2431,7 +2861,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -2455,7 +2889,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -2479,7 +2917,11 @@
                 "perform-action",
                 "assist",
                 "fire-dom-event",
-                "none"
+                "none",
+                "toggle-series",
+                "isolate-series",
+                "show-series",
+                "hide-series"
               ]
             }
           },
@@ -2537,12 +2979,12 @@
             },
             {
               "type": "string",
-              "pattern": "^\\s*(?:auto|~\\s*-?\\d+(?:\\.\\d+)?|\\|\\s*[+-]\\s*\\d+(?:\\.\\d+)?\\s*\\||-?\\d+(?:\\.\\d+)?)\\s*$"
+              "pattern": "^\\s*(?:auto|~\\s*-?\\d+(?:\\.\\d+)?|~?\\s*[a-z_][a-z0-9_]*\\.[a-z0-9_]+|\\|\\s*[+-]\\s*\\d+(?:\\.\\d+)?\\s*\\||-?\\d+(?:\\.\\d+)?)\\s*$"
             }
           ],
-          "errorMessage": "Use a number, \"~10\", \"|+2|\" or auto.",
-          "description": "A number; ~N, which the data may go past; |+N| or |-N|, that far beyond the data; or auto.",
-          "markdownDescription": "A number; `~N`, which the data may go past; `|+N|` or `|-N|`, that far beyond the data; or `auto`."
+          "errorMessage": "Use a number, \"~10\", \"|+2|\", an entity such as input_number.limit, or auto.",
+          "description": "A number; ~N, which the data may go past; |+N| or |-N|, that far beyond the data; an entity with the number, such as input_number.limit or ~input_number.limit; or auto.",
+          "markdownDescription": "A number; `~N`, which the data may go past; `|+N|` or `|-N|`, that far beyond the data; an entity with the number, such as `input_number.limit` or `~input_number.limit`; or `auto`."
         },
         "max": {
           "anyOf": [
@@ -2551,12 +2993,12 @@
             },
             {
               "type": "string",
-              "pattern": "^\\s*(?:auto|~\\s*-?\\d+(?:\\.\\d+)?|\\|\\s*[+-]\\s*\\d+(?:\\.\\d+)?\\s*\\||-?\\d+(?:\\.\\d+)?)\\s*$"
+              "pattern": "^\\s*(?:auto|~\\s*-?\\d+(?:\\.\\d+)?|~?\\s*[a-z_][a-z0-9_]*\\.[a-z0-9_]+|\\|\\s*[+-]\\s*\\d+(?:\\.\\d+)?\\s*\\||-?\\d+(?:\\.\\d+)?)\\s*$"
             }
           ],
-          "errorMessage": "Use a number, \"~10\", \"|+2|\" or auto.",
-          "description": "A number; ~N, which the data may go past; |+N| or |-N|, that far beyond the data; or auto.",
-          "markdownDescription": "A number; `~N`, which the data may go past; `|+N|` or `|-N|`, that far beyond the data; or `auto`."
+          "errorMessage": "Use a number, \"~10\", \"|+2|\", an entity such as input_number.limit, or auto.",
+          "description": "A number; ~N, which the data may go past; |+N| or |-N|, that far beyond the data; an entity with the number, such as input_number.limit or ~input_number.limit; or auto.",
+          "markdownDescription": "A number; `~N`, which the data may go past; `|+N|` or `|-N|`, that far beyond the data; an entity with the number, such as `input_number.limit` or `~input_number.limit`; or `auto`."
         },
         "decimals": {
           "type": "integer",

@@ -6,7 +6,7 @@ import {
   type TemplateResult,
 } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { normalizeConfig, withPreset } from "./config";
+import { followedConfig, normalizeConfig, withPreset } from "./config";
 import { fetchStatisticInfo, type StatisticInfo } from "./data/history";
 import {
   SINGLE_VALUE,
@@ -33,13 +33,27 @@ import {
 } from "./ha";
 import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
-import { formatSeriesValue, thresholdColor } from "./options/common";
+import { formatSeriesValue, hiddenNames, thresholdColor } from "./options/common";
 import { flows } from "./options/single";
 import { joinBands } from "./data/bands";
 import { forecastUnit } from "./data/forecast";
 import { limitEntities, withLimits } from "./data/thresholds";
 import { loadEnergyFlow, type EnergyFlow } from "./data/flow";
-import { isPast, periodLabel, presetLabel, stepped } from "./range";
+import {
+  CALENDAR_PRESET,
+  dayText,
+  isPast,
+  periodLabel,
+  pickedSpan,
+  pickedWindow,
+  presetLabel,
+  stepped,
+  steppedPick,
+} from "./range";
+import { chooseSeries, isSeriesAction, listen, unlisten, type Chooser } from "./choose";
+import { joinGroup, leaveGroup, turnGroup, type Turn } from "./together";
+import { statOf } from "./data/summary";
+import { sampled, statLabel } from "./options/overlays";
 import { computeSpan, type Span } from "./span";
 import { cardStyles } from "./styles";
 import { TABLE_ROWS, csvName, download, tableOf, toCsv } from "./table";
@@ -55,6 +69,8 @@ const RENDER_THROTTLE_MS = 400;
 const RELOAD_OVERLAP_MS = 60_000;
 const COLUMNS = 2000;
 const GENERATOR_THROTTLE_MS = 10_000;
+
+const NOT_AS_SHARES = new Set(["%", "°C", "°F", "K"]);
 
 const EMPTY: Computed = { points: [], value: null, first: null };
 
@@ -107,6 +123,8 @@ export class EChartsCard extends LitElement {
     preset: { state: true },
     steps: { state: true },
     turning: { state: true },
+    picking: { state: true },
+    selected: { state: true },
   };
 
   declare hass: HomeAssistant | undefined;
@@ -120,9 +138,14 @@ export class EChartsCard extends LitElement {
   declare preset: Preset | undefined;
   declare steps: number;
   declare turning: boolean;
+  declare picking: boolean;
+  declare selected: Record<string, boolean>;
 
   private base: Config | undefined;
   private held: Span | undefined;
+  private picked: Span | undefined;
+  private joined: string | undefined;
+  private wanted: Record<string, boolean> = {};
   private keepHidden = false;
   private sources: (Source | undefined)[] = [];
   private loadedKey: string | undefined;
@@ -173,6 +196,8 @@ export class EChartsCard extends LitElement {
     this.tableOpen = false;
     this.steps = 0;
     this.turning = false;
+    this.picking = false;
+    this.selected = {};
   }
 
   static getConfigElement(): Promise<HTMLElement> {
@@ -207,11 +232,18 @@ export class EChartsCard extends LitElement {
     this.preset = preset;
     this.steps = 0;
     this.held = undefined;
+    this.picked = undefined;
+    this.picking = false;
+    this.wanted = {};
     this.turning = false;
     this.use(config);
     if (config.energy?.key !== this.energyKey) {
       this.stopEnergy();
       this.energyPeriod = undefined;
+    }
+    if (this.isConnected && this.regroup()) {
+      this.watchEnergy();
+      return;
     }
     if (key === this.loadedKey && !moved) {
       this.scheduleCompute();
@@ -241,19 +273,31 @@ export class EChartsCard extends LitElement {
     const range = this.base?.range;
     if (!this.base || !range) return;
     if (preset !== this.preset) {
-      const config = withPreset(this.base, range, preset);
-      this.use(config);
-      this.preset = preset;
-      this.loadedKey = dataKey(config.raw);
-      this.sources = [];
-      this.seen.clear();
+      if (preset.name !== CALENDAR_PRESET) this.picked = undefined;
+      this.load(withPreset(this.base, range, preset), preset);
     }
-    if (!this.config) return;
+    this.picking = false;
+    const { config } = this;
+    if (!config) return;
     this.steps = steps;
-    this.held =
-      steps === 0
+    this.held = this.picked
+      ? steppedPick(config, this.picked, steps)
+      : steps === 0
         ? undefined
-        : stepped(this.config, Date.now(), steps, firstWeekday(this.hass));
+        : stepped(config, Date.now(), steps, firstWeekday(this.hass));
+    this.redraw();
+    if (range.shared) this.publish();
+  }
+
+  private load(config: Config, preset: Preset | undefined): void {
+    this.use(config);
+    this.preset = preset;
+    this.loadedKey = dataKey(config.raw);
+    this.sources = [];
+    this.seen.clear();
+  }
+
+  private redraw(): void {
     this.fresh = true;
     this.keepHidden = true;
     this.error = undefined;
@@ -261,7 +305,85 @@ export class EChartsCard extends LitElement {
     void this.refresh();
   }
 
+  get leads(): boolean {
+    return this.base?.range?.shared === true;
+  }
+
+  follow(turn: Turn): void {
+    const { base } = this;
+    if (!base || base.energy || (base.range && !base.range.shared)) return;
+    try {
+      const config = followedConfig(base, turn);
+      const same =
+        this.sources.length > 0 &&
+        dataKey(config.raw) === this.loadedKey &&
+        this.held?.start === turn.held?.start &&
+        this.held?.end === turn.held?.end;
+      this.picked = turn.picked;
+      this.picking = false;
+      if (same) {
+        this.use(config);
+        this.preset = turn.preset;
+        this.steps = turn.steps;
+        this.scheduleCompute();
+        return;
+      }
+      this.load(config, turn.preset);
+      this.steps = turn.steps;
+      this.held = turn.held;
+      this.redraw();
+    } catch (error) {
+      this.error = errorText(error);
+    }
+  }
+
+  private publish(): void {
+    const { config, preset } = this;
+    const range = this.base?.range;
+    if (!this.joined || !config || !preset || !range) return;
+    const { graph_span, span } = config.raw;
+    turnGroup(this.joined, this, {
+      range,
+      preset,
+      steps: this.steps,
+      held: this.held,
+      picked: this.picked,
+      window: graph_span === undefined ? undefined : { graph_span, span },
+    });
+  }
+
+  private regroup(): boolean {
+    this.ungroup();
+    const group = this.config?.group;
+    if (group === undefined) return false;
+    this.joined = group;
+    const turn = joinGroup(group, this);
+    const range = this.base?.range;
+    if (turn && !this.base?.energy && (!range || range.shared)) {
+      this.follow(turn);
+      return true;
+    }
+    if (this.leads) this.publish();
+    return false;
+  }
+
+  private ungroup(): void {
+    if (this.joined !== undefined) leaveGroup(this.joined, this);
+    this.joined = undefined;
+  }
+
+  private pick(from: string, to: string): void {
+    const span = pickedSpan(from, to);
+    const calendar = this.base?.range?.presets.find(
+      ({ name }) => name === CALENDAR_PRESET,
+    );
+    if (!span || !calendar) return;
+    this.picked = span;
+    this.turn({ ...calendar, window: pickedWindow(span) });
+  }
+
   getCardSize(): number {
+    if (this.config?.bar) return 1;
     const height = Number.parseInt(this.config?.height ?? "220", 10) || 220;
     const rows =
       (this.config?.header.show ? 1 : 0) +
@@ -275,7 +397,9 @@ export class EChartsCard extends LitElement {
   }
 
   getGridOptions() {
-    return { columns: 12, min_columns: 3, min_rows: 2 };
+    return this.config?.bar
+      ? { columns: 12, rows: "auto", min_columns: 3, min_rows: 1 }
+      : { columns: 12, min_columns: 3, min_rows: 2 };
   }
 
   override connectedCallback(): void {
@@ -286,8 +410,11 @@ export class EChartsCard extends LitElement {
       this.onTick();
     }, TICK_MS);
     this.watchView();
-    if (this.fetched) this.onTick();
-    else void this.refresh();
+    listen(this);
+    if (!this.regroup()) {
+      if (this.fetched) this.onTick();
+      else void this.refresh();
+    }
     this.watchEnergy();
   }
 
@@ -310,6 +437,8 @@ export class EChartsCard extends LitElement {
     this.motion?.removeEventListener("change", this.onMotion);
     this.viewer?.disconnect();
     this.away = false;
+    unlisten(this);
+    this.ungroup();
     this.stopEnergy();
     this.gesture.dispose();
     window.clearTimeout(this.renderTimer);
@@ -369,6 +498,10 @@ export class EChartsCard extends LitElement {
       this.painted = this.option;
       this.fresh = false;
       this.keepHidden = false;
+      if (Object.keys(this.wanted).length > 0) {
+        this.chart.select(this.wanted);
+        this.wanted = {};
+      }
     }
   }
 
@@ -384,6 +517,11 @@ export class EChartsCard extends LitElement {
       this.fetched !== undefined &&
       this.isEmpty();
     const place = this.rangePlace();
+    if (config.bar) {
+      return html`<ha-card class="bar ${config.show.background ? "" : "bare"}">
+        ${this.renderHeader()} ${place === "header" ? nothing : this.renderRange()}
+      </ha-card>`;
+    }
     return html`<ha-card class=${config.show.background ? "" : "bare"}>
       ${this.renderHeader()} ${place === "top" ? this.renderRange() : nothing}
       <div class="chart-wrap" style=${styleMap({ "--chart-height": config.height })}>
@@ -421,7 +559,34 @@ export class EChartsCard extends LitElement {
     const arrows = this.renderArrows(range);
     return html`<div class="range ${range.align} ${place}">
       ${range.align === "start" ? [presets, arrows] : [arrows, presets]}
+      ${this.picking ? this.renderPicker() : nothing}
     </div>`;
+  }
+
+  private renderPicker(): TemplateResult {
+    const t = this.localize();
+    const { start, end } = this.window(Date.now());
+    const field = (name: "from" | "to", at: number) =>
+      html`<label>
+        ${t(`range.${name}`)}
+        <input type="date" name=${name} required .value=${dayText(at)} />
+      </label>`;
+    return html`<form
+      class="pick"
+      aria-label=${t("range.pick")}
+      @submit=${(event: Event) => {
+        event.preventDefault();
+        const data = new FormData(event.target as HTMLFormElement);
+        const day = (name: string) => {
+          const value = data.get(name);
+          return typeof value === "string" ? value : "";
+        };
+        this.pick(day("from"), day("to"));
+      }}
+    >
+      ${field("from", start)} ${field("to", end - 1)}
+      <button type="submit">${t("range.show")}</button>
+    </form>`;
   }
 
   private renderPresets(range: RangeSelector): TemplateResult {
@@ -440,6 +605,10 @@ export class EChartsCard extends LitElement {
           aria-label=${label}
           title=${preset.icon ? label : nothing}
           @click=${() => {
+            if (preset.name === CALENDAR_PRESET) {
+              this.picking = !this.picking;
+              return;
+            }
             if (!shown || this.steps !== 0) this.turn(preset);
           }}
         >
@@ -456,7 +625,8 @@ export class EChartsCard extends LitElement {
       @change=${(event: Event) => {
         const { selectedIndex } = event.target as HTMLSelectElement;
         const preset = range.presets[selectedIndex];
-        if (preset) this.turn(preset);
+        if (preset?.name === CALENDAR_PRESET) this.picking = true;
+        else if (preset) this.turn(preset);
       }}
     >
       ${range.presets.map(
@@ -476,13 +646,18 @@ export class EChartsCard extends LitElement {
     const { preset, steps } = this;
     if (!navigation || !preset) return nothing;
     const t = this.localize();
+    const calendar = preset.name === CALENDAR_PRESET;
+    const last =
+      this.picked && this.config
+        ? steppedPick(this.config, this.picked, steps + 1).start > Date.now()
+        : steps >= navigation.max;
     const arrow = (by: 1 | -1) =>
       html`<button
         type="button"
         class="arrow"
         aria-label=${t(by < 0 ? "range.earlier" : "range.later")}
         title=${t(by < 0 ? "range.earlier" : "range.later")}
-        ?disabled=${by > 0 && steps >= navigation.max}
+        ?disabled=${by > 0 && last}
         @click=${() => {
           this.turn(preset, steps + by);
         }}
@@ -499,10 +674,13 @@ export class EChartsCard extends LitElement {
               type="button"
               class="period"
               aria-live="polite"
-              title=${steps === 0 ? nothing : t("range.now")}
-              ?disabled=${steps === 0}
+              title=${
+                calendar ? t("range.pick") : steps === 0 ? nothing : t("range.now")
+              }
+              ?disabled=${steps === 0 && !calendar}
               @click=${() => {
-                this.turn(preset);
+                if (calendar) this.picking = !this.picking;
+                else this.turn(preset);
               }}
             >
               ${this.periodText(preset)}
@@ -725,20 +903,49 @@ export class EChartsCard extends LitElement {
       ? thresholdColor(context, drawn, data.value, own)
       : own;
     const decimals = context.decimals[index];
+    const units = context.units[index];
+    const ghost =
+      config?.header.trendOver === "compare"
+        ? config.series.find(({ compareOf }) => compareOf === index)
+        : undefined;
+    const before = ghost ? (this.computed[ghost.index]?.soFar ?? null) : data.first;
     const delta =
-      config?.header.showTrend && data.value !== null && data.first !== null
-        ? data.value - data.first
+      config?.header.showTrend && data.value !== null && before !== null
+        ? data.value - before
         : null;
     const flat =
       delta !== null &&
       fmt.number(Math.abs(delta), decimals) === fmt.number(0, decimals);
     const arrow = delta === null || flat ? "" : delta > 0 ? "▲ " : "▼ ";
+    const change = fmt.value(Math.abs(delta ?? 0), context.units[index], decimals);
+    const asShare =
+      ghost && before !== null && before > 0 && !NOT_AS_SHARES.has(units ?? "");
+    const than =
+      ghost &&
+      (ghost.name === undefined
+        ? fmt.ago(ghost.compare?.duration ?? NO_TIME)
+        : context.names[ghost.index]);
     const trend =
       delta === null
         ? nothing
-        : html`<span class="trend"
-            >${arrow}${fmt.value(Math.abs(delta), context.units[index], decimals)}</span
+        : html`<span class="trend" title=${than ? `${change} · ${than}` : nothing}
+            >${arrow}${asShare ? fmt.percent(Math.abs(delta / before)) : change}${
+              than ? ` · ${than}` : ""
+            }</span
           >`;
+    const end = Math.min(context.now, context.span.end);
+    const stats = series.show.header_stats.flatMap((stat) => {
+      const found = statOf(data, stat, end, sampled(series));
+      return found === null
+        ? []
+        : [
+            html`<div>
+              <span>${statLabel(context, stat)}</span>
+              ${formatSeriesValue(context, index, found)}
+            </div>`,
+          ];
+    });
+    const summary = stats.length ? html`<div class="stats">${stats}</div>` : nothing;
     const stacked = config?.header.mode === "stacked";
     const value = html`<div class="value">
       ${data.value === null ? "—" : fmt.number(data.value, decimals)}
@@ -749,10 +956,10 @@ export class EChartsCard extends LitElement {
       <span class="dot"></span><span class="label">${context.names[index]}</span>
     </div>`;
     const press = this.pressable(
-      this.target(`state-${series.id}`, series.entity, series.actions),
+      this.target(`state-${series.id}`, series.entity, series.actions, index),
     );
     return html`<div
-      class="state"
+      class="state ${this.selected[context.names[index] ?? ""] === false ? "off" : ""}"
       role="button"
       tabindex="0"
       style=${styleMap({
@@ -767,7 +974,7 @@ export class EChartsCard extends LitElement {
       @contextmenu=${press.menu}
       @keydown=${press.key}
     >
-      ${stacked ? [value, name] : [name, value, trend]}
+      ${stacked ? [value, name, summary] : [name, value, trend, summary]}
     </div>`;
   }
 
@@ -1053,18 +1260,25 @@ export class EChartsCard extends LitElement {
     const span = this.window(now);
     this.span = span;
     try {
-      const computed = config.series.map((series, index) => {
+      const computed: Computed[] = [];
+      for (const [index, series] of config.series.entries()) {
         const source = this.sources[index];
-        return source
-          ? computeSeries(series, source, {
-              hass,
-              start: span.start,
-              end: span.end,
-              now,
-              chartType: config.chartType,
-            })
-          : EMPTY;
-      });
+        computed.push(
+          source
+            ? computeSeries(series, source, {
+                hass,
+                start: span.start,
+                end: span.end,
+                now,
+                chartType: config.chartType,
+                original:
+                  series.compareOf === undefined
+                    ? undefined
+                    : computed[series.compareOf],
+              })
+            : EMPTY,
+        );
+      }
       this.computed = joinBands(config, computed);
       this.drawn = { from: config, config: withLimits(config, hass) };
       this.computeError = undefined;
@@ -1164,6 +1378,9 @@ export class EChartsCard extends LitElement {
     this.chart = createChart(host, this.config.renderer);
     this.chart.setGroup(this.config.group);
     this.chartHost = host;
+    this.chart.onSelect((selected) => {
+      this.selected = selected;
+    });
     this.chart.on("mousedown", (params) => {
       const target = this.targetOf(params);
       if (target) this.gesture.down(target.key, target.actions, target.fire, params.at);
@@ -1212,18 +1429,68 @@ export class EChartsCard extends LitElement {
     ) {
       const entity = data.entity;
       const series = config.series.find((item) => item.entity === entity);
-      return this.target(`entity-${entity}`, entity, series?.actions ?? config.actions);
+      return this.target(
+        `entity-${entity}`,
+        entity,
+        series?.actions ?? config.actions,
+        series?.index,
+      );
     }
-    const id = params.seriesId?.replace(/-(pulse|base|average|trend)$/, "");
+    const id = params.seriesId?.replace(/-(pulse|base|average|trend|stats)$/, "");
     const series = config.series.find((item) => item.id === id);
-    return series && this.target(series.id, series.entity, series.actions);
+    return (
+      series && this.target(series.id, series.entity, series.actions, series.index)
+    );
   }
 
-  private target(key: string, entity: string | undefined, actions: Actions): Target {
+  get groupName(): string | undefined {
+    return this.config?.group;
+  }
+
+  choices(): ReturnType<Chooser["choices"]> {
+    const context = this.context;
+    if (!context) return [];
+    const selected = this.painted
+      ? this.selected
+      : { ...hiddenNames(context), ...this.wanted };
+    return context.config.series
+      .filter((series) => series.show.in_chart && !series.role)
+      .map(({ index, entity, attribute }) => ({
+        pick: { index, entity, attribute },
+        shown: selected[context.names[index] ?? ""] !== false,
+      }));
+  }
+
+  choose(shown: ReadonlyMap<number, boolean>): void {
+    const context = this.context;
+    if (!context) return;
+    const names = Object.fromEntries(
+      context.config.series.flatMap(({ index, compareOf }): [string, boolean][] => {
+        const on = shown.get(compareOf ?? index);
+        const name = context.names[index];
+        return on === undefined || name === undefined ? [] : [[name, on]];
+      }),
+    );
+    if (this.painted) this.chart?.select(names);
+    else this.wanted = { ...this.wanted, ...names };
+  }
+
+  private target(
+    key: string,
+    entity: string | undefined,
+    actions: Actions,
+    index?: number,
+  ): Target {
     return {
       key,
       actions,
       fire: (kind) => {
+        const chosen = actions[kind]?.action;
+        if (isSeriesAction(chosen)) {
+          const all = chosen === "show-series" ? undefined : [];
+          chooseSeries([this], chosen, index === undefined ? all : [{ index }]);
+          return;
+        }
         const opened = isStatistic(entity) ? undefined : entity;
         runAction(this, opened, actions, kind);
       },

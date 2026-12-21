@@ -1,6 +1,7 @@
 import { UNIT_MS } from "../duration";
 import type { NamePart } from "../ha";
-import { BUILT_IN_NAMES } from "../range";
+import { SERIES_ACTIONS } from "../choose";
+import { BUILT_IN_NAMES, CALENDAR_PRESET } from "../range";
 import {
   ALIGNS,
   CHART_ALIASES,
@@ -13,6 +14,7 @@ import {
   HEADER_MODES,
   HEADER_SIZES,
   SERIES_TYPES,
+  LEVELS,
   LINE_ENDS,
   RANGE_ALIGNS,
   RANGE_POSITIONS,
@@ -21,7 +23,9 @@ import {
   STACK_TYPES,
   STAT_PERIODS,
   STAT_TYPES,
+  STATS,
   type CardConfig,
+  type CompareConfig,
   type NavigationConfig,
   type PresetConfig,
   type RangeSelectorConfig,
@@ -158,6 +162,7 @@ const action: Schema = {
         "assist",
         "fire-dom-event",
         "none",
+        ...SERIES_ACTIONS,
       ],
     },
   },
@@ -170,10 +175,11 @@ const bound: Schema = {
     { type: "number" },
     {
       type: "string",
-      pattern: String.raw`^\s*(?:auto|~\s*${NUMBER}|\|\s*[+-]\s*\d+(?:\.\d+)?\s*\||${NUMBER})\s*$`,
+      pattern: String.raw`^\s*(?:auto|~\s*${NUMBER}|~?\s*[a-z_][a-z0-9_]*\.[a-z0-9_]+|\|\s*[+-]\s*\d+(?:\.\d+)?\s*\||${NUMBER})\s*$`,
     },
   ],
-  errorMessage: 'Use a number, "~10", "|+2|" or auto.',
+  errorMessage:
+    'Use a number, "~10", "|+2|", an entity such as input_number.limit, or auto.',
 };
 
 const func: Schema = { enum: [...FUNCS] };
@@ -205,16 +211,39 @@ const statistics = object({
   align: { enum: [...ALIGNS] },
 } satisfies Props<Exclude<SeriesConfig["statistics"], boolean | undefined>>);
 
+const earlier: Schema = {
+  title: "duration or spans",
+  anyOf: [
+    duration,
+    {
+      type: "string",
+      pattern: String.raw`^\s*[+-]?\s*\d+\s*[sS][pP][aA][nN][sS]?\s*$`,
+    },
+  ],
+  errorMessage: "Use a duration such as 1d or 1w, or 1span for the period before.",
+};
+
 const compare = object({
-  offset: duration,
+  offset: earlier,
   name: text,
   color,
-} satisfies Props<Exclude<SeriesConfig["compare"], string | undefined>>);
+} satisfies Props<CompareConfig>);
 
 const upper = object({
   entity: entityOrStatistic,
   attribute: { type: "string" },
 } satisfies Props<Exclude<SeriesConfig["upper"], string | undefined>>);
+
+const stats = (known: readonly string[]): Schema => {
+  const stat: Schema = {
+    anyOf: [
+      { enum: [...known] },
+      { type: "string", pattern: String.raw`^p(?:100|\d{1,2}(?:\.\d+)?)$` },
+    ],
+    errorMessage: `Use any of ${known.join(", ")}, or a percentile such as p95.`,
+  };
+  return { anyOf: [stat, list(stat)], errorMessage: stat.errorMessage };
+};
 
 const seriesShow = object({
   in_header: {
@@ -231,6 +260,8 @@ const seriesShow = object({
   extremas: { enum: [true, false, ...EXTREMAS] },
   datalabels: flag,
   pulse: flag,
+  header_stats: stats(STATS),
+  chart_stats: stats(LEVELS),
 } satisfies Props<NonNullable<SeriesConfig["show"]>>);
 
 const SERIES = {
@@ -254,7 +285,10 @@ const SERIES = {
   unit: { type: "string" },
   yaxis_id: text,
   offset: duration,
-  compare: { anyOf: [duration, compare], errorMessage: duration.errorMessage },
+  compare: {
+    anyOf: [earlier, compare, list({ anyOf: [earlier, compare] })],
+    errorMessage: earlier.errorMessage,
+  },
   group_by: groupBy,
   history_only: flag,
   statistics: { anyOf: [flag, statistics] },
@@ -358,17 +392,18 @@ const rangeSelector = object(
         {
           title: "built-in preset",
           type: "string",
-          pattern: String.raw`^(?:${BUILT_IN_NAMES.join("|")}|last_(?:\d+(?:\.\d+)?\s*(?:${UNITS})\s*)+)$`,
+          pattern: String.raw`^(?:${BUILT_IN_NAMES.join("|")}|${CALENDAR_PRESET}|last_(?:\d+(?:\.\d+)?\s*(?:${UNITS})\s*)+)$`,
         },
         ref("preset"),
       ],
-      errorMessage: `Use one of ${BUILT_IN_NAMES.join(", ")}, last_ and a duration such as last_24h, or a name with a config.`,
+      errorMessage: `Use one of ${BUILT_IN_NAMES.join(", ")}, ${CALENDAR_PRESET}, last_ and a duration such as last_24h, or a name with a config.`,
     }),
     type: { enum: [...RANGE_TYPES] },
     position: { enum: [...RANGE_POSITIONS] },
     align: { enum: [...RANGE_ALIGNS] },
     default: text,
     adapt_period: flag,
+    shared: flag,
     navigation: { anyOf: [flag, object(navigation)] },
     ...navigation,
   } satisfies Props<RangeSelectorConfig>,
@@ -408,7 +443,7 @@ const CARD = {
     mode: { enum: [...HEADER_MODES] },
     show_states: flag,
     colorize_states: flag,
-    show_trend: flag,
+    show_trend: { enum: [true, false, "window"] },
   } satisfies Props<NonNullable<CardConfig["header"]>>),
   show: object({
     legend: flag,
@@ -481,8 +516,13 @@ export const SCHEMA: Schema = {
     card: {
       ...object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type"]),
       if: {
-        properties: { energy_dashboard: { const: true } },
-        required: ["energy_dashboard"],
+        anyOf: [
+          {
+            properties: { energy_dashboard: { const: true } },
+            required: ["energy_dashboard"],
+          },
+          { required: ["range_selector", "group"] },
+        ],
       },
       else: { required: ["series"] },
     },

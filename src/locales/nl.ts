@@ -40,6 +40,11 @@ export const nl: Record<Key, string> = {
   "range.later": "Later",
   "range.now": "Terug naar nu",
   "range.period": "Periode",
+  "range.custom": "Aangepast",
+  "range.pick": "Datums kiezen",
+  "range.from": "Van",
+  "range.to": "Tot en met",
+  "range.show": "Tonen",
   editor_missing:
     "De visuele editor is niet geladen. Controleer of echarts-card-editor.js in dezelfde map staat als echarts-card.js. Je kunt de kaart nog wel bewerken in de code-editor.",
 };

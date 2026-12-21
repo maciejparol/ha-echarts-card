@@ -9,6 +9,7 @@ import { alpha, fade, type Theme } from "../theme";
 import { bucketLength, isPast } from "../range";
 import type { Track } from "../tracks";
 import type { MarkLine, Point, Series, SeriesType, YAxisConfig } from "../types";
+import { isEntityBound } from "../data/thresholds";
 import { convert } from "../units";
 import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./marks";
 import { averageId, overlayItems } from "./overlays";
@@ -50,7 +51,7 @@ export const axisBound = (
   spec: number | string | undefined,
   kind: "min" | "max",
 ): Bound => {
-  if (spec === undefined || spec === "auto") return undefined;
+  if (spec === undefined || spec === "auto" || isEntityBound(spec)) return undefined;
   if (typeof spec === "number") return spec;
   const text = spec.trim();
   const soft = SOFT.exec(text);
@@ -66,7 +67,9 @@ export const axisBound = (
   }
   const fixed = Number(text);
   if (text !== "" && Number.isFinite(fixed)) return fixed;
-  throw new Error(`Invalid yaxis ${kind} "${spec}"; use a number, "~10" or "|+2|"`);
+  throw new Error(
+    `Invalid yaxis ${kind} "${spec}"; use a number, "~10", "|+2|" or an entity`,
+  );
 };
 
 interface AxisPlan {
@@ -375,6 +378,15 @@ const spacing = (points: Point[]): number | undefined => {
   return least;
 };
 
+const GHOSTS: readonly { strength: number; dash: number[] }[] = [
+  { strength: 1, dash: [5, 4] },
+  { strength: 0.7, dash: [2, 4] },
+  { strength: 0.5, dash: [8, 4, 2, 4] },
+];
+
+const ghostOf = ({ compareRank = 0 }: Series) =>
+  GHOSTS[Math.min(compareRank, GHOSTS.length - 1)] ?? { strength: 1, dash: [5, 4] };
+
 const ghostItem = (
   context: BuildContext,
   common: Json,
@@ -383,6 +395,7 @@ const ghostItem = (
   color: string,
 ): Json => {
   const theme = context.theme;
+  const { strength, dash } = ghostOf(series);
   if (series.type === "scatter") {
     return {
       ...common,
@@ -391,8 +404,8 @@ const ghostItem = (
       data: computed.points,
       symbolSize: 6,
       itemStyle: {
-        color: alpha(color, 0.12),
-        borderColor: alpha(color, 0.6),
+        color: alpha(color, 0.12 * strength),
+        borderColor: alpha(color, 0.6 * strength),
         borderWidth: 1,
       },
     };
@@ -426,9 +439,9 @@ const ghostItem = (
     step: step !== undefined ? "middle" : series.curve === "stepline" ? "end" : false,
     connectNulls: false,
     lineStyle: {
-      color: alpha(color, 0.75),
+      color: alpha(color, 0.75 * strength),
       width: Math.max(1.5, series.strokeWidth - 0.5),
-      type: [5, 4],
+      type: dash,
       cap: "round",
       join: "round",
     },
@@ -1030,7 +1043,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
         const earlier = valueOf(param.value);
         const rows = [
           tooltipRow(
-            alpha(color, 0.5),
+            alpha(color, 0.5 * ghostOf(series).strength),
             name,
             formatSeriesValue(context, index, earlier),
           ),

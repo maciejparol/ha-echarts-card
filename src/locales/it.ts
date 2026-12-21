@@ -40,6 +40,11 @@ export const it: Record<Key, string> = {
   "range.later": "Successivo",
   "range.now": "Torna ad adesso",
   "range.period": "Periodo",
+  "range.custom": "Personalizzato",
+  "range.pick": "Scegli le date",
+  "range.from": "Dal",
+  "range.to": "Al",
+  "range.show": "Mostra",
   editor_missing:
     "L’editor visivo non è stato caricato. Controlla che echarts-card-editor.js sia nella stessa cartella di echarts-card.js. Puoi comunque modificare la scheda nell’editor di codice.",
 };
