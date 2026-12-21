@@ -248,6 +248,7 @@ export const configForm = (
       group([
         ["in_header", toggle, { on: defaults.inHeader }],
         ["in_legend", toggle, { on: true }],
+        ["in_tooltip", toggle, { on: true, help: label("in_tooltip_help") }],
         ["in_chart", toggle, { on: true }],
         ["hidden_by_default", toggle, { help: label("hidden_by_default_help") }],
         ["weather_icons", toggle, { help: label("weather_icons_help") }],
@@ -361,6 +362,7 @@ export const configForm = (
           { name: "toolbox", selector: toggle },
           { name: "grid_lines", selector: toggle, ...on() },
           { name: "stack_total", selector: toggle, ...on() },
+          { name: "background", selector: toggle, ...on() },
         ]),
       ],
       false,

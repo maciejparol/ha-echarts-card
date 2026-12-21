@@ -57,6 +57,8 @@ export const FUNCS = [
   "delta",
   "diff",
   "count",
+  "time_avg",
+  "increase",
 ] as const;
 export type Func = (typeof FUNCS)[number];
 
@@ -78,7 +80,7 @@ export type Align = (typeof ALIGNS)[number];
 export const SPAN_UNITS = ["minute", "hour", "day", "week", "month", "year"] as const;
 export const STACK_TYPES = ["normal", "percent"] as const;
 export type StackType = (typeof STACK_TYPES)[number];
-export type SpanUnit = (typeof SPAN_UNITS)[number];
+export type SpanUnit = (typeof SPAN_UNITS)[number] | "isoWeek";
 
 type ExtendTo = "now" | "end" | false;
 
@@ -128,6 +130,7 @@ interface SeriesShowConfig {
   in_header?: boolean;
   in_chart?: boolean;
   in_legend?: boolean;
+  in_tooltip?: boolean;
   hidden_by_default?: boolean;
   weather_icons?: boolean;
   legend_value?: boolean;
@@ -278,6 +281,7 @@ export interface CardConfig extends ActionsConfig {
     toolbox?: boolean;
     grid_lines?: boolean;
     stack_total?: boolean;
+    background?: boolean;
   };
   effects?: {
     glow?: boolean;
@@ -430,6 +434,7 @@ export interface Config {
     toolbox: boolean;
     gridLines: boolean;
     stackTotal: boolean;
+    background: boolean;
   };
   effects: {
     glow: boolean;

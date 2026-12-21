@@ -156,6 +156,19 @@ describe("echarts-card", () => {
     vi.useRealTimers();
   });
 
+  it("goes without a background when asked to", async () => {
+    const series = [{ entity: "sensor.temperature" }];
+    const card = await mount({ series });
+    expect(card.shadowRoot?.querySelector("ha-card")?.className).toBe("");
+    card.setConfig({
+      type: "custom:echarts-card",
+      series,
+      show: { background: false },
+    });
+    await card.updateComplete;
+    expect(card.shadowRoot?.querySelector("ha-card")?.className).toBe("bare");
+  });
+
   it("asks for the history of all its series at once", async () => {
     const callWS = vi.fn(() => Promise.resolve(history));
     await mount(

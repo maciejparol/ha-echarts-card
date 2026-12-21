@@ -1,4 +1,4 @@
-import type { HassEntity, HomeAssistant } from "../ha";
+import { firstWeekday, type HassEntity, type HomeAssistant } from "../ha";
 import { isZero } from "../duration";
 import type { Span } from "../span";
 import type {
@@ -11,7 +11,7 @@ import type {
   StatType,
   Statistics,
 } from "../types";
-import { boxesOf, groupBy, reduce, valuesOf, type Box } from "./aggregate";
+import { boxesOf, groupBy, reduce, summarize, valuesOf, type Box } from "./aggregate";
 import { addUnits, move, offsetSpan, shift, startOf } from "../span";
 import { loadForecast, type Condition } from "./forecast";
 import { valueAt } from "./stats";
@@ -559,7 +559,7 @@ const ahead = (
   const step = stepOf(points);
   const inside = points.filter(([at]) => at + (step ?? 0) > start && at <= end);
   const value = series.aggregate
-    ? reduce(valuesOf(inside), series.aggregate)
+    ? summarize(inside, series.aggregate, Math.min(now, end))
     : (valueAt(inside, now) ?? lastValue(inside));
   return { points: inside, step, value, first: firstValue(inside) };
 };
@@ -647,7 +647,12 @@ const valuesFrom = (
     const anchor = startOf(start, "day");
     return boxSeries(
       series,
-      boxesOf(clip(points, start, end), series.groupBy?.duration ?? A_DAY, anchor),
+      boxesOf(
+        clip(points, start, end),
+        series.groupBy?.duration ?? A_DAY,
+        anchor,
+        firstWeekday(hass),
+      ),
     );
   }
 
@@ -673,7 +678,7 @@ const valuesFrom = (
   }
 
   const value = series.aggregate
-    ? reduce(valuesOf(points), series.aggregate)
+    ? summarize(points, series.aggregate, Math.min(now, end))
     : lastValue(points);
   return {
     points,
@@ -687,7 +692,10 @@ const valuesFrom = (
 const boxSeries = (series: Series, boxes: Box[]): Computed => {
   const points = boxes.map((box): Point => [box.start, box.median]);
   const value = series.aggregate
-    ? reduce(valuesOf(points), series.aggregate)
+    ? reduce(
+        valuesOf(points),
+        series.aggregate === "time_avg" ? "avg" : series.aggregate,
+      )
     : lastValue(points);
   return { points, boxes, value, first: firstValue(points) };
 };

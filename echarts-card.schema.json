@@ -82,8 +82,8 @@
                 "year",
                 "isoWeek"
               ],
-              "description": "Start at the beginning of the current minute, hour, day, week (Monday), month or year.",
-              "markdownDescription": "Start at the beginning of the current `minute`, `hour`, `day`, `week` (Monday), `month` or `year`."
+              "description": "Start at the beginning of the current minute, hour, day, week, month or year. Weeks start on the day set in your Home Assistant profile; isoWeek always starts on Monday.",
+              "markdownDescription": "Start at the beginning of the current `minute`, `hour`, `day`, `week`, `month` or `year`. Weeks start on the day set in your Home Assistant profile; `isoWeek` always starts on Monday."
             },
             "end": {
               "enum": [
@@ -452,6 +452,12 @@
               "type": "boolean",
               "description": "A Total row for each stack in the tooltip. Default: true.",
               "markdownDescription": "A **Total** row for each stack in the tooltip.\n\nDefault: `true`.",
+              "default": true
+            },
+            "background": {
+              "type": "boolean",
+              "description": "false takes the card's background, border and shadow away, so the chart sits on the dashboard itself. Default: true.",
+              "markdownDescription": "`false` takes the card's background, border and shadow away, so the chart sits on the dashboard itself.\n\nDefault: `true`.",
               "default": true
             }
           },
@@ -936,10 +942,12 @@
                 "delta",
                 "diff",
                 "count",
+                "time_avg",
+                "increase",
                 "raw"
               ],
-              "description": "avg, min, max, first, last, sum, median, delta, diff or count. Default: avg.",
-              "markdownDescription": "`avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`.\n\nDefault: `avg`.",
+              "description": "avg, min, max, first, last, sum, median, delta, diff, count, time_avg or increase. See below. Default: avg.",
+              "markdownDescription": "`avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff`, `count`, `time_avg` or `increase`. See [below](https://github.com/maciejparol/ha-echarts-card#averages-over-time-and-counters).\n\nDefault: `avg`.",
               "default": "avg"
             },
             "duration": {
@@ -1171,7 +1179,9 @@
             "median",
             "delta",
             "diff",
-            "count"
+            "count",
+            "time_avg",
+            "increase"
           ],
           "description": "The one value of donuts, gauges, radars, sankeys and the header: any group_by function, over the window. Default: latest.",
           "markdownDescription": "The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window.\n\nDefault: latest."
@@ -1284,6 +1294,12 @@
               "type": "boolean",
               "description": "Default: true.",
               "markdownDescription": "Default: `true`.",
+              "default": true
+            },
+            "in_tooltip": {
+              "type": "boolean",
+              "description": "false leaves the series out of the tooltip. Charts over time only. Default: true.",
+              "markdownDescription": "`false` leaves the series out of the tooltip. Charts over time only.\n\nDefault: `true`.",
               "default": true
             },
             "hidden_by_default": {
@@ -1689,6 +1705,9 @@
             },
             "stack_total": {
               "type": "boolean"
+            },
+            "background": {
+              "type": "boolean"
             }
           },
           "additionalProperties": false
@@ -2063,6 +2082,8 @@
                 "delta",
                 "diff",
                 "count",
+                "time_avg",
+                "increase",
                 "raw"
               ]
             },
@@ -2265,7 +2286,9 @@
             "median",
             "delta",
             "diff",
-            "count"
+            "count",
+            "time_avg",
+            "increase"
           ]
         },
         "min": {
@@ -2351,6 +2374,9 @@
               "type": "boolean"
             },
             "in_legend": {
+              "type": "boolean"
+            },
+            "in_tooltip": {
               "type": "boolean"
             },
             "hidden_by_default": {

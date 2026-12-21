@@ -465,6 +465,7 @@ const normalizeSeries = (
       in_header: show.in_header ?? chartType === "line",
       in_chart: show.in_chart ?? true,
       in_legend: show.in_legend ?? true,
+      in_tooltip: show.in_tooltip ?? true,
       hidden_by_default: show.hidden_by_default ?? false,
       weather_icons: show.weather_icons ?? false,
       legend_value: show.legend_value ?? false,
@@ -477,8 +478,8 @@ const normalizeSeries = (
   };
 };
 
-const spanUnit = (unit: string | undefined): string | undefined =>
-  unit === "isoWeek" ? "week" : unit;
+const spanUnit = (unit: unknown, what: string): SpanUnit | undefined =>
+  unit === "isoWeek" ? unit : oneOf(SPAN_UNITS, unit, what);
 
 const cssSize = (value: number | string | undefined, fallback: number): string =>
   typeof value === "number" ||
@@ -735,8 +736,8 @@ const readConfig = (input: unknown): Config => {
     chartType,
     graphSpan,
     span: {
-      start: oneOf(SPAN_UNITS, spanUnit(span.start), "span.start"),
-      end: oneOf(SPAN_UNITS, spanUnit(span.end), "span.end"),
+      start: spanUnit(span.start, "span.start"),
+      end: spanUnit(span.end, "span.end"),
       offset: optionalDuration(span.offset),
     },
     range,
@@ -773,6 +774,7 @@ const readConfig = (input: unknown): Config => {
       toolbox: raw.show?.toolbox ?? false,
       gridLines: raw.show?.grid_lines ?? true,
       stackTotal: raw.show?.stack_total ?? true,
+      background: raw.show?.background ?? true,
     },
     effects,
     hours12: raw.hours_12,

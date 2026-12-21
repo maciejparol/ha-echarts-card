@@ -315,7 +315,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `title` | text |  | The card's title. |
 | `chart_type` | chart type | `line` | See [chart types](https://github.com/maciejparol/ha-echarts-card#chart-types). |
 | `graph_span` | duration | `24h` | How much time the chart shows. |
-| `span.start` | one of minute, hour, day, week, month, year, isoWeek |  | Start at the beginning of the current `minute`, `hour`, `day`, `week` (Monday), `month` or `year`. |
+| `span.start` | one of minute, hour, day, week, month, year, isoWeek |  | Start at the beginning of the current `minute`, `hour`, `day`, `week`, `month` or `year`. Weeks start on the day set in your Home Assistant profile; `isoWeek` always starts on Monday. |
 | `span.end` | one of minute, hour, day, week, month, year, isoWeek |  | End at the end of the current one of those. Use `start` or `end`, not both. |
 | `span.offset` | duration |  | Move the whole window, e.g. `-1d` for yesterday. |
 | `range_selector.presets` | list of items |  | Buttons to switch the chart between periods, such as `[today, this_week, this_month]`. See [switching periods](https://github.com/maciejparol/ha-echarts-card#switching-periods). |
@@ -353,6 +353,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `show.toolbox` | true or false | `false` | Buttons to zoom, reset, save the chart as an image, show its data as a table and download it as CSV. |
 | `show.grid_lines` | true or false | `true` |  |
 | `show.stack_total` | true or false | `true` | A **Total** row for each stack in the tooltip. |
+| `show.background` | true or false | `true` | `false` takes the card's background, border and shadow away, so the chart sits on the dashboard itself. |
 | `effects.glow` | true or false | `true` | A soft glow under lines and rings. |
 | `effects.gradient` | true or false | `true` | Gradient fills; flat colors otherwise. |
 | `effects.pulse` | true or false | `true` | A pulse at the latest value of lines; a still dot with reduced motion. |
@@ -394,9 +395,12 @@ The built-in presets take the place of the card's `graph_span` and `span`:
 
 | Preset | Shows |
 | --- | --- |
-| `today`, `this_week`, `this_month`, `this_year` | The whole day, week (from Monday), month or year; what is still to come is empty |
+| `today`, `this_week`, `this_month`, `this_year` | The whole day, week, month or year; what is still to come is empty |
 | `yesterday`, `last_week`, `last_month`, `last_year` | The one before |
 | `last_` and a duration, such as `last_24h`, `last_7d` | As much time, up to now |
+
+Weeks start on the first day of the week in your Home Assistant profile.
+Weekly long-term statistics always start on Monday.
 
 In line charts they also set `statistics.period` and `group_by.duration` of
 the series that have them: 5 minutes for up to 6 hours, an hour for up to
@@ -484,7 +488,7 @@ the other.
 | `compare` | duration or mapping |  | Add this series from earlier, dashed, e.g. `1d` or `1w`; the tooltip tells the change. Or `{ offset, name, color }`. Charts over time only. |
 | `upper` | entity or statistic id or mapping |  | Fill a [band up to another entity](https://github.com/maciejparol/ha-echarts-card#a-band-between-two-entities), or `{ entity, attribute }`. Charts over time only. |
 | `tap_action`, `hold_action`, `double_tap_action` | action | the card's | [Actions](https://www.home-assistant.io/dashboards/actions/) for the series' value in the header and its data in the chart. |
-| `group_by.func` | one of avg, min, max, first, last, sum, median, delta, diff, count, raw | `avg` | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`. |
+| `group_by.func` | one of avg, min, max, first, last, sum, median, delta, diff, count, time_avg, increase, raw | `avg` | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff`, `count`, `time_avg` or `increase`. See [below](https://github.com/maciejparol/ha-echarts-card#averages-over-time-and-counters). |
 | `group_by.duration` | duration | `1h` | The length of each group. Whole days, months and years follow the calendar, so a day stays midnight to midnight when the clocks change. |
 | `group_by.fill` | one of last, zero, null | `last` | Empty groups: `last` value, `zero` or `null` (a gap, quoted or not). Sums and counts fill with zero. |
 | `statistics` | true or false or mapping |  | Use long-term statistics: `true`, or `type` (`mean`, `min`, `max`, `sum`, `state`, `change`), `period` (`5minute`, `hour`, `day`, `week`, `month`) and `align` (`start`, `middle`, `end`). Without it, a line chart starts with them where the history does not reach. See [below](https://github.com/maciejparol/ha-echarts-card#where-the-data-comes-from). |
@@ -497,7 +501,7 @@ the other.
 | `invert` | true or false | `false` | Negate the values. |
 | `float_precision` | whole number | the entity's | Decimals shown. |
 | `color_threshold` | list of s |  | A list of `{ value, color }`: the color from each value up. An `entity` instead of the `value` follows [another entity](https://github.com/maciejparol/ha-echarts-card#colors-that-follow-another-entity). A `name` names the range for time in range. |
-| `aggregate` | one of avg, min, max, first, last, sum, median, delta, diff, count | latest | The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window. |
+| `aggregate` | one of avg, min, max, first, last, sum, median, delta, diff, count, time_avg, increase | latest | The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window. |
 | `min`, `max` | number | `0`, `100` | The range of gauges and radars. |
 | `source` | text or list of texts |  | Sankeys: the node this series flows from. Treemaps and sunbursts: the group it belongs to, or a list of groups from the top down. |
 | `state_colors` | mapping |  | Timelines: a color per state. |
@@ -508,6 +512,7 @@ the other.
 | `show.in_header` | true or false | `true` for `line` |  |
 | `show.in_chart` | true or false | `true` | `false` keeps a series in the header only. |
 | `show.in_legend` | true or false | `true` |  |
+| `show.in_tooltip` | true or false | `true` | `false` leaves the series out of the tooltip. Charts over time only. |
 | `show.hidden_by_default` | true or false | `false` | `true` hides the series until its name in the legend is clicked. |
 | `show.weather_icons` | true or false | `false` | For a [forecast](https://github.com/maciejparol/ha-echarts-card#a-weather-forecast): a row of weather icons above the chart. |
 | `show.legend_value` | true or false | `false` | The latest value next to the name in the legend. |
@@ -515,6 +520,28 @@ the other.
 | `show.datalabels` | true or false | `false` | Write every value on the chart. |
 | `show.pulse` | true or false | `effects.pulse` |  |
 | `echarts` | mapping |  | ECharts options for this series only, e.g. `{ markArea: … }`. |
+
+### Averages over time and counters
+
+Many sensors report when their value changes, not at even intervals. `avg`
+counts every state the same, so a minute with sixty states weighs as much as
+an hour with sixty. `time_avg` weighs each state by how long it lasted, as
+Home Assistant's long-term statistics do, and leaves out the time an entity
+was unavailable.
+
+`delta` is the last value less the first, `diff` the last less the one before
+the group. Both go wrong when a counter starts again from zero, such as a
+daily energy meter. `increase` adds up what the counter gained, through its
+resets: a drop of more than 10% is a reset, a smaller one is taken off.
+
+```yaml
+series:
+  - entity: sensor.power
+    group_by: { func: time_avg, duration: 1h }
+  - entity: sensor.energy_today
+    type: column
+    group_by: { func: increase, duration: 1h }
+```
 
 ### Names from Home Assistant
 

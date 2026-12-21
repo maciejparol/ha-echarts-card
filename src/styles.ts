@@ -12,6 +12,13 @@ export const cardStyles = css`
     overflow: hidden;
     position: relative;
   }
+  ha-card.bare {
+    background: none;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .header {
     --title-size: var(--ha-font-size-l, 16px);
     --value-size: 28px;

@@ -1,5 +1,5 @@
 import { lengthOf, type Duration } from "./duration";
-import type { HomeAssistant } from "./ha";
+import { firstWeekday, type HomeAssistant } from "./ha";
 import { addUnits, startOf, type Span } from "./span";
 
 const NUMBER_LOCALES: Readonly<Record<string, string | undefined>> = {
@@ -152,7 +152,9 @@ export const formatter = (
     month: (at) => month.format(at),
     period: ({ start, end }, now) => {
       const unit = WHOLE.find(
-        (one) => start === startOf(start, one) && end === addUnits(start, one, 1),
+        (one) =>
+          start === startOf(start, one, firstWeekday(hass)) &&
+          end === addUnits(start, one, 1),
       );
       if (unit === "year") return local({ year: "numeric" }).format(start);
       if (unit === "month")

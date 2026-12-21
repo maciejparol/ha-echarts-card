@@ -26,6 +26,7 @@ import { DEFAULT_COLLECTION, energyCollection, energySpan, periodFor } from "./e
 import { formatter, type Formatter } from "./format";
 import {
   entityName,
+  firstWeekday,
   isStatistic,
   type HomeAssistant,
   type LovelaceCardConfig,
@@ -249,7 +250,10 @@ export class EChartsCard extends LitElement {
     }
     if (!this.config) return;
     this.steps = steps;
-    this.held = steps === 0 ? undefined : stepped(this.config, Date.now(), steps);
+    this.held =
+      steps === 0
+        ? undefined
+        : stepped(this.config, Date.now(), steps, firstWeekday(this.hass));
     this.fresh = true;
     this.keepHidden = true;
     this.error = undefined;
@@ -380,7 +384,7 @@ export class EChartsCard extends LitElement {
       this.fetched !== undefined &&
       this.isEmpty();
     const place = this.rangePlace();
-    return html`<ha-card>
+    return html`<ha-card class=${config.show.background ? "" : "bare"}>
       ${this.renderHeader()} ${place === "top" ? this.renderRange() : nothing}
       <div class="chart-wrap" style=${styleMap({ "--chart-height": config.height })}>
         <div
@@ -808,6 +812,7 @@ export class EChartsCard extends LitElement {
       now,
       config?.graphSpan ?? NO_TIME,
       config?.span ?? { offset: NO_TIME },
+      firstWeekday(this.hass),
     );
   }
 
