@@ -17,6 +17,8 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
 
 **[▶ Demo na żywo](https://maciejparol.github.io/ha-echarts-card/?lang=pl)** — każdy rodzaj wykresu w przeglądarce, z gotowym YAML
 
+**W oficjalnym sklepie HACS:** wystarczy wyszukać **ECharts Card**, bez dodawania własnego repozytorium
+
 [![Otwórz to repozytorium w HACS w swoim Home Assistant.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maciejparol&repository=ha-echarts-card&category=plugin)
 
 </div>
@@ -94,7 +96,10 @@ Safari z systemu, więc potrzebuje iOS lub iPadOS 15.4; na Androidzie korzysta
 z systemowego WebView, który aktualizuje Sklep Play. Starsze urządzenia, np.
 iPad, który został na iOS 12, nie uruchomią karty.
 
-### HACS
+### HACS (zalecane)
+
+Karta jest w domyślnym sklepie [HACS](https://hacs.xyz), więc nie trzeba
+ręcznie dodawać repozytorium.
 
 1. W HACS wyszukaj **ECharts Card** albo kliknij przycisk **Otwórz w HACS**
    powyżej.

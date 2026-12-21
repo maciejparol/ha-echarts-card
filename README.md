@@ -18,6 +18,8 @@ state timelines; energy flows.
 
 **[▶ Live demo](https://maciejparol.github.io/ha-echarts-card/)** — every chart type, running in your browser, YAML included
 
+**In the default HACS store:** search for **ECharts Card**, no custom repository needed
+
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maciejparol&repository=ha-echarts-card&category=plugin)
 
 </div>
@@ -116,6 +118,9 @@ WebView, which the Play Store keeps up to date. Older devices, such as an iPad
 that stays on iOS 12, can't run it.
 
 ### HACS (recommended)
+
+The card is in the default [HACS](https://hacs.xyz) store, so there is no
+repository to add by hand.
 
 1. In HACS, search for **ECharts Card**, or click the **Open in HACS** button
    above.
