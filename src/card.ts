@@ -35,6 +35,7 @@ import { buildOption, type BuildContext } from "./options";
 import { formatSeriesValue, thresholdColor } from "./options/common";
 import { flows } from "./options/single";
 import { forecastUnit } from "./data/forecast";
+import { limitEntities, withLimits } from "./data/thresholds";
 import { loadEnergyFlow, type EnergyFlow } from "./data/flow";
 import { isPast, periodLabel, presetLabel, stepped } from "./range";
 import { computeSpan, type Span } from "./span";
@@ -144,6 +145,7 @@ export class EChartsCard extends LitElement {
   private generatorRun = 0;
   private seen = new Map<number, string>();
   private linesSeen = "";
+  private drawn: { from: Config; config: Config } | undefined;
   private span: Span | undefined;
   private context: BuildContext | undefined;
   private option: Option | undefined;
@@ -712,8 +714,9 @@ export class EChartsCard extends LitElement {
     const data = this.computed[index] ?? EMPTY;
     const fmt = context.fmt;
     const own = context.colors[index] ?? "var(--primary-color)";
-    const color = series.thresholds.length
-      ? thresholdColor(context, series, data.value, own)
+    const drawn = context.config.series[index] ?? series;
+    const color = drawn.thresholds.length
+      ? thresholdColor(context, drawn, data.value, own)
       : own;
     const decimals = context.decimals[index];
     const delta =
@@ -791,6 +794,7 @@ export class EChartsCard extends LitElement {
     return [
       ...config.series.map((series) => series.entity),
       ...config.markLines.flatMap((line) => (line.entity ? [line.entity] : [])),
+      ...limitEntities(config),
     ];
   }
 
@@ -1008,8 +1012,11 @@ export class EChartsCard extends LitElement {
         );
       }
     }
-    const lines = config.markLines
-      .map((line) => (line.entity ? hass.states[line.entity]?.last_updated : ""))
+    const lines = [
+      ...config.markLines.map(({ entity }) => entity),
+      ...limitEntities(config),
+    ]
+      .map((entity) => (entity ? hass.states[entity]?.last_updated : ""))
       .join("|");
     if (lines !== this.linesSeen) {
       this.linesSeen = lines;
@@ -1051,6 +1058,7 @@ export class EChartsCard extends LitElement {
             })
           : EMPTY;
       });
+      this.drawn = { from: config, config: withLimits(config, hass) };
       this.computeError = undefined;
     } catch (error) {
       this.computeError = errorText(error);
@@ -1077,7 +1085,7 @@ export class EChartsCard extends LitElement {
       return typeof unit === "string" ? unit : undefined;
     });
     this.context = {
-      config,
+      config: this.drawn?.from === config ? this.drawn.config : config,
       data: this.computed,
       energyFlow: this.energyFlow,
       colors: config.series.reduce<string[]>((colors, series) => {

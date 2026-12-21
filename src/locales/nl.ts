@@ -160,6 +160,8 @@ export const nl: Record<Key, string> = {
     "Uit: waar de geschiedenis van de recorder niet reikt, begint de lijn met statistieken per uur of per dag. Aan: alleen opgeslagen statussen worden getekend en de instellingen voor langetermijnstatistieken worden niet gebruikt.",
   "editor.percentiles": "Percentielen (bijv. 10, 50, 90)",
   "editor.color_threshold": "Kleuren op waarde",
+  "editor.threshold_entity_help":
+    "In plaats van een waarde: de kleur begint bij de huidige waarde van deze entiteit.",
   "editor.state_colors": "Kleuren van de statussen",
   "editor.source": "Bronnen (sankey, sunburst)",
   "editor.forecast": "Weersverwachting",

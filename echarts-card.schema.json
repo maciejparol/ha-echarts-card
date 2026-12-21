@@ -1089,6 +1089,19 @@
               "value": {
                 "type": "number"
               },
+              "entity": {
+                "title": "entity id",
+                "type": "string",
+                "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+                "patternErrorMessage": "Use an entity id such as sensor.power."
+              },
+              "attribute": {
+                "type": "string"
+              },
+              "transform": {
+                "title": "JavaScript",
+                "type": "string"
+              },
               "color": {
                 "title": "color",
                 "type": "string"
@@ -1101,13 +1114,24 @@
               }
             },
             "required": [
-              "value",
               "color"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "required": [
+                  "entity"
+                ]
+              }
+            ]
           },
-          "description": "A list of { value, color }: the color from each value up. A name names the range for time in range.",
-          "markdownDescription": "A list of `{ value, color }`: the color from each value up. A `name` names the range for time in range."
+          "description": "A list of { value, color }: the color from each value up. An entity instead of the value follows another entity. A name names the range for time in range.",
+          "markdownDescription": "A list of `{ value, color }`: the color from each value up. An `entity` instead of the `value` follows [another entity](https://github.com/maciejparol/ha-echarts-card#colors-that-follow-another-entity). A `name` names the range for time in range."
         },
         "aggregate": {
           "enum": [
@@ -2124,6 +2148,19 @@
               "value": {
                 "type": "number"
               },
+              "entity": {
+                "title": "entity id",
+                "type": "string",
+                "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+                "patternErrorMessage": "Use an entity id such as sensor.power."
+              },
+              "attribute": {
+                "type": "string"
+              },
+              "transform": {
+                "title": "JavaScript",
+                "type": "string"
+              },
               "color": {
                 "title": "color",
                 "type": "string"
@@ -2136,10 +2173,21 @@
               }
             },
             "required": [
-              "value",
               "color"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "required": [
+                  "entity"
+                ]
+              }
+            ]
           }
         },
         "aggregate": {

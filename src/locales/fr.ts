@@ -161,6 +161,8 @@ export const fr: Record<Key, string> = {
     "Désactivé : là où l'historique de l'enregistreur ne va pas, la ligne commence par des statistiques horaires ou journalières. Activé : seuls les états enregistrés sont tracés et les réglages des statistiques à long terme ne servent pas.",
   "editor.percentiles": "Centiles (ex. 10, 50, 90)",
   "editor.color_threshold": "Couleurs selon la valeur",
+  "editor.threshold_entity_help":
+    "Au lieu d'une valeur : la couleur commence à la valeur actuelle de cette entité.",
   "editor.state_colors": "Couleurs des états",
   "editor.source": "Sources (sankey, sunburst)",
   "editor.forecast": "Prévisions météo",

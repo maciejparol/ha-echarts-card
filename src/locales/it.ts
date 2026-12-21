@@ -160,6 +160,8 @@ export const it: Record<Key, string> = {
     "Disattivato: dove la cronologia del registratore non arriva, la linea inizia con statistiche orarie o giornaliere. Attivato: si disegnano solo gli stati registrati e le impostazioni delle statistiche a lungo termine non si usano.",
   "editor.percentiles": "Percentili (es. 10, 50, 90)",
   "editor.color_threshold": "Colori in base al valore",
+  "editor.threshold_entity_help":
+    "Al posto di un valore: il colore inizia dal valore attuale di questa entità.",
   "editor.state_colors": "Colori degli stati",
   "editor.source": "Origini (sankey, sunburst)",
   "editor.forecast": "Previsioni del tempo",

@@ -109,6 +109,19 @@ export interface Threshold {
   name?: string;
 }
 
+export interface ThresholdConfig {
+  value?: number;
+  entity?: string;
+  attribute?: string;
+  transform?: string;
+  color: string;
+  name?: string;
+}
+
+export interface Limit extends Omit<ThresholdConfig, "transform"> {
+  transform?: Transform;
+}
+
 type NameConfig = string | NamePart | NamePart[];
 
 interface SeriesShowConfig {
@@ -147,7 +160,7 @@ export interface SeriesConfig extends ActionsConfig {
   data_keys?: { time?: string; value?: string };
   invert?: boolean;
   float_precision?: number;
-  color_threshold?: Threshold[];
+  color_threshold?: ThresholdConfig[];
   aggregate?: Func;
   min?: number;
   max?: number;
@@ -330,6 +343,7 @@ export interface Series {
   invert: boolean;
   precision?: number;
   thresholds: Threshold[];
+  limits?: Limit[];
   aggregate?: Func;
   min?: number;
   max?: number;

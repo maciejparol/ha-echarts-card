@@ -208,9 +208,11 @@ export const configForm = (
       {
         object: {
           multiple: true,
-          label_field: "value",
           fields: fields([
-            ["value", amount, { required: true }],
+            ["value", amount],
+            ["entity", { entity: {} }, { help: label("threshold_entity_help") }],
+            ["attribute", text],
+            ["transform", code],
             ["color", color, { required: true }],
             ["name", text],
           ]),

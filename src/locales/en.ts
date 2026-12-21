@@ -158,6 +158,8 @@ export const en = {
     "Off: where the recorder's history does not reach, a line starts with hourly or daily statistics. On: only recorded states are drawn, and the settings of long-term statistics are not used.",
   "editor.percentiles": "Percentiles (e.g. 10, 50, 90)",
   "editor.color_threshold": "Colors by value",
+  "editor.threshold_entity_help":
+    "Instead of a value: the color starts at the current value of this entity.",
   "editor.state_colors": "Colors of states",
   "editor.source": "Sources (sankey, sunburst)",
   "editor.forecast": "Weather forecast",

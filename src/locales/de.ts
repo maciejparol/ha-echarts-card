@@ -161,6 +161,8 @@ export const de: Record<Key, string> = {
     "Aus: Wo der Verlauf des Recorders nicht hinreicht, beginnt die Linie mit stündlichen oder täglichen Statistiken. Ein: Nur aufgezeichnete Zustände werden gezeichnet, die Einstellungen der Langzeitstatistik werden nicht verwendet.",
   "editor.percentiles": "Perzentile (z. B. 10, 50, 90)",
   "editor.color_threshold": "Farben nach Wert",
+  "editor.threshold_entity_help":
+    "Statt eines Werts: Die Farbe beginnt beim aktuellen Wert dieser Entität.",
   "editor.state_colors": "Farben der Zustände",
   "editor.source": "Quellen (Sankey, Sunburst)",
   "editor.forecast": "Wettervorhersage",

@@ -17,6 +17,16 @@ describe("the options' schema", () => {
     expect(issues({})).toEqual([]);
   });
 
+  it("takes a threshold with a value or an entity", () => {
+    const of = (threshold: Record<string, unknown>) =>
+      issues({ series: [{ entity: "sensor.a", color_threshold: [threshold] }] });
+    expect(of({ value: 1, color: "red" })).toEqual([]);
+    const limit = { entity: "sensor.b", attribute: "max", transform: "return x;" };
+    expect(of({ ...limit, color: "red" })).toEqual([]);
+    expect(of({ color: "red" })).not.toEqual([]);
+    expect(of({ entity: "sensor.b" })).not.toEqual([]);
+  });
+
   it("needs the type and the series", () => {
     expect(validator.validate({}, CARD_REF).map((issue) => issue.message)).toEqual([
       "needs type",
