@@ -27,6 +27,9 @@ godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.
 ## Co potrafi
 
 - **Boxploty** każdego dnia: kwartyle, mediana i skrajne wartości.
+- **Pasmo między dwiema encjami** (`upper`), serie ukryte na początku
+  (`show.hidden_by_default`) i ikony pogody nad prognozą
+  (`show.weather_icons`).
 - **Kolory według progów**, stałych albo z innej encji, np. temperatury zadanej
   termostatu lub limitu mocy.
 - **Prognoza pogody** z encji `weather`: `forecast: hourly`, `daily` lub

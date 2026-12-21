@@ -120,6 +120,28 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: "between",
+    title: "Between two entities",
+    description:
+      "The gap between two sensors as a band; a third is a click in the legend away.",
+    config: {
+      title: "Indoors and outdoors",
+      graph_span: "24h",
+      series: [
+        {
+          entity: "sensor.outdoor_temperature",
+          upper: "sensor.living_room_temperature",
+          name: "Difference",
+        },
+        {
+          entity: "sensor.humidity",
+          name: "Humidity",
+          show: { hidden_by_default: true, in_header: false },
+        },
+      ],
+    },
+  },
+  {
     id: "co2",
     title: "Color thresholds",
     description: "The line changes color where it crosses a threshold.",
@@ -475,6 +497,7 @@ export const EXAMPLES: Example[] = [
           name: "Temperature",
           forecast: "hourly",
           color: "#F97316",
+          show: { weather_icons: true },
         },
       ],
     },

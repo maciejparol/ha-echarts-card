@@ -381,7 +381,8 @@ export const createChart = (
 
   return {
     setOption: (next, { keepHidden, ...settings } = {}) => {
-      const option = keepHidden ? withHidden(next, selected) : next;
+      const option =
+        keepHidden || !settings.notMerge ? withHidden(next, selected) : next;
       member.time = firstOf(option.xAxis)?.type === "time";
       member.zoom = Array.isArray(option.dataZoom) && option.dataZoom.length > 0;
       if (painted) fit(option);

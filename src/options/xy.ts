@@ -114,7 +114,9 @@ export const buildXY = (context: BuildContext): Json => {
   const legendNames = shown
     .filter((series) => series.show.in_legend)
     .map((series) => names[series.index] ?? series.entity);
-  const showLegend = config.show.legend ?? legendNames.length > 1;
+  const showLegend =
+    config.show.legend ??
+    (legendNames.length > 1 || shown.some(({ show }) => show.hidden_by_default));
 
   const tooltip = (params: ItemParams): string => {
     const id = params.seriesId ?? "";

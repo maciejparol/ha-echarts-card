@@ -76,7 +76,10 @@ const pointsOf = (items: readonly Item[], key: string): Point[] =>
     .filter(([at]) => !Number.isNaN(at))
     .sort((a, b) => a[0] - b[0]);
 
+export type Condition = [at: number, condition: string];
+
 export interface Forecast {
+  conditions: Condition[];
   points: Point[];
   lowest: Point[];
 }
@@ -87,5 +90,15 @@ export const loadForecast = async (
   type: ForecastType,
 ): Promise<Forecast> => {
   const items = await fetchForecast(hass, entity, type);
-  return { points: pointsOf(items, attribute), lowest: pointsOf(items, LOWEST) };
+  const conditions = items
+    .flatMap(({ datetime, condition }): Condition[] => {
+      const at = Date.parse(String(datetime));
+      return Number.isNaN(at) || typeof condition !== "string" ? [] : [[at, condition]];
+    })
+    .sort((a, b) => a[0] - b[0]);
+  return {
+    points: pointsOf(items, attribute),
+    lowest: pointsOf(items, LOWEST),
+    conditions,
+  };
 };

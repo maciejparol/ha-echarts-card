@@ -286,6 +286,26 @@ describe("the visual editor", () => {
       ]);
     });
 
+    it("writes a band's upper entity, a hidden series and weather icons", async () => {
+      const config = { series: [{ entity: "sensor.a", upper: "sensor.b" }] };
+      const { form, change, saved } = await open(config);
+      const upper = { entity: "sensor.b" };
+      expect(form().data.series).toEqual([{ entity: "sensor.a", upper }]);
+      const show = { hidden_by_default: true, weather_icons: true };
+      await change({ ...form().data, series: [{ entity: "sensor.a", upper, show }] });
+      expect(saved.at(-1)?.series).toEqual([
+        { entity: "sensor.a", upper: "sensor.b", show },
+      ]);
+      const series = form().schema.find(({ name }) => name === "series");
+      const fields = fieldsOf(series?.selector);
+      const helped = [
+        fieldsOf(fields.upper?.selector).entity,
+        fieldsOf(fields.show?.selector).hidden_by_default,
+        fieldsOf(fields.show?.selector).weather_icons,
+      ];
+      for (const field of helped) expect(field?.description).toBeTruthy();
+    });
+
     it("explains what animating new states costs", async () => {
       const { form } = await open({ series: [{ entity: "sensor.a" }] });
       const find = (nodes: Node[], name: string): Node | undefined =>

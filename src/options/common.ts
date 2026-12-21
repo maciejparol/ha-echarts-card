@@ -108,6 +108,13 @@ export const tooltipRule = (color: string): string =>
 export const tooltipTitle = (text: string): string =>
   `<div style="font-weight:600;margin-bottom:4px;opacity:.9">${escapeHtml(text)}</div>`;
 
+export const hiddenNames = (context: BuildContext): Record<string, boolean> =>
+  Object.fromEntries(
+    visible(context)
+      .filter((series) => series.show.hidden_by_default)
+      .map((series) => [context.names[series.index] ?? series.entity, false]),
+  );
+
 export const legendOption = (
   context: BuildContext,
   names: (string | Json)[],
@@ -125,6 +132,7 @@ export const legendOption = (
   inactiveColor: alpha(context.theme.secondary, 0.35),
   pageIconColor: context.theme.secondary,
   pageTextStyle: { color: context.theme.secondary },
+  selected: hiddenNames(context),
   ...extra,
 });
 

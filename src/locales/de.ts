@@ -163,6 +163,16 @@ export const de: Record<Key, string> = {
   "editor.color_threshold": "Farben nach Wert",
   "editor.threshold_entity_help":
     "Statt eines Werts: Die Farbe beginnt beim aktuellen Wert dieser Entität.",
+  "editor.upper": "Band bis zu einer anderen Entität",
+  "editor.upper_entity": "Obere Entität",
+  "editor.upper_help":
+    "Das Band füllt den Bereich zwischen der Entität der Serie und dieser. Leer lassen, um ein anderes Attribut derselben Entität zu nehmen.",
+  "editor.hidden_by_default": "Anfangs ausgeblendet",
+  "editor.hidden_by_default_help":
+    "Die Serie erscheint nach einem Klick auf ihren Namen in der Legende.",
+  "editor.weather_icons": "Wettersymbole",
+  "editor.weather_icons_help":
+    "Für eine Wettervorhersage: eine Reihe Symbole über dem Diagramm, etwa Sonne, Wolken und Regen.",
   "editor.state_colors": "Farben der Zustände",
   "editor.source": "Quellen (Sankey, Sunburst)",
   "editor.forecast": "Wettervorhersage",

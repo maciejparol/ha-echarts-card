@@ -275,6 +275,67 @@ const comparisons = (series: Series[], chartType: ChartType): Series[] => {
     });
 };
 
+const UPPER_SHOW = {
+  in_header: false,
+  in_chart: false,
+  in_legend: false,
+  pulse: false,
+};
+
+const uppers = (
+  listed: readonly SeriesConfig[],
+  series: readonly Series[],
+  chartType: ChartType,
+): Series[] => {
+  if (chartType !== "line") return [];
+  let index = series.length;
+  return series.flatMap((item): Series[] => {
+    const raw = listed[item.index];
+    if (!item.upper || !raw || item.role) return [];
+    const { entity, attribute } = item.upper;
+    const upper = normalizeSeries(
+      {
+        ...raw,
+        entity,
+        attribute,
+        upper: undefined,
+        name: undefined,
+        compare: undefined,
+        forecast: entity.startsWith("weather.") ? raw.forecast : undefined,
+        type: "line",
+        show: UPPER_SHOW,
+      },
+      index,
+      chartType,
+      "line",
+      false,
+    );
+    index += 1;
+    return [{ ...upper, role: "upper", upperOf: item.index }];
+  });
+};
+
+const upperOf = (
+  raw: SeriesConfig,
+  entity: string,
+  type: SeriesType | undefined,
+): Series["upper"] => {
+  const given: { entity?: string; attribute?: string } =
+    typeof raw.upper === "string" ? { entity: raw.upper } : (raw.upper ?? {});
+  const source = given.entity === "" ? undefined : given.entity;
+  const attribute = given.attribute === "" ? undefined : given.attribute;
+  if (source === undefined && attribute === undefined) return undefined;
+  if (type !== undefined && type !== "band") {
+    throw new Error(`upper of ${entity} is for type: band, not ${type}`);
+  }
+  if (raw.data_generator || raw.data_attribute !== undefined) {
+    throw new Error(
+      `upper of ${entity} does not go with data_generator or data_attribute`,
+    );
+  }
+  return { entity: source ?? entity, attribute };
+};
+
 const needsEntity = (what: string, id: string): never => {
   throw new Error(`${what} needs an entity; ${id} is a statistic without one`);
 };
@@ -301,7 +362,10 @@ const normalizeSeries = (
   if (bare && raw.attribute !== undefined) needsEntity("attribute", entity);
   if (bare && raw.data_attribute !== undefined) needsEntity("data_attribute", entity);
   if (bare && chartType === "timeline") needsEntity("chart_type timeline", entity);
-  const type = oneOf(SERIES_TYPES, raw.type, `type of ${entity}`) ?? defaultType;
+  const own = oneOf(SERIES_TYPES, raw.type, `type of ${entity}`);
+  const upper = upperOf(raw, entity, own);
+  const type = own ?? (upper ? "band" : defaultType);
+  const ranges = type === "band" && !upper;
   const forecast = oneOf(FORECASTS, raw.forecast, `forecast of ${entity}`);
   if (forecast && !entity.startsWith("weather.")) {
     throw new Error(`forecast needs a weather entity, not ${entity}`);
@@ -338,7 +402,7 @@ const normalizeSeries = (
             ),
             align: oneOf(ALIGNS, raw.statistics.align, `statistics align of ${entity}`),
           }
-        : type === "band" || (bare && !raw.data_generator)
+        : ranges || (bare && !raw.data_generator)
           ? {}
           : undefined;
   const show = raw.show ?? {};
@@ -366,9 +430,9 @@ const normalizeSeries = (
     compare: compareOf(raw.compare, entity),
     groupBy,
     statistics,
-    historyOnly:
-      raw.history_only === true && type !== "band" && !(bare && !raw.data_generator),
+    historyOnly: raw.history_only === true && !ranges && !(bare && !raw.data_generator),
     transform: raw.transform ? compileTransform(raw.transform, entity) : undefined,
+    upper,
     forecast,
     generator: raw.data_generator
       ? compileGenerator(raw.data_generator, entity)
@@ -401,6 +465,8 @@ const normalizeSeries = (
       in_header: show.in_header ?? chartType === "line",
       in_chart: show.in_chart ?? true,
       in_legend: show.in_legend ?? true,
+      hidden_by_default: show.hidden_by_default ?? false,
+      weather_icons: show.weather_icons ?? false,
       legend_value: show.legend_value ?? false,
       extremas: extremasOf(show.extremas, entity),
       datalabels: show.datalabels ?? false,
@@ -573,17 +639,13 @@ const readConfig = (input: unknown): Config => {
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
   const listed = energyDashboard ? [] : (raw.series ?? []);
-  const series: Series[] = listed.map((item, index) =>
-    normalizeSeries(
-      mergeSeries(base, item),
-      index,
-      chartType,
-      defaultType,
-      effects.pulse,
-    ),
+  const merged = listed.map((item) => mergeSeries(base, item));
+  const series: Series[] = merged.map((item, index) =>
+    normalizeSeries(item, index, chartType, defaultType, effects.pulse),
   );
   for (const item of series) item.actions = { ...actions, ...item.actions };
   series.push(...comparisons(series, chartType));
+  series.push(...uppers(merged, series, chartType));
 
   if (raw.mark_areas !== undefined && !Array.isArray(raw.mark_areas)) {
     throw new Error("mark_areas must be a list");

@@ -237,6 +237,9 @@ describe("the layer over the chart", () => {
     fake.handlers.get("legendselectchanged")?.({ selected: { Power: false } });
     chart.setOption(lineOption({ legend }), { notMerge: true, keepHidden: true });
     expect(drawn()).toEqual({ show: true, selected: { Solar: false, Power: false } });
+    fake.handlers.get("legendselectchanged")?.({ selected: { Solar: true } });
+    chart.setOption(lineOption({ legend }));
+    expect(drawn()).toMatchObject({ selected: { Solar: true } });
     chart.setOption(lineOption({ legend }), { notMerge: true });
     expect(drawn()).toEqual(legend);
   });

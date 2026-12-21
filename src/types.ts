@@ -128,6 +128,8 @@ interface SeriesShowConfig {
   in_header?: boolean;
   in_chart?: boolean;
   in_legend?: boolean;
+  hidden_by_default?: boolean;
+  weather_icons?: boolean;
   legend_value?: boolean;
   extremas?: boolean | (typeof EXTREMAS)[number];
   datalabels?: boolean;
@@ -154,6 +156,7 @@ export interface SeriesConfig extends ActionsConfig {
   history_only?: boolean;
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
   transform?: string;
+  upper?: string | { entity?: string; attribute?: string };
   forecast?: ForecastType;
   data_generator?: string;
   data_attribute?: string | string[];
@@ -332,6 +335,8 @@ export interface Series {
   offset: Duration;
   compare?: { duration: Duration; name?: string; color?: string };
   compareOf?: number;
+  upper?: { entity: string; attribute?: string };
+  upperOf?: number;
   groupBy?: GroupBy;
   statistics?: Partial<Statistics>;
   historyOnly: boolean;
@@ -357,7 +362,7 @@ export interface Series {
   show: Required<Omit<SeriesShowConfig, "extremas">> & { extremas: Extremas };
   actions: Actions;
   echarts?: Record<string, unknown>;
-  role?: "mark_area" | "compare";
+  role?: "mark_area" | "compare" | "upper";
   marks?: { states?: string[]; above?: number; below?: number };
 }
 

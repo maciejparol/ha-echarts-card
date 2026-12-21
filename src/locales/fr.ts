@@ -163,6 +163,16 @@ export const fr: Record<Key, string> = {
   "editor.color_threshold": "Couleurs selon la valeur",
   "editor.threshold_entity_help":
     "Au lieu d'une valeur : la couleur commence à la valeur actuelle de cette entité.",
+  "editor.upper": "Bande jusqu'à une autre entité",
+  "editor.upper_entity": "Entité supérieure",
+  "editor.upper_help":
+    "La bande remplit l'espace entre l'entité de la série et celle-ci. Laissez vide pour utiliser un autre attribut de la même entité.",
+  "editor.hidden_by_default": "Masquée au départ",
+  "editor.hidden_by_default_help":
+    "La série apparaît après un clic sur son nom dans la légende.",
+  "editor.weather_icons": "Icônes météo",
+  "editor.weather_icons_help":
+    "Pour des prévisions météo : une rangée d'icônes au-dessus du graphique, comme soleil, nuages et pluie.",
   "editor.state_colors": "Couleurs des états",
   "editor.source": "Sources (sankey, sunburst)",
   "editor.forecast": "Prévisions météo",

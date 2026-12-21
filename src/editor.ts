@@ -162,6 +162,17 @@ export const configForm = (
     ["color", color],
     ["unit", text],
     ["attribute", text],
+    [
+      "upper",
+      group([
+        [
+          "entity",
+          entityOrStatistic(statistics),
+          { label: label("upper_entity"), help: label("upper_help") },
+        ],
+        ["attribute", text],
+      ]),
+    ],
     ["yaxis_id", text],
     ["stack", text],
     ["curve", select(CURVES)],
@@ -238,6 +249,8 @@ export const configForm = (
         ["in_header", toggle, { on: defaults.inHeader }],
         ["in_legend", toggle, { on: true }],
         ["in_chart", toggle, { on: true }],
+        ["hidden_by_default", toggle, { help: label("hidden_by_default_help") }],
+        ["weather_icons", toggle, { help: label("weather_icons_help") }],
         ["legend_value", toggle],
         ["extremas", select(EXTREMAS, "extremas")],
         ["datalabels", toggle],

@@ -577,6 +577,7 @@ the other.
 | `yaxis_id`                                       |                   | The `id` of the y-axis to use.                                                                                                                                                                                                                                                                                  |
 | `offset`                                         |                   | Shift this series in time, e.g. `-1d` to compare with yesterday.                                                                                                                                                                                                                                                |
 | `compare`                                        |                   | Add this series from earlier, dashed, e.g. `1d` or `1w`; the tooltip tells the change. Or `{ offset, name, color }`. Charts over time only.                                                                                                                                                                     |
+| `upper`                                          |                   | Fill a [band up to another entity](#a-band-between-two-entities), or `{ entity, attribute }`. Charts over time only.                                                                                                                                                                                            |
 | `tap_action`, `hold_action`, `double_tap_action` | the card's        | [Actions](https://www.home-assistant.io/dashboards/actions/) for the series' value in the header and its data in the chart.                                                                                                                                                                                     |
 | `group_by.func`                                  | `avg`             | `avg`, `min`, `max`, `first`, `last`, `sum`, `median`, `delta`, `diff` or `count`.                                                                                                                                                                                                                              |
 | `group_by.duration`                              | `1h`              | The length of each group. Whole days, months and years follow the calendar, so a day stays midnight to midnight when the clocks change.                                                                                                                                                                         |
@@ -602,6 +603,8 @@ the other.
 | `show.in_header`                                 | `true` for `line` |                                                                                                                                                                                                                                                                                                                 |
 | `show.in_chart`                                  | `true`            | `false` keeps a series in the header only.                                                                                                                                                                                                                                                                      |
 | `show.in_legend`                                 | `true`            |                                                                                                                                                                                                                                                                                                                 |
+| `show.hidden_by_default`                         | `false`           | `true` hides the series until its name in the legend is clicked.                                                                                                                                                                                                                                                |
+| `show.weather_icons`                             | `false`           | For a [forecast](#a-weather-forecast): a row of weather icons above the chart.                                                                                                                                                                                                                                  |
 | `show.legend_value`                              | `false`           | The latest value next to the name in the legend.                                                                                                                                                                                                                                                                |
 | `show.extremas`                                  | `false`           | Mark the minimum and the maximum, with their values kept inside the plot. `min` or `max` marks only that one; `time`, `min+time` and `max+time` add when it was.                                                                                                                                                |
 | `show.datalabels`                                | `false`           | Write every value on the chart.                                                                                                                                                                                                                                                                                 |
@@ -903,8 +906,8 @@ are ignored; the [configuration check](#checking-configurations) names them.
 | `cache`, `downsample`, `locale`, `update_delay`, `section_mode`                                                                                                                                               | not needed                                                                         |
 
 Some things have no counterpart here: `[[[ ]]]` code in any option,
-`config_templates`, candlesticks, bands between two entities, `header_stats`
-and `chart_stats`, `time_delta`, `hidden_by_default`, and the `calendar`
+`config_templates`, candlesticks, `header_stats`
+and `chart_stats`, `time_delta`, and the `calendar`
 preset of `range_selector`. A window longer than the recorder keeps
 [starts with statistics](#where-the-data-comes-from) by itself.
 
@@ -1006,6 +1009,31 @@ series:
   - entity: sensor.outdoor_temperature
     name: Mean
     statistics: { type: mean, period: day }
+```
+
+### A band between two entities
+
+```yaml
+type: custom:echarts-card
+series:
+  - entity: sensor.bedroom_temperature
+    upper: sensor.living_room_temperature
+    name: Indoors
+```
+
+The band covers what is between the two at every moment, whichever is higher.
+The other options of the series, such as `transform` or `group_by`, apply to
+both. Two attributes of one entity work too, such as the range a thermostat
+keeps:
+
+```yaml
+type: custom:echarts-card
+series:
+  - entity: climate.home
+    attribute: target_temp_low
+    upper: { attribute: target_temp_high }
+    name: Target
+  - entity: sensor.living_room_temperature
 ```
 
 ### Dynamic electricity prices
@@ -1202,6 +1230,7 @@ series:
   - entity: weather.home
     name: Temperature
     forecast: hourly
+    show: { weather_icons: true }
   - entity: weather.home
     name: Rain
     forecast: hourly
@@ -1228,6 +1257,9 @@ series:
     forecast: daily
     type: band
 ```
+
+`show.weather_icons` draws the conditions above the chart, as many as fit, and
+names them in the tooltip. One series is enough.
 
 Next to a sensor, the forecast goes on where the measurements end:
 
