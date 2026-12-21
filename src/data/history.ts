@@ -76,6 +76,8 @@ interface Batch {
   }[];
 }
 
+const GATHER_MS = 10;
+
 const pending = new WeakMap<HomeAssistant, Map<string, Batch>>();
 
 const ask = async (
@@ -129,15 +131,17 @@ const together = (
       };
       batches.set(key, fresh);
       batch = fresh;
-      void Promise.resolve().then(() => {
+      setTimeout(() => {
         batches.delete(key);
-        return answer(hass, fresh, [...fresh.ids]);
-      });
+        void answer(hass, fresh, [...fresh.ids]);
+      }, GATHER_MS);
     }
     batch.ids.add(id);
     for (const type of types) batch.types.add(type);
     batch.waiters.push({ id, resolve, reject });
   });
+
+const SHARED_MS = 10_000;
 
 export const fetchHistory = async (
   hass: HomeAssistant,
@@ -151,8 +155,8 @@ export const fetchHistory = async (
     hass,
     {
       type: "history/history_during_period",
-      start_time: new Date(start).toISOString(),
-      end_time: new Date(end).toISOString(),
+      start_time: new Date(Math.floor(start / SHARED_MS) * SHARED_MS).toISOString(),
+      end_time: new Date(Math.ceil(end / SHARED_MS) * SHARED_MS).toISOString(),
       minimal_response: !attributes,
       no_attributes: !attributes,
       significant_changes_only: false,
@@ -161,7 +165,7 @@ export const fetchHistory = async (
     "entity_ids",
     entityId,
   );
-  return parseHistory(Array.isArray(states) ? states : []);
+  return parseHistory(Array.isArray(states) ? states : []).filter(({ t }) => t <= end);
 };
 
 export interface StatisticRow {

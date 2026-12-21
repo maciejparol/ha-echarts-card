@@ -1332,7 +1332,8 @@ the entity needs a `state_class`. For the energy used per day or month, set
 **Is it heavy?** About 360 KiB gzipped, all chart types included, and the
 visual editor is a file of its own, loaded only when you edit: the card
 bundles only the parts of ECharts it uses, and the build fails if it grows
-past its budget. The history is loaded once and then kept up to date from
+past its budget. Cards further down the page load
+their data at once, but are drawn only as they come near the view. The history is loaded once and then kept up to date from
 the states Home Assistant already sends to the browser, with only what is new
 asked for again. Long lines are drawn from the first, last, lowest and
 highest reading under each pixel of the screen: a week of readings every

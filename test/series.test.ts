@@ -246,8 +246,8 @@ describe("history kept between updates", () => {
     });
     expect(callWS).toHaveBeenCalledWith(
       expect.objectContaining({
-        start_time: new Date(NOW - 1000 - HOUR).toISOString(),
-        end_time: new Date(NOW + 5000 - HOUR).toISOString(),
+        start_time: new Date(NOW - 10_000 - HOUR).toISOString(),
+        end_time: new Date(NOW + 10_000 - HOUR).toISOString(),
         include_start_time_state: false,
       }),
     );
@@ -581,11 +581,12 @@ describe("loadSeries", () => {
       } = {},
     ) => {
       const from = NOW - days * DAY;
-      const hourly = [-1, 0, 4, 5, 6].map((hour) => row(from + hour * HOUR));
+      const asked = from - (raw.offset === "-1d" ? DAY : 0);
+      const hourly = [-1, 0, 4, 5, 6].map((hour) => row(asked + hour * HOUR));
       const callWS = vi.fn((message: Record<string, unknown>) => {
         if (message.type === "history/history_during_period") {
           return Promise.resolve({
-            "sensor.a": [{ s: "20", lu: (from + kept) / 1000 }],
+            "sensor.a": [{ s: "20", lu: (asked + kept) / 1000 }],
           });
         }
         return fail
@@ -599,10 +600,10 @@ describe("loadSeries", () => {
         "line",
       );
       const states = source.kind === "history" ? source.states : [];
-      const asked = callWS.mock.calls[1]?.[0];
+      const rows = callWS.mock.calls[1]?.[0];
       return {
         states: states.map(({ t, s }) => [(t - from) / HOUR, s]),
-        asked: asked && [asked.period, asked.types],
+        asked: rows && [rows.period, rows.types],
       };
     };
 
@@ -648,8 +649,8 @@ describe("loadSeries", () => {
 
     it("moves them with the offset", async () => {
       const { states } = await load({ offset: "-1d" }, { kept: 6 * HOUR });
-      expect(states[0]).toEqual([23.5, "10"]);
-      expect(states.at(-1)).toEqual([30, "20"]);
+      expect(states[0]).toEqual([0, "10"]);
+      expect(states.at(-1)).toEqual([6, "20"]);
     });
 
     it("asks for none when the history covers it or they would not fit", async () => {
