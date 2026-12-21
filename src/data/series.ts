@@ -40,7 +40,7 @@ export interface HistorySource {
 
 export type Source =
   | HistorySource
-  | { kind: "points"; points: Point[] }
+  | { kind: "points"; points: Point[]; filling?: Point }
   | { kind: "band"; lower: Point[]; upper: Point[]; conditions?: Condition[] }
   | { kind: "boxes"; boxes: Box[] }
   | { kind: "forecast"; points: Point[]; conditions?: Condition[] }
@@ -57,6 +57,7 @@ export interface Computed {
   conditions?: Condition[];
   value: number | null;
   first: number | null;
+  soFar?: number | null;
 }
 
 export const SINGLE_VALUE: ReadonlySet<ChartType> = new Set([
@@ -311,7 +312,15 @@ export const loadSeries = async (
     );
     if (rows.length > 0 || series.statistics) {
       const points = statisticPoints(rows, statistics.type, statistics.align);
-      return { kind: "points", points: shiftPoints(points, shown) };
+      const filling =
+        series.compareOf === undefined
+          ? undefined
+          : await fillingBucket(hass, series, rows, statistics, shown);
+      return {
+        kind: "points",
+        points: shiftPoints(points, shown),
+        ...(filling ? { filling } : {}),
+      };
     }
   }
 
@@ -345,6 +354,41 @@ export const loadSeries = async (
 };
 
 const HOUR = 3_600_000;
+const FILLED_BY_HOUR: ReadonlySet<StatPeriod> = new Set(["day", "week", "month"]);
+
+const fillingBucket = async (
+  hass: HomeAssistant,
+  series: Series,
+  rows: readonly StatisticRow[],
+  { type, period, align }: Statistics,
+  shown: Shown = (at) => at,
+): Promise<Point | undefined> => {
+  if (type !== "change" || !FILLED_BY_HOUR.has(period)) return undefined;
+  const now = Date.now();
+  const row = rows.find(
+    (item) =>
+      shown(statisticTime(item, "start")) <= now &&
+      now < shown(statisticTime(item, "end")),
+  );
+  if (!row) return undefined;
+  const start = statisticTime(row, "start");
+  const passed = Math.floor((now - shown(start)) / HOUR) * HOUR;
+  const at = shown(statisticTime(row, align));
+  if (passed <= 0) return [at, null];
+  const hours = await fetchStatistics(
+    hass,
+    series.entity,
+    start,
+    start + passed,
+    "hour",
+    ["change"],
+  );
+  const changes = hours.flatMap(({ change }) =>
+    typeof change === "number" ? [change] : [],
+  );
+  return [at, reduce(changes, "sum")];
+};
+
 const MANY_DAYS = 100;
 const CONTINUED: ReadonlySet<SeriesType> = new Set([
   "line",
@@ -549,6 +593,8 @@ interface ComputeContext {
   end: number;
   now: number;
   chartType: ChartType;
+  original?: Computed;
+  upTo?: number;
 }
 
 const ahead = (
@@ -569,19 +615,49 @@ export const computeSeries = (
   source: Source,
   context: ComputeContext,
 ): Computed => {
-  const computed = valuesFrom(asMeasured(series), source, context);
+  const { original } = context;
+  const whole = valuesFrom(asMeasured(series), source, context);
+  const computed = original
+    ? { ...whole, soFar: valueSoFar(series, source, context, original, whole) }
+    : whole;
   if (!("conditions" in source)) return computed;
   const { start, end } = context;
   const conditions = source.conditions?.filter(([at]) => at >= start && at <= end);
   return { ...computed, conditions };
 };
 
+const valueSoFar = (
+  series: Series,
+  source: Source,
+  context: ComputeContext,
+  original: Computed,
+  whole: Computed,
+): number | null => {
+  const { start, end, now } = context;
+  if (original.value === null || now < start) return null;
+  if (now >= end || source.kind === "attribute") return whole.value;
+  const upTo =
+    source.kind === "history"
+      ? now
+      : original.points.findLast(([, value]) => value !== null)?.[0];
+  if (upTo === undefined) return null;
+  return valuesFrom(series, source, { ...context, upTo }).value;
+};
+
+const until = (points: Point[], upTo: number | undefined): Point[] =>
+  upTo === undefined
+    ? points
+    : points.slice(0, search(points, timeOfPoint, upTo, true));
+
+const withFilling = (points: Point[], filling: Point | undefined): Point[] =>
+  filling ? points.map((point) => (point[0] === filling[0] ? filling : point)) : points;
+
 const valuesFrom = (
   series: Series,
   source: Source,
   context: ComputeContext,
 ): Computed => {
-  const { hass, start, end, now, chartType } = context;
+  const { hass, start, end, now, chartType, upTo } = context;
   const entity = hass.states[series.entity];
 
   if (source.kind === "state") {
@@ -628,7 +704,7 @@ const valuesFrom = (
   let states: RawState[] | undefined;
   let extended = false;
   if (source.kind === "history") {
-    points = historyPoints(series, source, hass, entity);
+    points = until(historyPoints(series, source, hass, entity), upTo);
     if (TEXT.has(chartType) || series.role === "mark_area") {
       states = source.states.map((state) => {
         const raw = rawValue(series, state.s, state.a);
@@ -637,7 +713,12 @@ const valuesFrom = (
       });
     }
   } else {
-    points = source.points.map(([at, value]): Point => {
+    const filling = source.kind === "points" ? source.filling : undefined;
+    const given =
+      upTo === undefined
+        ? source.points
+        : withFilling(until(source.points, upTo), filling);
+    points = given.map(([at, value]): Point => {
       if (value === null || (!series.transform && !series.invert)) return [at, value];
       return [at, finalValue(series, value, hass, entity)];
     });
@@ -661,8 +742,8 @@ const valuesFrom = (
   } else {
     points = clip(points, start, end);
     const line = series.type === "line" || series.type === "area";
-    const until = source.kind === "history" ? (source.until ?? end) : end;
-    const target = Math.min(series.extendTo === "end" ? end : now, end, until);
+    const edge = source.kind === "history" ? (source.until ?? end) : end;
+    const target = Math.min(series.extendTo === "end" ? end : now, end, edge);
     const last = points[points.length - 1];
     if (
       source.kind === "history" &&

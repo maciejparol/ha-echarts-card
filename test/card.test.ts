@@ -12,6 +12,8 @@ const chart = vi.hoisted(() => ({
   on: vi.fn(),
   onMove: vi.fn(),
   setGroup: vi.fn(),
+  select: vi.fn(),
+  onSelect: vi.fn(),
 }));
 
 vi.mock("../src/echarts", () => ({ createChart: () => chart }));
@@ -154,6 +156,63 @@ describe("echarts-card", () => {
   afterEach(() => {
     document.body.replaceChildren();
     vi.useRealTimers();
+  });
+
+  it("tells the change from the same moment of an earlier period", async () => {
+    const callWS = (message: Record<string, unknown>) => {
+      const from = Date.parse(message.start_time as string);
+      const value = from < NOW - DAY - HOUR ? "50" : "60";
+      return Promise.resolve({ "sensor.temperature": [{ s: value, lu: from / 1000 }] });
+    };
+    const power = entity("sensor.temperature", "60", { unit_of_measurement: "W" });
+    const change = async (rest: Record<string, unknown>) => {
+      const card = await mount(
+        { series: [{ entity: "sensor.temperature", compare: "1d" }], ...rest },
+        fakeHass([power], callWS),
+      );
+      return card.shadowRoot?.querySelector(".trend")?.textContent.trim();
+    };
+    expect(await change({})).toBe("▲ 20% · yesterday");
+    expect(await change({ header: { show_trend: "window" } })).toBe("0 W");
+  });
+
+  it("writes the statistics of the window under the state", async () => {
+    const card = await mount(
+      {
+        series: [
+          { entity: "sensor.temperature", show: { header_stats: ["min", "max"] } },
+        ],
+      },
+      fakeHass([temperature("21.5", NOW - HOUR)], () => Promise.resolve(history)),
+    );
+    const text = card.shadowRoot?.querySelector(".stats")?.textContent;
+    expect(text?.replace(/\s+/g, " ").trim()).toBe("min 20 °C max 21.5 °C");
+  });
+
+  it("isolates a tapped series, and dims the hidden ones", async () => {
+    chart.select.mockClear();
+    const card = await mount(
+      {
+        tap_action: { action: "isolate-series" },
+        series: [
+          { entity: "sensor.temperature", name: "A" },
+          { entity: "sensor.temperature", name: "B" },
+        ],
+      },
+      fakeHass([temperature("21.5", NOW - HOUR)], () => Promise.resolve(history)),
+    );
+    const states = () => [...(card.shadowRoot?.querySelectorAll(".state") ?? [])];
+    press(states()[1]);
+    expect(chart.select).toHaveBeenLastCalledWith({ A: false, B: true });
+    const report = chart.onSelect.mock.lastCall?.[0] as (shown: object) => void;
+    report({ A: false, B: true });
+    await card.updateComplete;
+    expect(states().map((state) => state.classList.contains("off"))).toEqual([
+      true,
+      false,
+    ]);
+    press(states()[1]);
+    expect(chart.select).toHaveBeenLastCalledWith({ A: true, B: true });
   });
 
   it("goes without a background when asked to", async () => {
@@ -813,6 +872,123 @@ describe("echarts-card", () => {
       expect(windowOf(ws.mock.lastCall)[0]).toBe(MIDNIGHT);
       expect(hours()[0]).toBe(0);
       expect(ws).toHaveBeenCalledTimes(2);
+    });
+
+    const picker = (card: EChartsCard) =>
+      card.shadowRoot?.querySelector<HTMLFormElement>(".pick");
+    const pick = async (card: EChartsCard, from: string, to: string) => {
+      const inputs = [...(picker(card)?.querySelectorAll("input") ?? [])];
+      for (const [index, day] of [from, to].entries()) {
+        const input = inputs[index];
+        if (input) input.value = day;
+      }
+      picker(card)?.dispatchEvent(new Event("submit", { cancelable: true }));
+      await settle(card);
+    };
+    const day = (month: number, date: number) =>
+      new Date(2026, month - 1, date).getTime();
+
+    it("shows the days picked in the calendar", async () => {
+      const { card, ws } = await open({ presets: ["today", "calendar"] });
+      expect(picker(card)).toBeNull();
+      await click(card, buttons(card)[1]);
+      expect(picker(card)).not.toBeNull();
+      expect(pressed(card)).toEqual(["Today"]);
+      await pick(card, "2026-11-12", "2026-11-10");
+      expect(picker(card)).toBeNull();
+      expect(pressed(card)).toEqual(["Custom"]);
+      expect(windowOf(ws.mock.lastCall)).toEqual([day(11, 10), day(11, 13)]);
+      await click(card, arrows(card)[1]);
+      expect(period(card)).toMatch(/13.*15/);
+      await click(card, buttons(card)[0]);
+      expect(pressed(card)).toEqual(["Today"]);
+      expect(windowOf(ws.mock.lastCall)[0]).toBe(MIDNIGHT);
+    });
+
+    it("steps by whole months when those were picked, but not past now", async () => {
+      const { card, ws } = await open({ presets: ["calendar", "today"] });
+      await click(card, buttons(card)[0]);
+      await pick(card, "2026-11-01", "2026-11-30");
+      expect(period(card)).toBe("November 2026");
+      await click(card, arrows(card)[0]);
+      expect(windowOf(ws.mock.lastCall)).toEqual([day(10, 1), day(11, 1)]);
+      await click(card, arrows(card)[1]);
+      await click(card, arrows(card)[1]);
+      expect(period(card)).toBe("December 2026");
+      expect(arrows(card)[1]?.disabled).toBe(true);
+      const calls = ws.mock.calls.length;
+      await click(card, card.shadowRoot?.querySelector<HTMLElement>(".period"));
+      await pick(card, "", "2026-11-30");
+      expect(ws).toHaveBeenCalledTimes(calls);
+    });
+
+    describe("in a group", () => {
+      const spanOf = (card: EChartsCard) => {
+        const { start, end } = (
+          card as unknown as { span: { start: number; end: number } }
+        ).span;
+        return [start, end];
+      };
+      const follower = (config: Record<string, unknown> = {}) =>
+        mount(
+          { group: "energy", series: [{ entity: "sensor.temperature" }], ...config },
+          fakeHass([temperature("12", NOW)], recorded),
+        );
+      const barOf = (range: Record<string, unknown> = {}) =>
+        mount({
+          group: "energy",
+          range_selector: {
+            presets: ["today", "yesterday"],
+            navigation: true,
+            ...range,
+          },
+        });
+
+      it("a card without series turns the others", async () => {
+        const early = await follower();
+        const lead = await barOf();
+        await settle(early);
+        const late = await follower();
+        const own = await follower({ range_selector: { presets: ["last_6h"] } });
+        expect(lead.shadowRoot?.querySelector(".chart")).toBeNull();
+        expect(lead.getCardSize()).toBe(1);
+        expect(spanOf(early)).toEqual([MIDNIGHT, MIDNIGHT + DAY]);
+        expect(spanOf(late)).toEqual([MIDNIGHT, MIDNIGHT + DAY]);
+        await click(lead, buttons(lead)[1]);
+        await settle(early);
+        expect(spanOf(early)).toEqual([MIDNIGHT - DAY, MIDNIGHT]);
+        await click(lead, arrows(lead)[0]);
+        await settle(late);
+        expect(spanOf(late)).toEqual([MIDNIGHT - 2 * DAY, MIDNIGHT - DAY]);
+        const [from = 0, to = 0] = spanOf(own);
+        expect(to - from).toBe(6 * HOUR);
+      });
+
+      it("shared selectors turn each other", async () => {
+        const range_selector = { presets: ["today", "yesterday"], shared: true };
+        const one = await follower({ range_selector });
+        const two = await follower({ range_selector });
+        await click(two, buttons(two)[1]);
+        await settle(one);
+        expect(pressed(one)).toEqual(["Yesterday"]);
+        expect(spanOf(one)).toEqual([MIDNIGHT - DAY, MIDNIGHT]);
+        await click(one, buttons(one)[0]);
+        await settle(two);
+        expect(pressed(two)).toEqual(["Today"]);
+        expect(spanOf(two)).toEqual([MIDNIGHT, MIDNIGHT + DAY]);
+      });
+
+      it("needs the group", () => {
+        const card = document.createElement("echarts-card");
+        const type = "custom:echarts-card";
+        const range_selector = { presets: ["today"], shared: true };
+        expect(() => {
+          card.setConfig({ type, series: [{ entity: "sensor.a" }], range_selector });
+        }).toThrow("needs a group");
+        expect(() => {
+          card.setConfig({ type, range_selector: { presets: ["today"] } });
+        }).toThrow("under series");
+      });
     });
 
     it("loads the whole day again on the way back from the day before", async () => {

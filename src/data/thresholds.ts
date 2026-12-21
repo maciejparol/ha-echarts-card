@@ -1,5 +1,5 @@
 import type { HomeAssistant } from "../ha";
-import type { Config, Series, Threshold } from "../types";
+import type { Config, Series, Threshold, YAxisConfig } from "../types";
 import { toNumber } from "./history";
 
 const resolved = (series: Series, hass: HomeAssistant): Threshold[] =>
@@ -18,15 +18,43 @@ const resolved = (series: Series, hass: HomeAssistant): Threshold[] =>
     })
     .sort((a, b) => a.value - b.value);
 
-export const limitEntities = (config: Config): string[] =>
-  config.series.flatMap(({ limits }) =>
+const BOUND = /^\s*(~?)\s*([a-z_][a-z0-9_]*\.[a-z0-9_]+)\s*$/;
+
+type AxisEnd = YAxisConfig["min"];
+
+const sourceOf = (end: AxisEnd): { soft: string; entity: string } | undefined => {
+  const [, soft, entity] = (typeof end === "string" ? BOUND.exec(end) : null) ?? [];
+  return soft === undefined || entity === undefined ? undefined : { soft, entity };
+};
+
+export const isEntityBound = (end: AxisEnd): boolean => sourceOf(end) !== undefined;
+
+const boundOf = (end: AxisEnd, hass: HomeAssistant): AxisEnd => {
+  const source = sourceOf(end);
+  if (!source) return end;
+  const value = toNumber(hass.states[source.entity]?.state);
+  if (value === null) return undefined;
+  return source.soft ? `~${value}` : value;
+};
+
+export const limitEntities = (config: Config): string[] => [
+  ...config.series.flatMap(({ limits }) =>
     (limits ?? []).flatMap(({ entity }) => (entity === undefined ? [] : [entity])),
-  );
+  ),
+  ...config.yaxis.flatMap(({ min, max }) =>
+    [min, max].flatMap((end) => sourceOf(end)?.entity ?? []),
+  ),
+];
 
 export const withLimits = (config: Config, hass: HomeAssistant): Config =>
-  config.series.some(({ limits }) => limits)
+  limitEntities(config).length > 0
     ? {
         ...config,
+        yaxis: config.yaxis.map((axis) => ({
+          ...axis,
+          min: boundOf(axis.min, hass),
+          max: boundOf(axis.max, hass),
+        })),
         series: config.series.map((series) =>
           series.limits ? { ...series, thresholds: resolved(series, hass) } : series,
         ),

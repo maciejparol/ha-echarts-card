@@ -1,10 +1,10 @@
 import { calendarDuration, isZero, lengthOf } from "./duration";
 import { language, type Formatter } from "./format";
 import { firstWeekday, isStatistic, type HomeAssistant } from "./ha";
-import type { Localize } from "./localize";
+import { localizer, type Localize } from "./localize";
 import { mergeSeries, overlay } from "./merge";
 import { formatPattern } from "./pattern";
-import { computeSpan, MONDAY, move, type Span } from "./span";
+import { addUnits, computeSpan, MONDAY, move, startOf, type Span } from "./span";
 import {
   CHART_ALIASES,
   type CardConfig,
@@ -33,6 +33,8 @@ const CALENDAR: Readonly<Record<string, { unit: Unit; ago: 0 | 1 }>> = {
 };
 
 export const BUILT_IN_NAMES = Object.keys(CALENDAR);
+
+export const CALENDAR_PRESET = "calendar";
 
 const ROLLING = /^last_(\d.*)$/;
 
@@ -147,7 +149,7 @@ export const presetConfig = (
     span,
     ...options
   } = preset.options ?? {};
-  const window = builtIn(preset.name);
+  const window = preset.window ?? builtIn(preset.name);
   const config: CardConfig = {
     ...overlay({ ...raw, ...window }, options),
     range_selector: undefined,
@@ -156,7 +158,7 @@ export const presetConfig = (
   if (span) config.span = span;
   const buckets =
     range.adapt && window && drawsTime(config)
-      ? bucketsFor(lengthOf(calendarDuration(window.graph_span)))
+      ? bucketsFor(lengthOf(calendarDuration(window.graph_span ?? config.graph_span)))
       : undefined;
   const series = (raw.series ?? []).map((item) => {
     const own = mergeSeries(raw.all_series_config ?? {}, item);
@@ -176,10 +178,51 @@ export const stepped = (
   return computeSpan(move(now, by, steps), config.graphSpan, config.span, firstDay);
 };
 
+const dayOf = (text: string): number | undefined => {
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text) ?? [];
+  if (year === undefined || Number(year) < 1970) return undefined;
+  return new Date(Number(year), Number(month) - 1, Number(day)).getTime();
+};
+
+export const dayText = (at: number): string => {
+  const date = new Date(at);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+};
+
+export const pickedSpan = (from: string, to: string): Span | undefined => {
+  const days = [dayOf(from), dayOf(to)];
+  const [one, other] = days;
+  if (one === undefined || other === undefined) return undefined;
+  return {
+    start: Math.min(one, other),
+    end: addUnits(Math.max(one, other), "day", 1),
+  };
+};
+
+export const pickedWindow = ({ start, end }: Span): Preset["window"] => {
+  const from = new Date(start);
+  const to = new Date(end);
+  const months =
+    (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+  const whole = start === startOf(start, "month") && end === startOf(end, "month");
+  return {
+    graph_span: whole ? `${months}month` : `${Math.round((end - start) / DAY)}d`,
+    span: { start: "day" },
+  };
+};
+
+export const steppedPick = (config: Config, picked: Span, steps: number): Span => {
+  const by = config.range?.navigation?.step ?? config.graphSpan;
+  const start = move(picked.start, by, steps);
+  return { start, end: steps === 0 ? picked.end : move(start, config.graphSpan) };
+};
+
 const JUST_ENDED = 2 * 60_000;
 
 export const isPast = (config: Config, span: Span, now: number): boolean =>
-  config.range !== undefined && span.end < now - JUST_ENDED;
+  (config.range !== undefined || config.led === true) && span.end < now - JUST_ENDED;
 
 const capital = (text: string, lang: string): string =>
   text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
@@ -192,6 +235,7 @@ export const presetLabel = (
 ): string => {
   if (label !== undefined) return label;
   const whole = CALENDAR[name];
+  if (name === CALENDAR_PRESET) return localizer(language(hass))("range.custom");
   if (!whole) return ROLLING.exec(name)?.[1] ?? name;
   const { unit, ago } = whole;
   const lang = language(hass);

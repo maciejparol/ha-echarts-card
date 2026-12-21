@@ -305,6 +305,77 @@ export const cardStyles = css`
     justify-self: end;
     margin-left: 12px;
   }
+  .state.off {
+    opacity: 0.4;
+  }
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    color: var(--primary-text-color);
+    font-size: var(--name-size);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats span {
+    color: var(--secondary-text-color);
+  }
+  .compact .stats {
+    margin-left: 8px;
+  }
+  .table .stats {
+    grid-column: 1 / -1;
+    padding-left: 14px;
+  }
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: end;
+    gap: 6px 10px;
+    width: 100%;
+  }
+  .range.start .pick {
+    justify-content: start;
+  }
+  .range.center .pick {
+    justify-content: center;
+  }
+  .pick label {
+    display: grid;
+    gap: 2px;
+    color: var(--secondary-text-color);
+  }
+  .pick input {
+    box-sizing: border-box;
+    min-height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent);
+    color: var(--primary-text-color);
+    color-scheme: inherit;
+    font: inherit;
+  }
+  .pick input:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+  .range .pick button {
+    padding: 0 14px;
+    background: color-mix(in srgb, var(--primary-color) 20%, transparent);
+    color: var(--primary-text-color);
+  }
+  ha-card.bar {
+    justify-content: center;
+    height: auto;
+    min-height: 100%;
+  }
+  .bar > .range {
+    padding-bottom: 10px;
+  }
+  .bar > .header {
+    padding-bottom: 10px;
+  }
   .chart-wrap {
     position: relative;
     flex: 1 1 auto;

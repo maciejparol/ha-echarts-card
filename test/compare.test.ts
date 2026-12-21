@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { normalizeConfig } from "../src/config";
-import { statisticsFor } from "../src/data/series";
+import { describe, expect, it, vi } from "vitest";
+import { normalizeConfig, withPreset } from "../src/config";
+import {
+  computeSeries,
+  loadSeries,
+  statisticsFor,
+  type Computed,
+  type Source,
+} from "../src/data/series";
+import type { Point } from "../src/types";
 import { formatter } from "../src/format";
 import { buildOption } from "../src/options";
 import type { Json } from "../src/options/common";
@@ -184,5 +191,161 @@ describe("compare", () => {
         ]),
       ),
     ).not.toContain("Change");
+  });
+});
+
+describe("compare with several periods", () => {
+  it("adds one series for each, fainter down the list", () => {
+    const { series } = config({
+      graph_span: "1month",
+      series: [
+        { entity: "sensor.a", compare: ["1span", "-2 spans", { offset: "1y" }] },
+        { entity: "sensor.b", compare: "1d" },
+      ],
+    });
+    expect(
+      series
+        .slice(2)
+        .map(({ compareOf, compareRank, offset }) => [compareOf, compareRank, offset]),
+    ).toEqual([
+      [0, 0, { months: -1, ms: 0 }],
+      [0, 1, { months: -2, ms: 0 }],
+      [0, 2, { months: -12, ms: 0 }],
+      [1, 0, { months: 0, ms: -DAY }],
+    ]);
+    const points = computed([
+      [START, 1],
+      [START + HOUR, 2],
+    ]);
+    const raw = { series: [{ entity: "sensor.a", compare: ["1d", "2d", "3d", "4d"] }] };
+    const drawn = buildOption(
+      buildContext(raw, [points, points, points, points, points]),
+    ).series as Json[];
+    const dashes = ["s1", "s2", "s3", "s4"].map(
+      (id) => (drawn.find((item) => item.id === id)?.lineStyle as Json).type,
+    );
+    expect(dashes).toEqual([
+      [5, 4],
+      [2, 4],
+      [8, 4, 2, 4],
+      [8, 4, 2, 4],
+    ]);
+  });
+
+  it("follows the period of a preset", () => {
+    const base = config({
+      range_selector: { presets: ["today", "this_week"] },
+      series: [{ entity: "sensor.a", compare: "1span" }],
+    });
+    const range = base.range;
+    const offsets = range?.presets.map(
+      (preset) => withPreset(base, range, preset).series[1]?.offset.ms,
+    );
+    expect(offsets).toEqual([-DAY, -7 * DAY]);
+  });
+
+  it("refuses no span, and spans of the energy date picker", () => {
+    const series = [{ entity: "sensor.a", compare: "0span" }];
+    expect(() => config({ series })).toThrow("must not be zero");
+    expect(() =>
+      config({
+        energy_date_selection: true,
+        series: [{ entity: "sensor.a", compare: "1span" }],
+      }),
+    ).toThrow("needs a duration such as 1d");
+  });
+});
+
+describe("the value of an earlier period up to the same moment", () => {
+  const MIDNIGHT = new Date(NOW).setHours(0, 0, 0, 0);
+  const context = {
+    hass: fakeHass(),
+    start: MIDNIGHT,
+    end: MIDNIGHT + DAY,
+    now: NOW,
+    chartType: "line" as const,
+  };
+  const soFar = (raw: Record<string, unknown>, source: Source, original: Computed) => {
+    const [, ghost] = config({
+      series: [{ entity: "sensor.a", compare: "1d", ...raw }],
+    }).series;
+    if (!ghost) throw new Error("no compared series");
+    return computeSeries(ghost, source, { ...context, original }).soFar;
+  };
+  const states = Array.from({ length: 24 }, (_, hour) => ({
+    t: MIDNIGHT + hour * HOUR,
+    s: String(hour),
+  }));
+
+  it("is the state then", () => {
+    const original = computed([[NOW, 5]]);
+    expect(soFar({}, { kind: "history", states }, original)).toBe(12);
+    expect(soFar({ aggregate: "max" }, { kind: "history", states }, original)).toBe(12);
+  });
+
+  it("counts a group only as far as today's", () => {
+    const group_by = { func: "count", duration: "1d" };
+    const original = computed([[MIDNIGHT, 5]]);
+    expect(soFar({ group_by }, { kind: "history", states }, original)).toBe(13);
+  });
+
+  it("counts a bucket of statistics as far as today's", () => {
+    const statistics = { type: "change", period: "day" };
+    const original = computed([[MIDNIGHT, 5]]);
+    const points: Point[] = [[MIDNIGHT, 20]];
+    expect(
+      soFar(
+        { statistics },
+        { kind: "points", points, filling: [MIDNIGHT, 8] },
+        original,
+      ),
+    ).toBe(8);
+    expect(soFar({ statistics }, { kind: "points", points }, original)).toBe(20);
+  });
+
+  it("loads the hours of that bucket", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW + HOUR / 2);
+    const rows = (message: Record<string, unknown>) => {
+      const start = Date.parse(String(message.start_time));
+      const end = Date.parse(String(message.end_time));
+      const step = message.period === "day" ? DAY : HOUR;
+      const list = [];
+      for (let at = start; at < end; at += step) {
+        list.push({ start: at, end: at + step, change: step / HOUR });
+      }
+      return Promise.resolve({ "sensor.a": list });
+    };
+    const [, ghost] = config({
+      series: [
+        {
+          entity: "sensor.a",
+          compare: "1d",
+          statistics: { type: "change", period: "day" },
+        },
+      ],
+    }).series;
+    if (!ghost) throw new Error("no compared series");
+    const span = { start: MIDNIGHT, end: MIDNIGHT + DAY };
+    const source = await loadSeries(fakeHass([], rows), ghost, span, "line");
+    vi.useRealTimers();
+    expect(source).toEqual({
+      kind: "points",
+      points: [[MIDNIGHT, 24]],
+      filling: [MIDNIGHT, 12],
+    });
+  });
+
+  it("is the whole of it once the period is over, and nothing without a value", () => {
+    const [, ghost] = config({
+      series: [{ entity: "sensor.a", compare: "1d" }],
+    }).series;
+    if (!ghost) throw new Error("no compared series");
+    const source: Source = { kind: "history", states };
+    const at = (now: number, original: Computed) =>
+      computeSeries(ghost, source, { ...context, now, original }).soFar;
+    expect(at(MIDNIGHT + 2 * DAY, computed([[NOW, 5]]))).toBe(23);
+    expect(at(MIDNIGHT - HOUR, computed([[NOW, 5]]))).toBeNull();
+    expect(at(NOW, computed([]))).toBeNull();
   });
 });

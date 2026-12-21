@@ -11,6 +11,7 @@ import {
   FUNCS,
   HEADER_MODES,
   HEADER_SIZES,
+  LEVELS,
   LINE_ENDS,
   RANGE_ALIGNS,
   RANGE_POSITIONS,
@@ -20,6 +21,7 @@ import {
   STACK_TYPES,
   STAT_PERIODS,
   STAT_TYPES,
+  STATS,
   type ChartType,
   type Config,
 } from "./types";
@@ -140,6 +142,9 @@ export const configForm = (
       })),
     },
   });
+  const several = (values: readonly string[]) => ({
+    select: { ...select(values).select, multiple: true, custom_value: true },
+  });
   const fields = (entries: Field[]) =>
     Object.fromEntries(
       entries.map(([name, selector, more]) => [
@@ -184,11 +189,17 @@ export const configForm = (
     ["offset", text],
     [
       "compare",
-      group([
-        ["offset", text, { label: label("compare_offset"), required: true }],
-        ["name", text],
-        ["color", color],
-      ]),
+      {
+        object: {
+          multiple: true,
+          label_field: "offset",
+          fields: fields([
+            ["offset", text, { label: label("compare_offset"), required: true }],
+            ["name", text],
+            ["color", color],
+          ]),
+        },
+      },
     ],
     [
       "group_by",
@@ -256,6 +267,8 @@ export const configForm = (
         ["extremas", select(EXTREMAS, "extremas")],
         ["datalabels", toggle],
         ["pulse", toggle],
+        ["header_stats", several(STATS)],
+        ["chart_stats", several(LEVELS)],
       ]),
     ],
     ["tap_action", action],
@@ -322,6 +335,7 @@ export const configForm = (
         { name: "show_range", selector: toggle, ...on() },
         { name: "max", label_key: "editor.steps_ahead", selector: whole },
       ]),
+      { name: "shared", selector: toggle, helper_key: "editor.shared_help" },
     ]),
     expandable("header", "mdi:page-layout-header", [
       grid([

@@ -40,6 +40,11 @@ export const pl: Record<Key, string> = {
   "range.later": "Później",
   "range.now": "Wróć do teraz",
   "range.period": "Okres",
+  "range.custom": "Własny",
+  "range.pick": "Wybierz daty",
+  "range.from": "Od",
+  "range.to": "Do",
+  "range.show": "Pokaż",
   editor_missing:
     "Edytor wizualny się nie wczytał. Sprawdź, czy plik echarts-card-editor.js jest w tym samym folderze co echarts-card.js. Kartę nadal można edytować w edytorze kodu.",
 };

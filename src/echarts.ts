@@ -88,6 +88,8 @@ export interface Chart {
   setGroup(group: string | undefined): void;
   on(event: "click" | "mousedown", handler: (params: ChartClick) => void): void;
   onMove(handler: (at: [number, number]) => void): void;
+  select(shown: Record<string, boolean>): void;
+  onSelect(handler: (shown: Record<string, boolean>) => void): void;
 }
 
 type Instance = ReturnType<typeof init>;
@@ -197,6 +199,7 @@ export const createChart = (
   let tracks: Tracked[] = [];
   let stroke: ReturnType<typeof strokeOf> | undefined;
   let selected: Record<string, boolean> = {};
+  let onSelected: (shown: Record<string, boolean>) => void = () => undefined;
   let hovered: number | undefined;
   let spots: (Mark & { id: string })[] = [];
   let plot: { top: number; height: number } | undefined;
@@ -231,6 +234,7 @@ export const createChart = (
   for (const event of SELECTIONS) {
     chart.on(event, (params: unknown) => {
       selected = (params as { selected?: Record<string, boolean> }).selected ?? {};
+      onSelected(selected);
       settle();
     });
   }
@@ -390,6 +394,7 @@ export const createChart = (
         const legend = option.legend as
           { selected?: Record<string, boolean> } | undefined;
         selected = legend?.selected ?? {};
+        onSelected(selected);
         entered = false;
       }
       const {
@@ -458,6 +463,17 @@ export const createChart = (
         const spot = spotUnder(at);
         if (spot) handler({ seriesId: spot.id, at });
       });
+    },
+    select: (shown) => {
+      const legend = (painted as { legend?: unknown } | undefined)?.legend;
+      if (!legend || Array.isArray(legend)) return;
+      selected = { ...selected, ...shown };
+      chart.setOption({ legend: { selected } });
+      onSelected(selected);
+      settle();
+    },
+    onSelect: (handler) => {
+      onSelected = handler;
     },
     onMove: (handler) => {
       chart.getZr().on("mousemove", ({ offsetX, offsetY }: Position) => {

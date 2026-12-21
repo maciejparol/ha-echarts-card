@@ -95,6 +95,19 @@ export const EXTREMAS = [
 ] as const;
 export type Extremas = boolean | Exclude<(typeof EXTREMAS)[number], "on" | "off">;
 
+export const STATS = [
+  "min",
+  "max",
+  "avg",
+  "time_avg",
+  "median",
+  "sum",
+  "diff",
+  "range",
+] as const;
+export const LEVELS = ["min", "max", "avg", "time_avg", "median"] as const;
+export type Stat = (typeof STATS)[number] | `p${number}`;
+
 export const LINE_ENDS = ["end", "now"] as const;
 type LineEnd = (typeof LINE_ENDS)[number];
 
@@ -137,6 +150,14 @@ interface SeriesShowConfig {
   extremas?: boolean | (typeof EXTREMAS)[number];
   datalabels?: boolean;
   pulse?: boolean;
+  header_stats?: string | string[];
+  chart_stats?: string | string[];
+}
+
+export interface CompareConfig {
+  offset?: string;
+  name?: string;
+  color?: string;
 }
 
 export interface SeriesConfig extends ActionsConfig {
@@ -154,7 +175,7 @@ export interface SeriesConfig extends ActionsConfig {
   unit?: string;
   yaxis_id?: string;
   offset?: string;
-  compare?: string | { offset?: string; name?: string; color?: string };
+  compare?: string | CompareConfig | (string | CompareConfig)[];
   group_by?: { func?: Func; duration?: string; fill?: Fill | null };
   history_only?: boolean;
   statistics?: boolean | { type?: StatType; period?: StatPeriod; align?: Align };
@@ -243,6 +264,7 @@ export interface RangeSelectorConfig extends NavigationConfig {
   align?: (typeof RANGE_ALIGNS)[number];
   default?: string;
   adapt_period?: boolean;
+  shared?: boolean;
   navigation?: boolean | NavigationConfig;
 }
 
@@ -272,7 +294,7 @@ export interface CardConfig extends ActionsConfig {
     mode?: (typeof HEADER_MODES)[number];
     show_states?: boolean;
     colorize_states?: boolean;
-    show_trend?: boolean;
+    show_trend?: boolean | "window";
   };
   show?: {
     legend?: boolean;
@@ -321,6 +343,12 @@ export type Generator = (
   series: unknown,
 ) => Promise<unknown>;
 
+interface Compare {
+  duration: Duration;
+  name?: string;
+  color?: string;
+}
+
 export interface Series {
   index: number;
   id: string;
@@ -337,8 +365,10 @@ export interface Series {
   unit?: string;
   yaxisId?: string;
   offset: Duration;
-  compare?: { duration: Duration; name?: string; color?: string };
+  compares: (Omit<Compare, "duration"> & { duration?: Duration; spans?: number })[];
+  compare?: Compare;
   compareOf?: number;
+  compareRank?: number;
   upper?: { entity: string; attribute?: string };
   upperOf?: number;
   groupBy?: GroupBy;
@@ -363,7 +393,9 @@ export interface Series {
   trendline: boolean;
   movingAverageMs?: number;
   percentiles: number[];
-  show: Required<Omit<SeriesShowConfig, "extremas">> & { extremas: Extremas };
+  show: Required<
+    Omit<SeriesShowConfig, "extremas" | "header_stats" | "chart_stats">
+  > & { extremas: Extremas; header_stats: Stat[]; chart_stats: Stat[] };
   actions: Actions;
   echarts?: Record<string, unknown>;
   role?: "mark_area" | "compare" | "upper";
@@ -388,6 +420,7 @@ export interface Preset {
   icon?: string;
   period?: string | PeriodLabel;
   options?: PresetOptions;
+  window?: Pick<CardConfig, "graph_span" | "span">;
 }
 
 export interface RangeSelector {
@@ -396,6 +429,7 @@ export interface RangeSelector {
   align: (typeof RANGE_ALIGNS)[number];
   first: string;
   adapt: boolean;
+  shared: boolean;
   navigation?: { step?: Duration; showRange: boolean; max: number };
   presets: Preset[];
 }
@@ -407,6 +441,8 @@ export interface Config {
   graphSpan: Duration;
   span: { start?: SpanUnit; end?: SpanUnit; offset: Duration };
   range?: RangeSelector;
+  led?: boolean;
+  bar: boolean;
   updateIntervalMs: number;
   height: string;
   renderer: "canvas" | "svg";
@@ -426,6 +462,7 @@ export interface Config {
     showStates: boolean;
     colorize: boolean;
     showTrend: boolean;
+    trendOver: "compare" | "window";
   };
   show: {
     legend?: boolean;
