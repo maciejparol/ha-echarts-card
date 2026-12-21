@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources a577ff46b53073d8
+// Built by pnpm run tools from sources 67f59157d047050c
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -8068,11 +8068,15 @@ var withoutBlanks = (value) => {
 var readConfig = (input) => {
   if (!input || typeof input !== "object") throw new Error("Invalid configuration");
   const raw = withoutBlanks(input);
-  const named2 = raw.chart_type ?? "line";
+  const energyDashboard = raw.energy_dashboard === true;
+  const named2 = raw.chart_type ?? (energyDashboard ? "sankey" : "line");
   const alias = typeof named2 === "string" ? CHART_ALIASES[named2.toLowerCase()] : void 0;
   const chartType = alias ?? oneOf(CHART_TYPES, named2, "chart_type") ?? "line";
   const defaultType = raw.chart_type === "scatter" || chartType === "xy" ? "scatter" : "line";
-  if (!Array.isArray(raw.series)) {
+  if (energyDashboard && chartType !== "sankey") {
+    throw new Error("energy_dashboard needs chart_type: sankey");
+  }
+  if (!Array.isArray(raw.series) && !energyDashboard) {
     throw new Error(
       "Add at least one entry under series, such as - entity: sensor.power"
     );
@@ -8086,7 +8090,8 @@ var readConfig = (input) => {
   };
   const actions = parseActions(raw, "the card");
   const base = raw.all_series_config ?? {};
-  const series = raw.series.map(
+  const listed2 = energyDashboard ? [] : raw.series ?? [];
+  const series = listed2.map(
     (item, index) => normalizeSeries(
       mergeSeries(base, item),
       index,
@@ -8145,9 +8150,12 @@ var readConfig = (input) => {
       extendTo: oneOf(LINE_ENDS, line.extend_to, "extend_to of mark_lines") ?? "end"
     };
   });
-  const graphSpan = calendarDuration(raw.graph_span ?? DEFAULT_SPAN[chartType]);
+  const graphSpan = calendarDuration(
+    raw.graph_span ?? (energyDashboard ? "1d" : DEFAULT_SPAN[chartType])
+  );
   if (lengthOf(graphSpan) <= 0) throw new Error("graph_span must be positive");
-  const span = raw.span ?? {};
+  const today = energyDashboard && raw.graph_span === void 0;
+  const span = raw.span ?? (today ? { start: "day" } : {});
   if (span.start && span.end) throw new Error("Use either span.start or span.end");
   const updateIntervalMs = Math.max(
     MIN_UPDATE_INTERVAL,
@@ -8180,7 +8188,10 @@ var readConfig = (input) => {
     },
     range,
     updateIntervalMs,
-    height: cssSize(raw.height, DEFAULT_HEIGHT[chartType] || rowsHeight),
+    height: cssSize(
+      raw.height,
+      energyDashboard ? 380 : DEFAULT_HEIGHT[chartType] || rowsHeight
+    ),
     renderer: oneOf(["canvas", "svg"], raw.renderer, "renderer") ?? "canvas",
     stacked: raw.stacked ?? false,
     stackType: raw.stack_type === "100%" ? "percent" : oneOf(STACK_TYPES, raw.stack_type, "stack_type") ?? "normal",
@@ -8215,6 +8226,7 @@ var readConfig = (input) => {
     } : void 0,
     binSize,
     minFlow,
+    energyDashboard,
     echartsOptions: raw.echarts_options
   };
 };
@@ -8551,6 +8563,7 @@ var CARD = {
   collection_key: text,
   bin_size: { type: "number", exclusiveMinimum: 0 },
   min_flow: { type: "number", minimum: 0 },
+  energy_dashboard: flag,
   echarts_options: anything,
   tap_action: action,
   hold_action: action,
@@ -8587,7 +8600,14 @@ var except = (properties, ...names) => Object.fromEntries(
 );
 var SCHEMA = {
   definitions: {
-    card: object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type", "series"]),
+    card: {
+      ...object({ ...CARD, ...HOST_OPTIONS, ...LEFTOVERS }, ["type"]),
+      if: {
+        properties: { energy_dashboard: { const: true } },
+        required: ["energy_dashboard"]
+      },
+      else: { required: ["series"] }
+    },
     series_options: object(SERIES),
     series: { allOf: [ref("series_options")], required: ["entity"] },
     preset,
@@ -8695,6 +8715,9 @@ var suggestion = (word, options) => {
   );
   return closest(word, names);
 };
+var applies = (value, condition) => (condition?.required ?? []).every((key) => value[key] !== void 0) && Object.entries(condition?.properties ?? {}).every(
+  ([key, property]) => value[key] === void 0 || value[key] === property.const
+);
 var Validator = class {
   constructor(root) {
     this.root = root;
@@ -8821,7 +8844,10 @@ var Validator = class {
   }
   fields(value, schema, path) {
     const properties = schema.properties ?? {};
-    const issues = (schema.required ?? []).filter((key) => value[key] === void 0).map((key) => ({ path, message: `needs ${key}` }));
+    const issues = [
+      ...schema.required ?? [],
+      ...(applies(value, schema.if) ? schema.then : schema.else)?.required ?? []
+    ].filter((key) => value[key] === void 0).map((key) => ({ path, message: `needs ${key}` }));
     for (const [key, item] of Object.entries(value)) {
       const where = [...path, key];
       const property = properties[key];

@@ -206,6 +206,18 @@ series:
 Węzeł, przez który nic nie płynie, znika z wykresu, dopóki coś nie popłynie.
 `min_flow` ukrywa też przepływy mniejsze niż podana wartość.
 
+Z `energy_dashboard: true` karta sama bierze źródła i urządzenia z panelu
+Energia, bez wpisywania `series`. Domyślnie pokazuje dzisiaj; inne okno
+ustawisz przez `graph_span` i `span` albo przyciskami `range_selector`:
+
+```yaml
+type: custom:echarts-card
+title: Energia
+energy_dashboard: true
+range_selector:
+  presets: [today, this_week, this_month]
+```
+
 Ujemna wartość jest rysowana według wielkości, w tę samą stronę. Dla baterii,
 której moc jest ujemna podczas ładowania, dodaj po serii na kierunek; ta z
 zerem znika:

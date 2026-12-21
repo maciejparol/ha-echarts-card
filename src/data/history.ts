@@ -193,6 +193,7 @@ export const fetchStatistics = async (
   end: number,
   period: StatPeriod,
   types: readonly StatType[],
+  units?: Record<string, string>,
 ): Promise<StatisticRow[]> => {
   const rows = await together(
     hass,
@@ -201,6 +202,7 @@ export const fetchStatistics = async (
       start_time: new Date(start).toISOString(),
       end_time: new Date(end - 1).toISOString(),
       period,
+      ...(units ? { units } : {}),
     },
     "statistic_ids",
     statisticId,

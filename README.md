@@ -284,6 +284,39 @@ series:
     transform: return Math.max(-x, 0);
 ```
 
+#### From the Energy dashboard
+
+```yaml
+type: custom:echarts-card
+title: Energy
+energy_dashboard: true
+```
+
+The card reads what you set up in **Settings → Dashboards → Energy** and draws
+it for today: the grid, solar panels and batteries on one side, and what you
+return, store and use on the other. Every device gets a flow of its own, under
+the device that includes it if you chose one. What no device measured is
+**Untracked**, and beyond the 20 largest devices the rest is one flow. No
+`series` are needed; if there are any, they are not used.
+
+Energy is divided between the flows the way Home Assistant does it, from
+hourly statistics, or daily and monthly ones for longer windows. So the last
+hour shows only once it is over. Gas and water are left out.
+
+For another window, set `graph_span` and `span`, or let buttons change it:
+
+```yaml
+type: custom:echarts-card
+energy_dashboard: true
+min_flow: 0.1
+range_selector:
+  navigation: true
+  presets: [today, this_week, this_month, this_year]
+```
+
+On an Energy dashboard, `energy_date_selection: true` follows its date picker
+instead.
+
 ### Correlation
 
 ```yaml
@@ -427,6 +460,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `tap_action`, `hold_action`, `double_tap_action` | more info         | [Actions](https://www.home-assistant.io/dashboards/actions/) for the title, and for every series that sets none of its own.         |
 | `bin_size`                                       | auto              | Histograms: the width of each bar, in the series' unit.                                                                             |
 | `min_flow`                                       | `0`               | Sankeys: leave out flows smaller than this, in the series' unit.                                                                    |
+| `energy_dashboard`                               | `false`           | Sankeys: draw the sources and devices of the Energy dashboard instead of `series`. See [below](#from-the-energy-dashboard).         |
 | `echarts_options`                                |                   | Any [ECharts option](https://echarts.apache.org/en/option.html), merged over the card's. See [below](#echarts_options).             |
 
 ### Switching periods

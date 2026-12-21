@@ -533,6 +533,12 @@
           "markdownDescription": "Sankeys: leave out flows smaller than this, in the series' unit.\n\nDefault: `0`.",
           "default": 0
         },
+        "energy_dashboard": {
+          "type": "boolean",
+          "description": "Sankeys: draw the sources and devices of the Energy dashboard instead of series. See below. Default: false.",
+          "markdownDescription": "Sankeys: draw the sources and devices of the Energy dashboard instead of `series`. See [below](https://github.com/maciejparol/ha-echarts-card#from-the-energy-dashboard).\n\nDefault: `false`.",
+          "default": false
+        },
         "echarts_options": {
           "type": "object",
           "additionalProperties": true,
@@ -657,10 +663,24 @@
         }
       },
       "required": [
-        "type",
-        "series"
+        "type"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "energy_dashboard": {
+            "const": true
+          }
+        },
+        "required": [
+          "energy_dashboard"
+        ]
+      },
+      "else": {
+        "required": [
+          "series"
+        ]
+      }
     },
     "series_options": {
       "type": "object",
@@ -1644,6 +1664,9 @@
         "min_flow": {
           "type": "number",
           "minimum": 0
+        },
+        "energy_dashboard": {
+          "type": "boolean"
         },
         "echarts_options": {
           "type": "object",

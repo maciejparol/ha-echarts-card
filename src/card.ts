@@ -34,6 +34,7 @@ import { localizer, type Localize } from "./localize";
 import { buildOption, type BuildContext } from "./options";
 import { formatSeriesValue, thresholdColor } from "./options/common";
 import { flows } from "./options/single";
+import { loadEnergyFlow, type EnergyFlow } from "./data/flow";
 import { isPast, periodLabel, presetLabel, stepped } from "./range";
 import { computeSpan, type Span } from "./span";
 import { cardStyles } from "./styles";
@@ -69,6 +70,7 @@ const dataKey = (raw: CardConfig): string =>
     raw.series,
     raw.all_series_config,
     raw.mark_areas,
+    raw.energy_dashboard,
     raw.energy_date_selection,
     raw.collection_key,
   ]);
@@ -121,6 +123,7 @@ export class EChartsCard extends LitElement {
   private sources: (Source | undefined)[] = [];
   private loadedKey: string | undefined;
   private fetched: Span | undefined;
+  private energyFlow: EnergyFlow | undefined;
   private energyPeriod: Span | undefined;
   private energyKey: string | undefined;
   private energyPanel: string | undefined;
@@ -211,6 +214,7 @@ export class EChartsCard extends LitElement {
     }
     this.loadedKey = key;
     this.sources = [];
+    this.energyFlow = undefined;
     this.fetched = undefined;
     this.computed = [];
     this.error = undefined;
@@ -762,6 +766,7 @@ export class EChartsCard extends LitElement {
   }
 
   private isEmpty(): boolean {
+    if (this.config?.energyDashboard) return !this.energyFlow?.links.length;
     const chartType = this.config?.chartType ?? "line";
     const computed = this.computed.filter(
       (_, index) => !this.config?.series[index]?.role,
@@ -877,7 +882,9 @@ export class EChartsCard extends LitElement {
     const suited = config.energy && this.energyPeriod ? periodFor(span) : undefined;
     const since = this.since(span);
     const previous = this.sources;
-    this.loading = previous.length === 0 && !(this.turning && this.painted);
+    this.loading =
+      (config.energyDashboard ? !this.energyFlow : previous.length === 0) &&
+      !(this.turning && this.painted);
     this.fetchedAt = now;
     if (config.series.some((series) => series.generator)) this.generatorRun = now;
     try {
@@ -900,8 +907,12 @@ export class EChartsCard extends LitElement {
               );
         }),
       );
+      const flow = config.energyDashboard
+        ? await loadEnergyFlow(hass, span)
+        : undefined;
       if (generation !== this.generation) return;
       this.sources = sources;
+      this.energyFlow = flow;
       this.fetched = span;
       this.loadedAt = now;
       this.error = undefined;
@@ -1064,6 +1075,7 @@ export class EChartsCard extends LitElement {
     this.context = {
       config,
       data: this.computed,
+      energyFlow: this.energyFlow,
       colors: config.series.reduce<string[]>((colors, series) => {
         const original =
           series.compareOf === undefined || series.color !== undefined

@@ -2,7 +2,15 @@ import { expect, test } from "@playwright/test";
 import { EXAMPLES } from "../demo/gallery";
 
 const NOW = new Date("2026-06-15T10:30:00Z");
-const DARK = new Set(["power", "climate", "donut", "timeline", "sankey", "overlays"]);
+const DARK = new Set([
+  "power",
+  "climate",
+  "donut",
+  "timeline",
+  "sankey",
+  "energy",
+  "overlays",
+]);
 
 for (const example of EXAMPLES) {
   const themes = DARK.has(example.id) ? ["light", "dark"] : ["light"];

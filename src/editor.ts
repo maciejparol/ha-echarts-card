@@ -43,6 +43,7 @@ export interface Defaults {
   trend: boolean;
   legend: boolean;
   inHeader: boolean;
+  sankey: boolean;
 }
 
 const options = (values: readonly string[]) =>
@@ -89,6 +90,7 @@ export const defaultsOf = (config: Config | undefined): Defaults => ({
     !ONE_NEEDS_NO_LEGEND.has(config.chartType) ||
     config.series.filter((series) => series.show.in_legend).length > 1,
   inHeader: !config || config.chartType === "line",
+  sankey: !config || config.chartType === "sankey",
 });
 
 const BARS = "M4 20v-9h4v9zm6 0V4h4v16zm6 0v-6h4v6z";
@@ -230,6 +232,15 @@ export const configForm = (
       { name: "height", selector: text },
       { name: "update_interval", selector: text },
     ]),
+    ...(defaults.sankey
+      ? [
+          {
+            name: "energy_dashboard",
+            selector: toggle,
+            helper_key: "editor.energy_dashboard_help",
+          },
+        ]
+      : []),
     {
       name: "series",
       selector: { object: { multiple: true, label_field: "entity", fields: series } },

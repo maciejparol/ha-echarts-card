@@ -1,3 +1,5 @@
+import type { EnergyFlow, FlowKind } from "../data/flow";
+import { entityName } from "../ha";
 import { textWidth } from "../labels";
 import { alpha } from "../theme";
 import {
@@ -468,7 +470,13 @@ export const flows = ({ config, data }: Pick<BuildContext, "config" | "data">) =
     return [{ series, source, size }];
   });
 
-export const buildSankey = (context: BuildContext): Json => {
+interface Diagram {
+  nodes: { id: string; name: string; color: string; entity?: string }[];
+  links: { source: string; target: string; value: number }[];
+  format: (value: number) => string;
+}
+
+const seriesDiagram = (context: BuildContext): Diagram => {
   const { theme, names, colors, fmt } = context;
   const shown = visible(context);
   const unitOf = shared(context, shown);
@@ -480,8 +488,7 @@ export const buildSankey = (context: BuildContext): Json => {
       if (entity) known.entity ??= entity;
       return;
     }
-    const fallback =
-      context.theme.palette[extra % context.theme.palette.length] ?? theme.primary;
+    const fallback = theme.palette[extra % theme.palette.length] ?? theme.primary;
     if (!color) extra += 1;
     nodes.set(name, { color: color ?? fallback, entity });
   };
@@ -490,16 +497,60 @@ export const buildSankey = (context: BuildContext): Json => {
     nodeFor(name, colors[series.index], series.entity);
   }
   for (const series of shown) if (series.source) nodeFor(series.source);
-  const links = flows(context).map(({ series, source, size }) => ({
-    source,
-    target: names[series.index] ?? series.entity,
-    value: size,
-  }));
+  return {
+    nodes: [...nodes].map(([name, node]) => ({ id: name, name, ...node })),
+    links: flows(context).map(({ series, source, size }) => ({
+      source,
+      target: names[series.index] ?? series.entity,
+      value: size,
+    })),
+    format: (value) =>
+      unitOf === undefined
+        ? fmt.number(value)
+        : formatSeriesValue(context, unitOf, value),
+  };
+};
+
+const ENERGY_COLORS: Readonly<Record<Exclude<FlowKind, "device">, string>> = {
+  grid: "var(--energy-grid-consumption-color, #488fc2)",
+  solar: "var(--energy-solar-color, #ff9800)",
+  battery: "var(--energy-battery-out-color, #4db6ac)",
+  home: "var(--primary-color, #03a9f4)",
+  grid_return: "var(--energy-grid-return-color, #8353d1)",
+  battery_charge: "var(--energy-battery-in-color, #f06292)",
+  other: "var(--secondary-text-color, #727272)",
+  untracked: "var(--disabled-color, #9e9e9e)",
+};
+
+const AFTER_SOURCES = 2;
+
+const energyDiagram = (context: BuildContext, flow: EnergyFlow): Diagram => {
+  const { theme, fmt, t, hass, config, resolve } = context;
+  let device = AFTER_SOURCES;
+  return {
+    nodes: flow.nodes.map(({ id, kind, name, entity }) => ({
+      id,
+      name:
+        name ?? (kind === "device" ? (entityName(hass, id) ?? id) : t(`flow.${kind}`)),
+      color:
+        kind === "device"
+          ? (theme.palette[device++ % theme.palette.length] ?? theme.primary)
+          : resolve(ENERGY_COLORS[kind]),
+      entity,
+    })),
+    links: flow.links.filter(({ value }) => value >= config.minFlow),
+    format: (value) => fmt.value(value, "kWh"),
+  };
+};
+
+export const buildSankey = (context: BuildContext): Json => {
+  const { theme } = context;
+  const { nodes, links, format } = context.config.energyDashboard
+    ? energyDiagram(context, context.energyFlow ?? { nodes: [], links: [] })
+    : seriesDiagram(context);
   const used = new Set(links.flatMap(({ source, target }) => [source, target]));
-  const format = (value: number) =>
-    unitOf === undefined
-      ? fmt.number(value)
-      : formatSeriesValue(context, unitOf, value);
+  const nameOf = new Map(nodes.map(({ id, name }) => [id, name]));
+  const called = (id: string | undefined) => nameOf.get(id ?? "") ?? id ?? "";
 
   const sources = new Set(links.map(({ source }) => source));
   const ends = new Map<string, number>();
@@ -508,8 +559,8 @@ export const buildSankey = (context: BuildContext): Json => {
   }
   const widest = Math.max(
     0,
-    ...[...ends].flatMap(([name, value]) => [
-      textWidth(name, `${NODE_NAME}px ${theme.font}`),
+    ...[...ends].flatMap(([id, value]) => [
+      textWidth(called(id), `${NODE_NAME}px ${theme.font}`),
       textWidth(format(value), `700 ${NODE_VALUE}px ${theme.font}`),
     ]),
   );
@@ -528,7 +579,7 @@ export const buildSankey = (context: BuildContext): Json => {
       }) => {
         const label =
           params.dataType === "edge"
-            ? `${params.data?.source ?? ""} → ${params.data?.target ?? ""}`
+            ? `${called(params.data?.source)} → ${called(params.data?.target)}`
             : (params.name ?? "");
         const color = typeof params.color === "string" ? params.color : theme.primary;
         return tooltipRow(color, label, format(params.value ?? 0));
@@ -548,12 +599,13 @@ export const buildSankey = (context: BuildContext): Json => {
         layoutIterations: 64,
         draggable: false,
         emphasis: { focus: "adjacency" },
-        data: [...nodes]
-          .filter(([name]) => used.has(name))
-          .map(([name, node]) => ({
+        data: nodes
+          .filter(({ id }) => used.has(id))
+          .map(({ id, name, entity, color }) => ({
+            ...(id === name ? {} : { id }),
             name,
-            entity: node.entity,
-            itemStyle: { color: node.color, borderWidth: 0 },
+            entity,
+            itemStyle: { color, borderWidth: 0 },
           })),
         links,
         lineStyle: { color: "gradient", curveness: 0.5, opacity: 0.35 },

@@ -1235,6 +1235,24 @@ describe("echarts-card", () => {
     expect(title()).toBe("Tabela danych");
   });
 
+  it("draws the Energy dashboard's sources without any series", async () => {
+    let change = 2;
+    const callWS = vi.fn<CallWS>((message) =>
+      Promise.resolve(
+        message.type === "energy/get_prefs"
+          ? { energy_sources: [{ type: "grid", stat_energy_from: "sensor.grid" }] }
+          : { "sensor.grid": [{ start: NOW - HOUR, end: NOW, change }] },
+      ),
+    );
+    const card = await mount({ energy_dashboard: true }, fakeHass([], callWS));
+    const links = () => (lastOption()?.series as Json[])[0]?.links;
+    expect(links()).toEqual([{ source: "grid", target: "home", value: 2 }]);
+    expect(card.shadowRoot?.querySelector(".overlay")).toBeNull();
+    change = 3;
+    await vi.advanceTimersByTimeAsync(16 * 60_000);
+    expect(links()).toEqual([{ source: "grid", target: "home", value: 3 }]);
+  });
+
   it("says there is no data while nothing flows in a sankey", async () => {
     const card = await mount(
       {
