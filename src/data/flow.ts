@@ -19,6 +19,8 @@ interface EnergySource {
   stat_energy_from_solar?: Id;
   stat_energy_to_home?: Id;
   stat_energy_to_grid?: Id;
+  flow_from?: { stat_energy_from?: Id }[];
+  flow_to?: { stat_energy_to?: Id }[];
 }
 
 interface EnergyDevice {
@@ -91,6 +93,8 @@ const metersOf = (sources: readonly EnergySource[]): Meters => {
     if (source.type === "grid") {
       add("grid", source.stat_energy_from);
       add("toGrid", source.stat_energy_to);
+      for (const flow of source.flow_from ?? []) add("grid", flow.stat_energy_from);
+      for (const flow of source.flow_to ?? []) add("toGrid", flow.stat_energy_to);
     } else if (source.type === "solar") {
       add("solar", source.stat_energy_from);
     } else if (source.type === "home") {

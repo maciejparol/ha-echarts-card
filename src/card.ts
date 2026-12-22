@@ -511,6 +511,7 @@ export class EChartsCard extends LitElement {
   }
 
   protected override updated(): void {
+    if (!this.isConnected) return;
     if (this.away && this.config?.group === undefined) return;
     this.ensureChart();
     if (this.chart && this.option && this.option !== this.painted) {
@@ -555,6 +556,7 @@ export class EChartsCard extends LitElement {
       <div class="chart-wrap" style=${styleMap({ "--chart-height": config.height })}>
         <div
           class="chart ${this.turning ? "turning" : ""}"
+          style="position: absolute"
           role="img"
           aria-label=${config.title ?? config.chartType}
         ></div>

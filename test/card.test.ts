@@ -1500,6 +1500,26 @@ describe("echarts-card", () => {
     expect(series).toMatchObject({ type: "gauge", max: 40, data: [{ value: 21.5 }] });
   });
 
+  it("waits with drawing while Home Assistant has it off the page", async () => {
+    chart.setOption.mockClear();
+    const card = document.createElement("echarts-card");
+    card.setConfig({
+      type: "custom:echarts-card",
+      chart_type: "gauge",
+      series: [{ entity: "sensor.temperature" }],
+    });
+    card.hass = fakeHass([temperature("21.5", NOW)]);
+    document.body.append(card);
+    card.remove();
+    await settle(card);
+    expect(chart.setOption).not.toHaveBeenCalled();
+    document.body.append(card);
+    await settle(card);
+    expect(chart.setOption).toHaveBeenCalled();
+    const host = card.shadowRoot?.querySelector<HTMLElement>(".chart");
+    expect(host?.style.position).toBe("absolute");
+  });
+
   it("shows why loading failed", async () => {
     const card = await mount(
       { series: [{ entity: "sensor.temperature" }] },

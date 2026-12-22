@@ -41,6 +41,27 @@ const flowOf = (
 ) => energyFlow(preferences, new Map(Object.entries(statistics)));
 
 describe("energyFlow", () => {
+  it("reads a grid with several tariffs, as older Home Assistant keeps them", () => {
+    const flow = flowOf(
+      {
+        energy_sources: [
+          {
+            type: "grid",
+            flow_from: [{ stat_energy_from: "s.day" }, { stat_energy_from: "s.night" }],
+            flow_to: [{ stat_energy_to: "s.export" }],
+          },
+          { type: "solar", stat_energy_from: "s.solar" },
+        ],
+      },
+      { "s.day": rows(2), "s.night": rows(3), "s.export": rows(1), "s.solar": rows(4) },
+    );
+    expect(drawn(flow)).toEqual({
+      "solar>grid_return": 1,
+      "solar>home": 3,
+      "grid>home": 5,
+    });
+  });
+
   it("fills the battery and the grid from the sun first, hour by hour", () => {
     const flow = flowOf(
       { energy_sources: HOUSE },
