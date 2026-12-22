@@ -85,7 +85,7 @@ export const en = {
   "editor.animation": "Animation",
   "editor.live_animation": "Animate new states",
   "editor.live_animation_help":
-    "Lines and columns glide to each new value. Looks smoother, but works the processor much harder, most of all with many cards or on a weak tablet. The animation when the card opens does not depend on it.",
+    "Lines, columns and gauges glide to each new value. Looks smoother, but works the processor much harder, most of all with many cards or on a weak tablet. The animation when the card opens does not depend on it.",
   "editor.span": "Window",
   "editor.start": "Start at the beginning of",
   "editor.end": "End at the end of",

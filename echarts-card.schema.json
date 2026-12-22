@@ -502,8 +502,8 @@
             },
             "live_animation": {
               "type": "boolean",
-              "description": "Lines and columns glide to each new value instead of being drawn there at once. Smoother, but heavier for the processor. Default: false.",
-              "markdownDescription": "Lines and columns glide to each new value instead of being drawn there at once. Smoother, but [heavier for the processor](https://github.com/maciejparol/ha-echarts-card#faq).\n\nDefault: `false`.",
+              "description": "Lines, columns and gauges glide to each new value instead of being drawn there at once. Smoother, but heavier for the processor. Default: false.",
+              "markdownDescription": "Lines, columns and gauges glide to each new value instead of being drawn there at once. Smoother, but [heavier for the processor](https://github.com/maciejparol/ha-echarts-card#faq).\n\nDefault: `false`.",
               "default": false
             }
           },

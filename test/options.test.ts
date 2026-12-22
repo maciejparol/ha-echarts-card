@@ -109,7 +109,7 @@ describe("time series", () => {
     expect(pulse).toMatchObject({ type: "scatter", silent: true });
   });
 
-  it("draws new states at once over time, and lets a gauge move to them", () => {
+  it("draws new states at once, unless they are to be animated", () => {
     const update = (chart_type: string, type = "line", effects = {}) => {
       const { animation, animationDuration, animationDurationUpdate } = buildOption(
         buildContext({ chart_type, effects, series: [{ entity: "sensor.a", type }] }, [
@@ -120,10 +120,12 @@ describe("time series", () => {
     };
     expect(update("line")).toEqual([true, 900, 0]);
     expect(update("line", "column")).toEqual([true, 900, 0]);
-    expect(update("gauge")).toEqual([true, 900, 450]);
+    expect(update("gauge")).toEqual([true, 900, 0]);
+    expect(update("donut")).toEqual([true, 900, 450]);
     const live = { live_animation: true };
     expect(update("line", "line", live)).toEqual([true, 900, 450]);
     expect(update("line", "column", live)).toEqual([true, 900, 450]);
+    expect(update("gauge", "line", live)).toEqual([true, 900, 450]);
     expect(update("line", "line", { ...live, animation: false })[0]).toBe(false);
   });
 
