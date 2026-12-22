@@ -1,10 +1,10 @@
 <div align="center">
 
-<img alt="ECharts Card: piękne, interaktywne wykresy dla Home Assistant" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/hero.svg" width="100%">
+<img alt="ECharts Card: wykresy dla Home Assistant" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/hero.svg" width="100%">
 
 # ECharts Card dla Home Assistant
 
-**Piękne, interaktywne wykresy na dashboard, zbudowane na [Apache ECharts](https://echarts.apache.org).**
+**Wykresy na dashboard, zbudowane na [Apache ECharts](https://echarts.apache.org).**
 Historia i statystyki długoterminowe jako świecące linie, obszary, słupki i
 pasma min–maks; wskaźniki i pierścienie; wykresy kołowe; mapy ciepła
 godzina × dzień; kalendarze; osie czasu stanów; przepływy energii.

@@ -2,7 +2,7 @@ import type { Key } from "./en";
 
 export const es: Record<Key, string> = {
   description:
-    "Gráficos bonitos e interactivos basados en Apache ECharts: historial, estadísticas, indicadores, anillos, mapas de calor, líneas de tiempo de estados y flujos de energía.",
+    "Gráficos basados en Apache ECharts: historial, estadísticas, indicadores, anillos, mapas de calor, líneas de tiempo de estados y flujos de energía.",
   loading: "Cargando…",
   no_data: "No hay datos en este periodo",
   now: "ahora",

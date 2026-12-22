@@ -2,7 +2,7 @@ import type { Key } from "./en";
 
 export const pl: Record<Key, string> = {
   description:
-    "Piękne, interaktywne wykresy na Apache ECharts: historia, statystyki, wskaźniki, wykresy kołowe, mapy ciepła, osie czasu stanów i przepływy energii.",
+    "Wykresy na Apache ECharts: historia, statystyki, wskaźniki, wykresy kołowe, mapy ciepła, osie czasu stanów i przepływy energii.",
   loading: "Wczytywanie…",
   no_data: "Brak danych w tym okresie",
   now: "teraz",

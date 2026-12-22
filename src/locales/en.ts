@@ -1,6 +1,6 @@
 export const en = {
   description:
-    "Beautiful, interactive charts built on Apache ECharts: history, statistics, gauges, donuts, heatmaps, state timelines and energy flows.",
+    "Charts built on Apache ECharts: history, statistics, gauges, donuts, heatmaps, state timelines and energy flows.",
   loading: "Loading…",
   no_data: "No data in this period",
   now: "now",

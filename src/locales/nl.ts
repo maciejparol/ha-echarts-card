@@ -2,7 +2,7 @@ import type { Key } from "./en";
 
 export const nl: Record<Key, string> = {
   description:
-    "Mooie, interactieve grafieken op basis van Apache ECharts: geschiedenis, statistieken, meters, ringdiagrammen, heatmaps, tijdlijnen van statussen en energiestromen.",
+    "Grafieken op basis van Apache ECharts: geschiedenis, statistieken, meters, ringdiagrammen, heatmaps, tijdlijnen van statussen en energiestromen.",
   loading: "Laden…",
   no_data: "Geen gegevens in deze periode",
   now: "nu",
