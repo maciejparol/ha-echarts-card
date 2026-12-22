@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import {
@@ -16,7 +16,7 @@ const run = promisify(execFile);
 const HOUR = 3_600_000;
 const DAYS = 4;
 const START_MS = 180_000;
-const LOG_LINES = 60;
+const LOG = "test-results/home-assistant.log";
 
 const pathOf = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const read = (path: string) => readFile(pathOf(path), "utf8");
@@ -62,14 +62,6 @@ const signUp = async (url: string): Promise<Tokens> => {
     code: auth_code,
     client_id,
   })) as Tokens;
-  const { access_token } = tokens;
-  await postJson(`${url}/api/onboarding/core_config`, {}, access_token);
-  await postJson(`${url}/api/onboarding/analytics`, {}, access_token);
-  await postJson(
-    `${url}/api/onboarding/integration`,
-    { client_id, redirect_uri: client_id },
-    access_token,
-  );
   return tokens;
 };
 
@@ -208,8 +200,7 @@ const furnish = async (url: string, { access_token }: Tokens): Promise<void> => 
 export default async function setup(): Promise<() => Promise<void>> {
   const version = await versionOf(process.env.HA_VERSION ?? "current");
   const container = await docker(
-    "run",
-    "--detach",
+    "create",
     "--publish",
     "127.0.0.1::8123",
     "--volume",
@@ -219,9 +210,24 @@ export default async function setup(): Promise<() => Promise<void>> {
     `ghcr.io/home-assistant/home-assistant:${version}`,
   );
   const remove = async () => {
+    const state = await docker("inspect", "--format", "{{json .State}}", container);
+    const { stdout, stderr } = await run("docker", ["logs", container], {
+      maxBuffer: 2 ** 26,
+    });
+    await mkdir(pathOf("test-results"), { recursive: true });
+    await writeFile(pathOf(LOG), `${state}\n${stdout}${stderr}`);
+    const { Running, ExitCode } = JSON.parse(state) as {
+      Running: boolean;
+      ExitCode: number;
+    };
+    if (!Running) {
+      console.error(`Home Assistant stopped by itself, with ${ExitCode}; see ${LOG}`);
+    }
     await docker("rm", "--force", "--volumes", container);
   };
   try {
+    await docker("cp", pathOf("ha/storage"), `${container}:/config/.storage`);
+    await docker("start", container);
     const url = `http://${await docker("port", container, "8123/tcp")}`;
     await untilUp(url);
     const tokens = await signUp(url);
@@ -230,14 +236,8 @@ export default async function setup(): Promise<() => Promise<void>> {
     process.env.HA_TOKENS = JSON.stringify(tokens);
     console.info(`Home Assistant ${version} at ${url}`);
   } catch (error) {
-    const { stdout, stderr } = await run("docker", [
-      "logs",
-      "--tail",
-      String(LOG_LINES),
-      container,
-    ]);
-    console.error(stdout + stderr);
     await remove();
+    console.error(await read(LOG));
     throw error;
   }
   return remove;
