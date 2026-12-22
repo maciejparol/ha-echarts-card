@@ -884,7 +884,7 @@ files to check them.
 ```yaml
 repos:
   - repo: https://github.com/maciejparol/ha-echarts-card
-    rev: v0.13.0
+    rev: v0.14.0
     hooks:
       - id: echarts-card-check
 ```
