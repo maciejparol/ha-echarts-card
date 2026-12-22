@@ -1,10 +1,10 @@
 <div align="center">
 
-<img alt="ECharts Card: beautiful, interactive charts for Home Assistant" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/hero.svg" width="100%">
+<img alt="ECharts Card: charts for Home Assistant" src="https://raw.githubusercontent.com/maciejparol/ha-echarts-card/main/docs/images/hero.svg" width="100%">
 
 # ECharts Card for Home Assistant
 
-**Beautiful, interactive dashboard charts built on [Apache ECharts](https://echarts.apache.org).**
+**Dashboard charts built on [Apache ECharts](https://echarts.apache.org).**
 History and long-term statistics as glowing lines, areas, columns and min–max
 bands; gauges and activity rings; donuts; hour-by-day heatmaps; calendars;
 state timelines; energy flows.

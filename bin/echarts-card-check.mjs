@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources a2231e68be3d1816
+// Built by pnpm run tools from sources 62a36f06231cbb1f
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7713,7 +7713,7 @@ var AGO = [
 
 // src/locales/de.ts
 var de = {
-  description: "Schöne, interaktive Diagramme auf Basis von Apache ECharts: Verlauf, Statistiken, Messanzeigen, Ringdiagramme, Heatmaps, Zustandszeitleisten und Energieflüsse.",
+  description: "Diagramme auf Basis von Apache ECharts: Verlauf, Statistiken, Messanzeigen, Ringdiagramme, Heatmaps, Zustandszeitleisten und Energieflüsse.",
   loading: "Wird geladen…",
   no_data: "Keine Daten in diesem Zeitraum",
   now: "jetzt",
@@ -7761,7 +7761,7 @@ var de = {
 
 // src/locales/en.ts
 var en = {
-  description: "Beautiful, interactive charts built on Apache ECharts: history, statistics, gauges, donuts, heatmaps, state timelines and energy flows.",
+  description: "Charts built on Apache ECharts: history, statistics, gauges, donuts, heatmaps, state timelines and energy flows.",
   loading: "Loading…",
   no_data: "No data in this period",
   now: "now",
@@ -7809,7 +7809,7 @@ var en = {
 
 // src/locales/es.ts
 var es = {
-  description: "Gráficos bonitos e interactivos basados en Apache ECharts: historial, estadísticas, indicadores, anillos, mapas de calor, líneas de tiempo de estados y flujos de energía.",
+  description: "Gráficos basados en Apache ECharts: historial, estadísticas, indicadores, anillos, mapas de calor, líneas de tiempo de estados y flujos de energía.",
   loading: "Cargando…",
   no_data: "No hay datos en este periodo",
   now: "ahora",
@@ -7857,7 +7857,7 @@ var es = {
 
 // src/locales/fr.ts
 var fr = {
-  description: "De beaux graphiques interactifs basés sur Apache ECharts : historique, statistiques, jauges, anneaux, cartes de chaleur, chronologies d'états et flux d'énergie.",
+  description: "Graphiques basés sur Apache ECharts : historique, statistiques, jauges, anneaux, cartes de chaleur, chronologies d'états et flux d'énergie.",
   loading: "Chargement…",
   no_data: "Aucune donnée sur cette période",
   now: "maintenant",
@@ -7905,7 +7905,7 @@ var fr = {
 
 // src/locales/it.ts
 var it = {
-  description: "Grafici belli e interattivi basati su Apache ECharts: cronologia, statistiche, indicatori, ciambelle, mappe di calore, sequenze di stati e flussi di energia.",
+  description: "Grafici basati su Apache ECharts: cronologia, statistiche, indicatori, ciambelle, mappe di calore, sequenze di stati e flussi di energia.",
   loading: "Caricamento…",
   no_data: "Nessun dato in questo periodo",
   now: "ora",
@@ -7953,7 +7953,7 @@ var it = {
 
 // src/locales/nl.ts
 var nl = {
-  description: "Mooie, interactieve grafieken op basis van Apache ECharts: geschiedenis, statistieken, meters, ringdiagrammen, heatmaps, tijdlijnen van statussen en energiestromen.",
+  description: "Grafieken op basis van Apache ECharts: geschiedenis, statistieken, meters, ringdiagrammen, heatmaps, tijdlijnen van statussen en energiestromen.",
   loading: "Laden…",
   no_data: "Geen gegevens in deze periode",
   now: "nu",
@@ -8001,7 +8001,7 @@ var nl = {
 
 // src/locales/pl.ts
 var pl = {
-  description: "Piękne, interaktywne wykresy na Apache ECharts: historia, statystyki, wskaźniki, wykresy kołowe, mapy ciepła, osie czasu stanów i przepływy energii.",
+  description: "Wykresy na Apache ECharts: historia, statystyki, wskaźniki, wykresy kołowe, mapy ciepła, osie czasu stanów i przepływy energii.",
   loading: "Wczytywanie…",
   no_data: "Brak danych w tym okresie",
   now: "teraz",
