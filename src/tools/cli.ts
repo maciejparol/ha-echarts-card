@@ -1,5 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
+import { problemText } from "./card-check";
 import { checkText, type Problem } from "./check";
 
 export interface Io {
@@ -49,9 +50,7 @@ interface FileProblem extends Problem {
 
 const describe = (problem: FileProblem): string => {
   const where = `${problem.file}:${problem.line}:${problem.column}`;
-  if (!problem.path) return `${where}: ${problem.message}`;
-  const joined = /^(?:is|needs|should) /.test(problem.message) ? " " : ": ";
-  return `${where}: ${problem.path}${joined}${problem.message}`;
+  return `${where}: ${problemText(problem.path, problem.message)}`;
 };
 
 const plural = (count: number, word: string): string =>

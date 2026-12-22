@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Built by pnpm run tools from sources 62a36f06231cbb1f
+// Built by pnpm run tools from sources b7299e62320e5397
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 var __create = Object.create;
@@ -7372,9 +7372,6 @@ var require_dist = __commonJS({
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
-// src/tools/check.ts
-var import_yaml = __toESM(require_dist(), 1);
-
 // src/ha.ts
 var isStatistic = (id) => typeof id === "string" && id.includes(":");
 
@@ -7716,6 +7713,7 @@ var de = {
   description: "Diagramme auf Basis von Apache ECharts: Verlauf, Statistiken, Messanzeigen, Ringdiagramme, Heatmaps, Zustandszeitleisten und Energieflüsse.",
   loading: "Wird geladen…",
   no_data: "Keine Daten in diesem Zeitraum",
+  missing_entity: "{entity} gibt es in Home Assistant nicht",
   now: "jetzt",
   total: "Gesamt",
   min: "min.",
@@ -7764,6 +7762,7 @@ var en = {
   description: "Charts built on Apache ECharts: history, statistics, gauges, donuts, heatmaps, state timelines and energy flows.",
   loading: "Loading…",
   no_data: "No data in this period",
+  missing_entity: "{entity} does not exist in Home Assistant",
   now: "now",
   total: "Total",
   min: "min",
@@ -7812,6 +7811,7 @@ var es = {
   description: "Gráficos basados en Apache ECharts: historial, estadísticas, indicadores, anillos, mapas de calor, líneas de tiempo de estados y flujos de energía.",
   loading: "Cargando…",
   no_data: "No hay datos en este periodo",
+  missing_entity: "{entity} no existe en Home Assistant",
   now: "ahora",
   total: "Total",
   min: "mín.",
@@ -7860,6 +7860,7 @@ var fr = {
   description: "Graphiques basés sur Apache ECharts : historique, statistiques, jauges, anneaux, cartes de chaleur, chronologies d'états et flux d'énergie.",
   loading: "Chargement…",
   no_data: "Aucune donnée sur cette période",
+  missing_entity: "{entity} n’existe pas dans Home Assistant",
   now: "maintenant",
   total: "Total",
   min: "min.",
@@ -7908,6 +7909,7 @@ var it = {
   description: "Grafici basati su Apache ECharts: cronologia, statistiche, indicatori, ciambelle, mappe di calore, sequenze di stati e flussi di energia.",
   loading: "Caricamento…",
   no_data: "Nessun dato in questo periodo",
+  missing_entity: "{entity} non esiste in Home Assistant",
   now: "ora",
   total: "Totale",
   min: "min.",
@@ -7956,6 +7958,7 @@ var nl = {
   description: "Grafieken op basis van Apache ECharts: geschiedenis, statistieken, meters, ringdiagrammen, heatmaps, tijdlijnen van statussen en energiestromen.",
   loading: "Laden…",
   no_data: "Geen gegevens in deze periode",
+  missing_entity: "{entity} bestaat niet in Home Assistant",
   now: "nu",
   total: "Totaal",
   min: "min.",
@@ -8004,6 +8007,7 @@ var pl = {
   description: "Wykresy na Apache ECharts: historia, statystyki, wskaźniki, wykresy kołowe, mapy ciepła, osie czasu stanów i przepływy energii.",
   loading: "Wczytywanie…",
   no_data: "Brak danych w tym okresie",
+  missing_entity: "{entity} nie istnieje w Home Assistant",
   now: "teraz",
   total: "Razem",
   min: "min.",
@@ -9763,43 +9767,15 @@ var Validator = class {
   }
 };
 
-// src/tools/check.ts
+// src/tools/card-check.ts
 var validator = new Validator(SCHEMA);
 var pathText = (path) => path.map(
   (step, index) => typeof step === "number" ? `[${step}]` : index === 0 ? step : `.${step}`
 ).join("");
-var isCard = (value) => typeof value === "object" && value !== null && !Array.isArray(value) && typeof value.type === "string" && value.type.trim() === CARD_TYPE;
-var findCards = (value, path, parent, found, seen) => {
-  if (typeof value !== "object" || value === null) return;
-  if (isCard(value)) {
-    found.push({ path, config: value, parent });
-    return;
-  }
-  if (seen.has(value)) return;
-  seen.add(value);
-  const entries = Array.isArray(value) ? value.map((item, index) => [index, item]) : Object.entries(value);
-  for (const [key, item] of entries)
-    findCards(item, [...path, key], value, found, seen);
+var problemText = (path, message) => {
+  if (!path) return message;
+  return `${path}${/^(?:is|needs|should) /.test(message) ? " " : ": "}${message}`;
 };
-var FILLERS = /* @__PURE__ */ new Set(["custom:auto-entities"]);
-var filled = (card) => {
-  const parent = card.parent;
-  const type = typeof parent?.type === "string" ? parent.type.trim() : void 0;
-  if (!parent || !type || !FILLERS.has(type) || parent.card !== card.config) {
-    return { config: card.config };
-  }
-  const key = typeof parent.card_param === "string" ? parent.card_param : "entities";
-  if (card.config[key] !== void 0) return { config: card.config };
-  return {
-    config: { ...card.config, [key]: new Unresolved(type, null) },
-    key,
-    by: type
-  };
-};
-var fillIssue = (issue, fill) => fill.by && issue.atKey && issue.path.length === 1 && issue.path[0] === fill.key ? {
-  path: [],
-  message: `${fill.by} gives this card its entities as ${fill.key}; set its card_param to series`
-} : issue;
 var firstLine = (text2) => text2.split("\n")[0]?.trim() ?? text2;
 var named = (text2, names) => names.filter((name) => new RegExp(`(?:^|[^a-z_.])${name}(?:[^a-z_]|$)`).test(text2)).sort((a, b) => b.length - a.length)[0];
 var whereSaid = (message, config) => {
@@ -9850,6 +9826,41 @@ var checkCard = (config) => {
     return [{ path: whereSaid(message, config), message }];
   }
 };
+
+// src/tools/check.ts
+var import_yaml = __toESM(require_dist(), 1);
+var isCard = (value) => typeof value === "object" && value !== null && !Array.isArray(value) && typeof value.type === "string" && value.type.trim() === CARD_TYPE;
+var findCards = (value, path, parent, found, seen) => {
+  if (typeof value !== "object" || value === null) return;
+  if (isCard(value)) {
+    found.push({ path, config: value, parent });
+    return;
+  }
+  if (seen.has(value)) return;
+  seen.add(value);
+  const entries = Array.isArray(value) ? value.map((item, index) => [index, item]) : Object.entries(value);
+  for (const [key, item] of entries)
+    findCards(item, [...path, key], value, found, seen);
+};
+var FILLERS = /* @__PURE__ */ new Set(["custom:auto-entities"]);
+var filled = (card) => {
+  const parent = card.parent;
+  const type = typeof parent?.type === "string" ? parent.type.trim() : void 0;
+  if (!parent || !type || !FILLERS.has(type) || parent.card !== card.config) {
+    return { config: card.config };
+  }
+  const key = typeof parent.card_param === "string" ? parent.card_param : "entities";
+  if (card.config[key] !== void 0) return { config: card.config };
+  return {
+    config: { ...card.config, [key]: new Unresolved(type, null) },
+    key,
+    by: type
+  };
+};
+var fillIssue = (issue, fill) => fill.by && issue.atKey && issue.path.length === 1 && issue.path[0] === fill.key ? {
+  path: [],
+  message: `${fill.by} gives this card its entities as ${fill.key}; set its card_param to series`
+} : issue;
 var unwrap = (node, doc) => (0, import_yaml.isAlias)(node) ? node.resolve(doc) : node;
 var isMerge = (pair) => (0, import_yaml.isScalar)(pair.key) && pair.key.source === "<<";
 var mergedInto = (pair) => (0, import_yaml.isSeq)(pair.value) ? pair.value.items : [pair.value];
@@ -10007,9 +10018,7 @@ var walk = async (folder) => {
 var expand = async (target) => (await stat(target)).isDirectory() ? walk(target) : [target];
 var describe = (problem) => {
   const where = `${problem.file}:${problem.line}:${problem.column}`;
-  if (!problem.path) return `${where}: ${problem.message}`;
-  const joined = /^(?:is|needs|should) /.test(problem.message) ? " " : ": ";
-  return `${where}: ${problem.path}${joined}${problem.message}`;
+  return `${where}: ${problemText(problem.path, problem.message)}`;
 };
 var plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 var run = async (args, io) => {

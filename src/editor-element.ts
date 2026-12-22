@@ -21,6 +21,7 @@ import {
   type Template,
 } from "./templates";
 import { editorLocalizer } from "./editor-localize";
+import { problemsOf } from "./tools/card-check";
 
 const defaultsFor = (config: Json): Defaults => {
   try {
@@ -42,6 +43,8 @@ const withoutType = (config: Json): Json =>
 type TemplateData = Picked & { template?: Template };
 
 export class EChartsCardEditor extends LitElement {
+  static readonly problemsOf = problemsOf;
+
   static override properties = {
     hass: { attribute: false },
     config: { state: true },

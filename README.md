@@ -843,8 +843,12 @@ be added in YAML.
 
 ## Checking configurations
 
-`bin/echarts-card-check.mjs` finds every `custom:echarts-card` in your YAML
-and JSON files and checks it as the card reads it. It reports:
+While you edit a card, in the visual editor or in YAML, its preview lists under
+the chart the options that do not exist and the values that are not allowed.
+
+For whole files there is a checker. `bin/echarts-card-check.mjs` finds every
+`custom:echarts-card` in your YAML and JSON files and checks it as the card
+reads it. It reports:
 
 - options that do not exist, with the one you probably meant;
 - values that are not allowed;
@@ -1507,7 +1511,11 @@ fills them.
 
 **The chart is empty.** The entity needs history in the window: check
 **History** for it. For `statistics`, heatmaps and calendars it needs a
-`state_class`. Mistakes in the configuration are shown on the card.
+`state_class`. An entity that does not exist is named on the card.
+
+**One series is missing.** The reason is under the chart: its entity does not
+exist, or loading or calculating it failed. The other series are drawn without
+it, and what failed to load is asked for again every minute.
 
 **Can I see older data than the recorder keeps?** Yes. Line charts start with
 long-term statistics, which are kept forever, where the history does not reach;

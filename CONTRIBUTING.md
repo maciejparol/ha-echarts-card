@@ -54,21 +54,21 @@ statistics.
 
 ## How the card works
 
-| File                            |                                                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------------- |
-| `src/card.ts`                   | The element: loading, live updates, the header, the chart's lifecycle.             |
-| `src/config.ts`                 | Checks the YAML and fills in the defaults; errors are shown on the card.           |
-| `src/data/`                     | History and statistics from the websocket, `group_by`, and what each series draws. |
-| `src/options/`                  | One builder per family of chart types, turning the data into ECharts options.      |
-| `src/range.ts`                  | The presets and arrows of `range_selector`: their windows, options and texts.      |
-| `src/editor.ts`, `src/form.ts`  | The visual editor: its fields, and the configuration as they show and change it.   |
-| `src/theme.ts`, `src/format.ts` | Colors from the Home Assistant theme; numbers and dates in the user's language.    |
-| `src/echarts.ts`                | The parts of ECharts that are bundled.                                             |
-| `src/layer.ts`                  | The pointer, its dots and the pulse, over the chart so that it is not drawn again. |
-| `src/curtain.ts`                | Uncovers lines and areas when a card opens, so that they are drawn only once.      |
-| `src/editor-index.ts`           | The visual editor, a file of its own that the card loads when it is edited.        |
-| `demo/`                         | The live demo, on a mocked Home Assistant.                                         |
-| `src/tools/`                    | The configuration check, the JSON schema and `llms.txt`, none of it in the card.   |
+| File                            |                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| `src/card.ts`                   | The element: loading, live updates, the header, the chart's lifecycle.              |
+| `src/config.ts`                 | Checks the YAML and fills in the defaults; errors are shown on the card.            |
+| `src/data/`                     | History and statistics from the websocket, `group_by`, and what each series draws.  |
+| `src/options/`                  | One builder per family of chart types, turning the data into ECharts options.       |
+| `src/range.ts`                  | The presets and arrows of `range_selector`: their windows, options and texts.       |
+| `src/editor.ts`, `src/form.ts`  | The visual editor: its fields, and the configuration as they show and change it.    |
+| `src/theme.ts`, `src/format.ts` | Colors from the Home Assistant theme; numbers and dates in the user's language.     |
+| `src/echarts.ts`                | The parts of ECharts that are bundled.                                              |
+| `src/layer.ts`                  | The pointer, its dots and the pulse, over the chart so that it is not drawn again.  |
+| `src/curtain.ts`                | Uncovers lines and areas when a card opens, so that they are drawn only once.       |
+| `src/editor-index.ts`           | The visual editor, a file of its own that the card loads when it is edited.         |
+| `demo/`                         | The live demo, on a mocked Home Assistant.                                          |
+| `src/tools/`                    | The configuration check, also in the editor's file, the JSON schema and `llms.txt`. |
 
 New ECharts chart types or components have to be registered in
 `src/echarts.ts`, or they are left out of the bundle. Register only what an

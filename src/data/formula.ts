@@ -252,13 +252,23 @@ export const computeAll = (
   config: Config,
   sources: readonly (Source | undefined)[],
   context: Context,
+  failed?: (index: number, error: unknown) => void,
 ): Computed[] => {
   const done = new Map<number, Result | undefined>();
   const resultOf = (index: number): Result | undefined => {
     if (done.has(index)) return done.get(index);
-    const result = compute(index);
+    const result = attempt(index);
     done.set(index, result);
     return result;
+  };
+  const attempt = (index: number): Result | undefined => {
+    if (!failed) return compute(index);
+    try {
+      return compute(index);
+    } catch (error) {
+      failed(index, error);
+      return undefined;
+    }
   };
   const compute = (index: number): Result | undefined => {
     const series = config.series[index];

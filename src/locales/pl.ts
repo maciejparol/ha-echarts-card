@@ -5,6 +5,7 @@ export const pl: Record<Key, string> = {
     "Wykresy na Apache ECharts: historia, statystyki, wskaźniki, wykresy kołowe, mapy ciepła, osie czasu stanów i przepływy energii.",
   loading: "Wczytywanie…",
   no_data: "Brak danych w tym okresie",
+  missing_entity: "{entity} nie istnieje w Home Assistant",
   now: "teraz",
   total: "Razem",
   min: "min.",

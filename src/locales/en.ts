@@ -3,6 +3,7 @@ export const en = {
     "Charts built on Apache ECharts: history, statistics, gauges, donuts, heatmaps, state timelines and energy flows.",
   loading: "Loading…",
   no_data: "No data in this period",
+  missing_entity: "{entity} does not exist in Home Assistant",
   now: "now",
   total: "Total",
   min: "min",

@@ -469,6 +469,20 @@ export const cardStyles = css`
     pointer-events: auto;
     background: color-mix(in srgb, var(--card-background-color, #fff) 85%, transparent);
   }
+  .notes {
+    list-style: none;
+    margin: 0;
+    padding: 4px 16px 12px;
+    color: var(--error-color, #db4437);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .overlay .notes {
+    padding: 0;
+    font-size: 13px;
+  }
   .skeleton {
     width: 100%;
     height: 70%;

@@ -5,6 +5,7 @@ export const fr: Record<Key, string> = {
     "Graphiques basés sur Apache ECharts : historique, statistiques, jauges, anneaux, cartes de chaleur, chronologies d'états et flux d'énergie.",
   loading: "Chargement…",
   no_data: "Aucune donnée sur cette période",
+  missing_entity: "{entity} n’existe pas dans Home Assistant",
   now: "maintenant",
   total: "Total",
   min: "min.",
