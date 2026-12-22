@@ -47,20 +47,31 @@ export interface Session {
   close(): void;
 }
 
+const answerIn = (event: MessageEvent): Answer =>
+  JSON.parse(String(event.data)) as Answer;
+
 export const connect = (url: string, token: string): Promise<Session> =>
   new Promise((resolve, reject) => {
     const socket = new WebSocket(`${url.replace("http", "ws")}/api/websocket`);
-    const waiting = new Map<number, (answer: Answer) => void>();
     let last = 0;
     const session: Session = {
       call: (message) =>
         new Promise((done, failed) => {
           last += 1;
-          waiting.set(last, ({ success, result, error }) => {
-            if (success) done(result);
-            else failed(new Error(`${message.type}: ${error?.message ?? "failed"}`));
-          });
-          socket.send(JSON.stringify({ id: last, ...message }));
+          const id = last;
+          const listen = (event: MessageEvent) => {
+            const answer = answerIn(event);
+            if (answer.id !== id) return;
+            socket.removeEventListener("message", listen);
+            if (answer.success) done(answer.result);
+            else {
+              failed(
+                new Error(`${message.type}: ${answer.error?.message ?? "failed"}`),
+              );
+            }
+          };
+          socket.addEventListener("message", listen);
+          socket.send(JSON.stringify({ id, ...message }));
         }),
       close: () => {
         socket.close();
@@ -69,17 +80,14 @@ export const connect = (url: string, token: string): Promise<Session> =>
     socket.addEventListener("error", () => {
       reject(new Error(`No websocket at ${url}`));
     });
-    socket.addEventListener("message", ({ data }) => {
-      const answer = JSON.parse(String(data)) as Answer;
-      if (answer.type === "auth_required") {
+    socket.addEventListener("message", (event) => {
+      const { type } = answerIn(event);
+      if (type === "auth_required") {
         socket.send(JSON.stringify({ type: "auth", access_token: token }));
-      } else if (answer.type === "auth_ok") {
+      } else if (type === "auth_ok") {
         resolve(session);
-      } else if (answer.type === "auth_invalid") {
+      } else if (type === "auth_invalid") {
         reject(new Error("Home Assistant refused the token"));
-      } else if (answer.id !== undefined) {
-        waiting.get(answer.id)?.(answer);
-        waiting.delete(answer.id);
       }
     });
   });
