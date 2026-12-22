@@ -401,8 +401,12 @@ karta nie zna, wskaże [sprawdzanie konfiguracji](#sprawdzanie-konfiguracji).
 
 ## Sprawdzanie konfiguracji
 
-`bin/echarts-card-check.mjs` znajduje każdą kartę `custom:echarts-card` w
-plikach YAML i JSON i sprawdza ją tak, jak czyta ją karta. Zgłasza:
+Podczas edycji karty, w edytorze wizualnym i w YAML, podgląd wypisuje pod
+wykresem opcje, których nie ma, i niedozwolone wartości.
+
+Całe pliki sprawdza osobne narzędzie: `bin/echarts-card-check.mjs` znajduje
+każdą kartę `custom:echarts-card` w plikach YAML i JSON i sprawdza ją tak, jak
+czyta ją karta. Zgłasza:
 
 - opcje, których nie ma, z podpowiedzią, o którą chodziło;
 - niedozwolone wartości;
@@ -457,7 +461,11 @@ konfiguracje, które pisze, działają.
 
 **Wykres jest pusty.** Encja musi mieć historię w oknie wykresu (sprawdź
 **Historię**). Statystyki, mapy ciepła i kalendarze wymagają `state_class`.
-Błędy konfiguracji karta pokazuje sama.
+Encję, która nie istnieje, karta wymienia z nazwy.
+
+**Brakuje jednej serii.** Powód jest pod wykresem: jej encja nie istnieje albo
+nie udało się jej wczytać lub policzyć. Pozostałe serie są rysowane bez niej, a
+o to, co się nie wczytało, karta pyta ponownie co minutę.
 
 **Dane starsze niż trzyma rekorder?** Tak. Wykres liniowy sam zaczyna się od
 statystyk długoterminowych tam, gdzie nie sięga historia; encja musi mieć

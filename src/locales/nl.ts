@@ -5,6 +5,7 @@ export const nl: Record<Key, string> = {
     "Grafieken op basis van Apache ECharts: geschiedenis, statistieken, meters, ringdiagrammen, heatmaps, tijdlijnen van statussen en energiestromen.",
   loading: "Laden…",
   no_data: "Geen gegevens in deze periode",
+  missing_entity: "{entity} bestaat niet in Home Assistant",
   now: "nu",
   total: "Totaal",
   min: "min.",

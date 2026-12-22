@@ -21,7 +21,7 @@ import {
 import { isZero, NO_TIME } from "./duration";
 import { createChart, type Chart, type ChartClick, type Option } from "./echarts";
 import { Gesture, runAction, type ActionKind, type Actions } from "./actions";
-import { createEditor } from "./editor-file";
+import { configProblems, createEditor } from "./editor-file";
 import { DEFAULT_COLLECTION, energyCollection, energySpan, periodFor } from "./energy";
 import { formatter, type Formatter } from "./format";
 import {
@@ -83,6 +83,11 @@ const errorText = (error: unknown): string => {
   return String(error);
 };
 
+type Failures = Map<number, unknown>;
+
+const isBlank = ({ points, value, states }: Computed): boolean =>
+  points.length === 0 && value === null && !states?.length;
+
 const dataKey = (raw: CardConfig): string =>
   JSON.stringify([
     raw.chart_type,
@@ -114,7 +119,9 @@ export class EChartsCard extends LitElement {
 
   static override properties = {
     hass: { attribute: false },
+    preview: { attribute: false },
     config: { state: true },
+    problems: { state: true },
     computed: { state: true },
     loading: { state: true },
     error: { state: true },
@@ -129,7 +136,9 @@ export class EChartsCard extends LitElement {
   };
 
   declare hass: HomeAssistant | undefined;
+  declare preview: boolean | undefined;
   declare config: Config | undefined;
+  declare problems: string[];
   declare computed: Computed[];
   declare loading: boolean;
   declare error: string | undefined;
@@ -142,6 +151,8 @@ export class EChartsCard extends LitElement {
   declare picking: boolean;
   declare selected: Record<string, boolean>;
 
+  private given: LovelaceCardConfig | undefined;
+  private checked: LovelaceCardConfig | undefined;
   private base: Config | undefined;
   private held: Span | undefined;
   private picked: Span | undefined;
@@ -149,6 +160,8 @@ export class EChartsCard extends LitElement {
   private wanted: Record<string, boolean> = {};
   private keepHidden = false;
   private sources: (Source | undefined)[] = [];
+  private notLoaded: Failures = new Map();
+  private notComputed: Failures = new Map();
   private loadedKey: string | undefined;
   private fetched: Span | undefined;
   private energyFlow: EnergyFlow | undefined;
@@ -193,6 +206,7 @@ export class EChartsCard extends LitElement {
   constructor() {
     super();
     this.computed = [];
+    this.problems = [];
     this.loading = false;
     this.tableOpen = false;
     this.steps = 0;
@@ -211,6 +225,7 @@ export class EChartsCard extends LitElement {
 
   setConfig(raw: LovelaceCardConfig): void {
     const base = normalizeConfig(raw);
+    this.given = raw;
     const { range } = base;
     const open =
       range?.first === this.base?.range?.first ? this.preset?.name : undefined;
@@ -246,6 +261,7 @@ export class EChartsCard extends LitElement {
     this.energyFlow = undefined;
     this.fetched = undefined;
     this.computed = [];
+    this.forgetFailures();
     this.error = undefined;
     this.seen.clear();
     if (this.isConnected) void this.refresh();
@@ -286,7 +302,18 @@ export class EChartsCard extends LitElement {
     this.preset = preset;
     this.loadedKey = dataKey(config.raw);
     this.sources = [];
+    this.forgetFailures();
     this.seen.clear();
+  }
+
+  private forgetFailures(): void {
+    this.notLoaded = new Map();
+    this.notComputed = new Map();
+  }
+
+  private async check(raw: LovelaceCardConfig): Promise<void> {
+    const problems = await configProblems(raw);
+    if (this.preview && this.checked === raw) this.problems = problems;
   }
 
   private redraw(): void {
@@ -453,6 +480,12 @@ export class EChartsCard extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    const editing = this.preview ? this.given : undefined;
+    if (editing !== this.checked) {
+      this.checked = editing;
+      if (editing) void this.check(editing);
+      else this.problems = [];
+    }
     if (changed.has("hass") && this.hass) {
       if (!this.fetched && !this.loading) void this.refresh();
       else this.liveUpdate(this.hass);
@@ -509,9 +542,12 @@ export class EChartsCard extends LitElement {
       this.fetched !== undefined &&
       this.isEmpty();
     const place = this.rangePlace();
+    const missing = this.missing(t);
+    const problems = [...this.problems, ...(error ? [] : this.failures())];
     if (config.bar) {
       return html`<ha-card class="bar ${config.show.background ? "" : "bare"}">
         ${this.renderHeader()} ${place === "header" ? nothing : this.renderRange()}
+        ${this.renderNotes(problems)}
       </ha-card>`;
     }
     return html`<ha-card class=${config.show.background ? "" : "bare"}>
@@ -533,12 +569,53 @@ export class EChartsCard extends LitElement {
               </div>`
             : nothing
         }
-        ${empty ? html`<div class="overlay">${t("no_data")}</div>` : nothing}
+        ${
+          empty
+            ? html`<div class="overlay">
+                ${missing.length ? this.renderNotes(missing) : t("no_data")}
+              </div>`
+            : nothing
+        }
         ${error ? html`<div class="overlay error">${error}</div>` : nothing}
         ${this.tableOpen && this.context ? this.renderTable(this.context) : nothing}
       </div>
+      ${this.renderNotes(empty ? problems : [...problems, ...missing])}
       ${place === "bottom" ? this.renderRange("bottom") : nothing}
     </ha-card>`;
+  }
+
+  private renderNotes(notes: readonly string[]): TemplateResult | typeof nothing {
+    if (notes.length === 0) return nothing;
+    return html`<ul class="notes" role="status">
+      ${notes.map((note) => html`<li>${note}</li>`)}
+    </ul>`;
+  }
+
+  private failures(): string[] {
+    const series = this.config?.series ?? [];
+    const texts = [...this.notLoaded, ...this.notComputed].map(
+      ([index, error]) => `${series[index]?.entity ?? ""}: ${errorText(error)}`,
+    );
+    return [...new Set(texts)];
+  }
+
+  private missing(t: Localize): string[] {
+    const { config, hass } = this;
+    if (!config || !hass || this.loading || this.turning || !this.fetched) return [];
+    const drawn = config.series
+      .filter(
+        ({ index, formula, entity }) =>
+          !formula &&
+          !isStatistic(entity) &&
+          !this.notLoaded.has(index) &&
+          !this.notComputed.has(index) &&
+          isBlank(this.computed[index] ?? EMPTY),
+      )
+      .map(({ entity }) => entity);
+    const lines = config.markLines.flatMap(({ entity }) => entity ?? []);
+    return [...new Set([...drawn, ...lines, ...limitEntities(config)])]
+      .filter((entity) => !hass.states[entity])
+      .map((entity) => t("missing_entity").replace("{entity}", () => entity));
   }
 
   private renderRange(place = ""): TemplateResult | typeof nothing {
@@ -1067,11 +1144,12 @@ export class EChartsCard extends LitElement {
     if (!config || !this.hass) return;
     const now = Date.now();
     const span = this.window(now);
-    if (this.held && isPast(config, span, now) && this.error === undefined) return;
+    const complete = this.error === undefined && this.notLoaded.size === 0;
+    if (this.held && isPast(config, span, now) && complete) return;
     const anchored = config.span.start !== undefined || config.span.end !== undefined;
     if (
       now - this.fetchedAt >= config.updateIntervalMs ||
-      this.error !== undefined ||
+      !complete ||
       (anchored && !this.turning && span.start !== this.fetched?.start)
     ) {
       void this.refresh();
@@ -1099,10 +1177,13 @@ export class EChartsCard extends LitElement {
     this.fetchedAt = now;
     if (config.series.some((series) => series.generator)) this.generatorRun = now;
     try {
-      await this.learn(hass, config);
-      const sources = await Promise.all(
-        config.series.map((series, index) => {
+      const unknown = await this.learn(hass, config);
+      const failures: Failures = new Map();
+      const loads = config.series.map(
+        async (series, index): Promise<Source | undefined> => {
           const source = previous[index];
+          const absent = unknown.get(series.entity);
+          if (absent && series.statistics) throw absent;
           return since !== undefined &&
             source?.kind === "history" &&
             series.offset.months === 0
@@ -1116,13 +1197,26 @@ export class EChartsCard extends LitElement {
                 this.about.get(series.entity),
                 isPast(config, span, now),
               );
-        }),
+        },
       );
+      const sources = await Promise.all(
+        loads.map((load, index) =>
+          load.catch((error: unknown) => {
+            failures.set(index, error);
+            return undefined;
+          }),
+        ),
+      );
+      const asked = config.series.filter(({ formula }) => !formula);
+      if (failures.size > 0 && asked.every(({ index }) => failures.has(index))) {
+        throw [...failures.values()][0];
+      }
       const flow = config.energyDashboard
         ? await loadEnergyFlow(hass, span)
         : undefined;
       if (generation !== this.generation) return;
       this.sources = sources;
+      this.notLoaded = failures;
       this.energyFlow = flow;
       this.fetched = span;
       this.loadedAt = now;
@@ -1141,22 +1235,26 @@ export class EChartsCard extends LitElement {
     this.compute();
   }
 
-  private async learn(hass: HomeAssistant, config: Config): Promise<void> {
+  private async learn(
+    hass: HomeAssistant,
+    config: Config,
+  ): Promise<Map<string, Error>> {
+    const absent = new Map<string, Error>();
     const ids = new Set(
       config.series
         .filter((series) => series.statistics && isStatistic(series.entity))
         .map((series) => series.entity)
         .filter((id) => !this.about.has(id)),
     );
-    if (ids.size === 0) return;
+    if (ids.size === 0) return absent;
     const found = await fetchStatisticInfo(hass, [...ids]);
     for (const [id, info] of found) this.about.set(id, info);
-    const missing = [...ids].find((id) => !found.has(id));
-    if (missing !== undefined) {
-      throw new Error(
-        `Home Assistant has no statistic ${missing}; see Developer tools, Statistics`,
-      );
+    for (const id of ids) {
+      if (found.has(id)) continue;
+      const text = `Home Assistant has no statistic ${id}; see Developer tools, Statistics`;
+      absent.set(id, new Error(text));
     }
+    return absent;
   }
 
   private since(span: Span): number | undefined {
@@ -1252,13 +1350,26 @@ export class EChartsCard extends LitElement {
     const span = this.window(now);
     this.span = span;
     try {
-      const computed = computeAll(config, this.sources, {
-        hass,
-        start: span.start,
-        end: span.end,
-        now,
-        chartType: config.chartType,
-      });
+      const failures: Failures = new Map();
+      const computed = computeAll(
+        config,
+        this.sources,
+        {
+          hass,
+          start: span.start,
+          end: span.end,
+          now,
+          chartType: config.chartType,
+        },
+        (index, error) => failures.set(index, error),
+      );
+      const loaded = config.series.filter(
+        ({ index, formula }) => !formula && this.sources[index],
+      );
+      if (failures.size > 0 && loaded.every(({ index }) => failures.has(index))) {
+        throw [...failures.values()][0];
+      }
+      this.notComputed = failures;
       this.computed = joinBands(config, computed);
       this.drawn = { from: config, config: withLimits(config, hass) };
       this.computeError = undefined;
