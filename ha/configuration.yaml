@@ -1,0 +1,11 @@
+default_config:
+
+homeassistant:
+  time_zone: UTC
+  unit_system: metric
+
+recorder:
+  commit_interval: 0
+
+logger:
+  default: warning

@@ -21,6 +21,7 @@
     "visual": "playwright test",
     "visual:docker": "pnpm run demo:build && docker run --rm --platform linux/arm64 --ipc=host -v \"$PWD\":/work -w /work mcr.microsoft.com/playwright:v1.66.1-noble npx playwright test",
     "visual:update": "pnpm run visual:docker --update-snapshots",
+    "test:ha": "pnpm run build && playwright test --config playwright.ha.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",

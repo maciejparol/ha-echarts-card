@@ -37,6 +37,7 @@ tools, the editor extensions and Docker.
 | `mise run screenshots`     | Take the README's screenshots from the demo.                                                                                  |
 | `pnpm run visual:docker`   | The visual tests, in the same Linux container as CI. `pnpm run visual:update` takes their screenshots again.                  |
 | `mise run test:docker`     | The tests in a container, with nothing installed locally.                                                                     |
+| `pnpm run test:ha`         | The built card in a real Home Assistant in Docker. See [Tests in Home Assistant](#tests-in-home-assistant).                   |
 | `pnpm run bench`           | How long each step from the history to the chart takes. See [Performance](#performance).                                      |
 | `pnpm run bench:browser`   | The card in Chromium: time to the first chart, CPU at rest, per update and per pointer move, and memory.                      |
 
@@ -67,6 +68,7 @@ statistics.
 | `src/layer.ts`                  | The pointer, its dots and the pulse, over the chart so that it is not drawn again.  |
 | `src/curtain.ts`                | Uncovers lines and areas when a card opens, so that they are drawn only once.       |
 | `src/editor-index.ts`           | The visual editor, a file of its own that the card loads when it is edited.         |
+| `ha/`                           | The tests in a real Home Assistant: how it is set up, and its dashboard.            |
 | `demo/`                         | The live demo, on a mocked Home Assistant.                                          |
 | `src/tools/`                    | The configuration check, also in the editor's file, the JSON schema and `llms.txt`. |
 
@@ -112,11 +114,31 @@ have to emulate arm64 and the browser crashes, use the **Visual baselines**
 workflow instead. New examples are tested as soon as they are in
 `demo/gallery.ts`.
 
+The same run opens the demo in WebKit too, and checks that every example is
+drawn, without comparing pictures.
+
 When a test fails, CI keeps the report with the expected, actual and
 differing pictures as the run's `visual-differences` artifact. If the change
 is meant, take the screenshots again with `pnpm run visual:update` and
 commit them, or run the **Visual baselines** workflow, which proposes them
 in a pull request.
+
+## Tests in Home Assistant
+
+`pnpm run test:ha` starts Home Assistant in Docker, on a free port and with
+nothing kept afterwards, fills it with states, statistics and an Energy
+dashboard, and opens the built card in Chromium and in WebKit, the engine of
+Safari and of the companion app on iOS. It checks that charts are drawn, that a
+new state arrives, that the visual editor opens and that the card follows the
+Energy date picker. The first time, install the browsers with
+`pnpm exec playwright install chromium webkit`.
+
+`HA_VERSION` picks the version: `current`, the default, is the one in
+`compose.yaml`, `oldest` the one that `hacs.json` asks for, and anything else is
+a tag of the image, such as `beta`. CI runs the oldest and the current one for
+every pull request, and the beta every Thursday, in the **Home Assistant beta**
+workflow. When the oldest supported version changes, change it in `hacs.json`
+and in the READMEs.
 
 ## Performance
 
