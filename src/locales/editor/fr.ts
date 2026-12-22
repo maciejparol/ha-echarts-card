@@ -88,7 +88,7 @@ export const fr: Record<EditorKey, string> = {
   "editor.animation": "Animation",
   "editor.live_animation": "Animer les nouveaux états",
   "editor.live_animation_help":
-    "Les lignes et les colonnes glissent vers chaque nouvelle valeur. C'est plus fluide, mais bien plus lourd pour le processeur, surtout avec beaucoup de cartes ou sur une tablette peu puissante. L'animation à l'ouverture de la carte n'en dépend pas.",
+    "Les lignes, les colonnes et les jauges glissent vers chaque nouvelle valeur. C'est plus fluide, mais bien plus lourd pour le processeur, surtout avec beaucoup de cartes ou sur une tablette peu puissante. L'animation à l'ouverture de la carte n'en dépend pas.",
   "editor.span": "Fenêtre",
   "editor.start": "Commencer au début de",
   "editor.end": "Finir à la fin de",

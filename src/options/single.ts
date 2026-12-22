@@ -6,6 +6,7 @@ import {
   baseOption,
   formatSeriesValue,
   legendOption,
+  liveOption,
   thresholdColor,
   tooltipRow,
   tooltipStyle,
@@ -200,7 +201,7 @@ export const buildGauge = (context: BuildContext): Json => {
     const color = thresholdColor(context, series, value, own);
     const decimals = context.decimals[index];
     return {
-      ...baseOption(context),
+      ...liveOption(context),
       tooltip: { show: false },
       series: [
         {
@@ -277,7 +278,7 @@ export const buildGauge = (context: BuildContext): Json => {
   const width = 12;
   const step = Math.min(17, 70 / Math.max(shown.length, 1));
   return {
-    ...baseOption(context),
+    ...liveOption(context),
     legend: {
       ...legendOption(
         context,

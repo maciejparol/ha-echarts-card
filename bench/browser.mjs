@@ -85,6 +85,17 @@ const SCENARIOS = {
       card: { height: 160 },
     },
   },
+  I: {
+    name: "12 gauges",
+    spec: {
+      cards: 12,
+      series: 1,
+      spanMs: 24 * HOUR,
+      stepMs: 60_000,
+      columns: 3,
+      card: { chart_type: "gauge", height: 160 },
+    },
+  },
 };
 
 const args = process.argv.slice(2);

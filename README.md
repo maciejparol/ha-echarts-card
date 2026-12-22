@@ -460,7 +460,7 @@ CSS color or a theme variable such as `var(--red-color)`.
 | `effects.gradient`                               | `true`            | Gradient fills; flat colors otherwise.                                                                                                                                                      |
 | `effects.pulse`                                  | `true`            | A pulse at the latest value of lines; a still dot with reduced motion.                                                                                                                      |
 | `effects.animation`                              | `true`            | Off by itself, with the pulse, when the system asks for reduced motion.                                                                                                                     |
-| `effects.live_animation`                         | `false`           | Lines and columns glide to each new value instead of being drawn there at once. Smoother, but [heavier for the processor](#faq).                                                            |
+| `effects.live_animation`                         | `false`           | Lines, columns and gauges glide to each new value instead of being drawn there at once. Smoother, but [heavier for the processor](#faq).                                                    |
 | `hours_12`                                       | your profile      | Force a 12- or 24-hour clock.                                                                                                                                                               |
 | `group`                                          |                   | Cards with the same `group` share their cursor and zoom: hover one and the others show the same moment. They can share [their period](#one-period-for-many-cards) too.                      |
 | `energy_date_selection`                          | `false`           | On an Energy dashboard, show the period picked in its date picker instead of `graph_span`. See [below](#on-the-energy-dashboard).                                                           |
@@ -1530,15 +1530,15 @@ scroll to them. When a card opens, its lines are drawn once and then
 uncovered from left to right. The pulse takes about 2% of one processor core; a chart
 without it (`effects: { pulse: false }`) takes nothing at rest.
 
-**Should I turn on `effects.live_animation`?** With it, lines and columns glide
+**Should I turn on `effects.live_animation`?** With it, lines, columns and gauges glide
 to each new value for about half a second; without it, they are drawn there at
 once. For a line the difference is small: you see it mostly when a value
 jumps, or on the column that is still growing. The chart is drawn again for
 every frame of it, so twelve cards with a day of readings every minute take
 about 550 ms of processor time per update instead of 45 ms without a graphics
 card, and about 160 ms instead of 45 ms with one. Leave it off on wall tablets
-and on dashboards with many cards. The animation when a card opens, the pulse,
-gauges and donuts do not depend on it, series of more than 1500 points never
+and on dashboards with many cards. The animation when a card opens, the pulse
+and donuts do not depend on it, series of more than 1500 points never
 glide, and `effects.animation: false` turns it off too.
 
 **Can I get the numbers behind a chart?** Turn on `show.toolbox`. Its table

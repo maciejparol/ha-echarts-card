@@ -476,14 +476,14 @@ szczytem, i rysuje się na nowo w około 25 ms. Przy otwieraniu karty
 linie rysują się raz, a potem są odsłaniane od lewej do prawej. Puls ma
 własną warstwę, więc wykres w spoczynku prawie nic nie kosztuje.
 
-**Czy włączyć `effects.live_animation`?** Z tą opcją linie i słupki płynnie
+**Czy włączyć `effects.live_animation`?** Z tą opcją linie, słupki i wskaźniki płynnie
 przechodzą do każdej nowej wartości przez około pół sekundy, a bez niej
 (domyślnie) od razu ją pokazują. Widać to głównie przy nagłym skoku wartości
 i na słupku, który jeszcze rośnie. Każda klatka to rysowanie wykresu od nowa:
 12 kart z dobą odczytów co minutę zajmuje bez karty graficznej około 550 ms
 procesora na aktualizację zamiast 45 ms. Na tabletach ściennych i przy wielu
-kartach lepiej zostawić ją wyłączoną. Animacja przy otwieraniu karty, puls,
-wskaźniki i donuty od niej nie zależą.
+kartach lepiej zostawić ją wyłączoną. Animacja przy otwieraniu karty, puls
+i donuty od niej nie zależą.
 
 **Jak dostać liczby z wykresu?** Włącz `show.toolbox`. Przycisk tabeli
 pokazuje wszystkie wartości z okna, od najnowszych, w Twoim języku i

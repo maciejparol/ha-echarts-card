@@ -80,6 +80,11 @@ export const baseOption = (context: BuildContext): Json => {
   };
 };
 
+export const liveOption = (context: BuildContext): Json => ({
+  ...baseOption(context),
+  ...(context.config.effects.liveAnimation ? {} : { animationDurationUpdate: 0 }),
+});
+
 export const tooltipStyle = (theme: Theme): Json => ({
   backgroundColor: alpha(theme.background, 0.82),
   borderColor: alpha(theme.divider, 0.8),

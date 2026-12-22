@@ -127,7 +127,7 @@ chart with and without overlays. Compare its numbers before and after a
 change; Vitest's module loader adds a little time of its own.
 
 `pnpm run bench:browser` builds the card and draws it in Chromium with a
-mocked Home Assistant, in eight scenarios from one line to twelve cards at
+mocked Home Assistant, in nine scenarios from one line to twelve cards at
 once. It prints the time to the first chart, the CPU spent loading, at rest,
 per live update and per pointer move, and the memory left after garbage
 collection. Name scenarios to run only those, such as

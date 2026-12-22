@@ -15,10 +15,10 @@ import { areaItems, areaRows, lineItems, markAreas, type LinePlace } from "./mar
 import { averageId, overlayItems } from "./overlays";
 import {
   LARGE,
-  baseOption,
   formatSeriesValue,
   legendOption,
   lineData,
+  liveOption,
   linePieces,
   thresholdColor,
   thresholdPieces,
@@ -1110,8 +1110,7 @@ export const buildTimeseries = (source: BuildContext): Json => {
   };
 
   return {
-    ...baseOption(context),
-    ...(config.effects.liveAnimation ? {} : { animationDurationUpdate: 0 }),
+    ...liveOption(context),
     entrance: shown.every(({ type }) => UNROLLED.has(type)) ? "curtain" : undefined,
     grid: {
       left: 6,
