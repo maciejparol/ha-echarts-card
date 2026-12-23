@@ -146,6 +146,9 @@ export const pl: Record<EditorKey, string> = {
     "Wyłączone: tam, gdzie nie sięga historia rekordera, wykres zaczyna się od statystyk godzinowych lub dziennych. Włączone: rysowane są tylko zapisane stany, a ustawienia statystyk długoterminowych są pomijane.",
   "editor.percentiles": "Percentyle (np. 10, 50, 90)",
   "editor.color_threshold": "Kolory według wartości",
+  "editor.min_entity": "Minimum z encji",
+  "editor.max_entity": "Maksimum z encji",
+  "editor.end_help": "Zamiast liczby: zakres wskaźnika lub radaru podąża za tą encją.",
   "editor.threshold_entity_help":
     "Zamiast wartości: kolor zaczyna się od bieżącej wartości tej encji.",
   "editor.formula": "Formuła",

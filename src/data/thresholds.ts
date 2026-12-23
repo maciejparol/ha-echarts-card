@@ -1,22 +1,39 @@
 import type { HomeAssistant } from "../ha";
-import type { Config, Series, Threshold, YAxisConfig } from "../types";
+import type { Config, End, Series, Threshold, YAxisConfig } from "../types";
 import { toNumber } from "./history";
+
+const readEnd = (
+  { entity: id, attribute, transform }: End,
+  hass: HomeAssistant,
+): number | null => {
+  const entity = hass.states[id];
+  const number = toNumber(
+    attribute === undefined ? entity?.state : entity?.attributes[attribute],
+  );
+  return number !== null && transform
+    ? toNumber(transform(number, hass, entity))
+    : number;
+};
 
 const resolved = (series: Series, hass: HomeAssistant): Threshold[] =>
   (series.limits ?? [])
     .flatMap(({ value: fixed, entity: id, attribute, transform, color, name }) => {
-      const entity = id === undefined ? undefined : hass.states[id];
-      const state =
-        attribute === undefined ? entity?.state : entity?.attributes[attribute];
-      const number = fixed ?? toNumber(state);
       const value =
-        number !== null && fixed === undefined && transform
-          ? toNumber(transform(number, hass, entity))
-          : number;
+        fixed ??
+        (id === undefined ? null : readEnd({ entity: id, attribute, transform }, hass));
       if (value === null) return [];
       return [name === undefined ? { value, color } : { value, color, name }];
     })
     .sort((a, b) => a.value - b.value);
+
+const withEnds = (series: Series, hass: HomeAssistant): Series => {
+  const { min, max } = series.ends ?? {};
+  return {
+    ...series,
+    ...(min ? { min: readEnd(min, hass) ?? undefined } : {}),
+    ...(max ? { max: readEnd(max, hass) ?? undefined } : {}),
+  };
+};
 
 const BOUND = /^\s*(~?)\s*([a-z_][a-z0-9_]*\.[a-z0-9_]+)\s*$/;
 
@@ -38,8 +55,8 @@ const boundOf = (end: AxisEnd, hass: HomeAssistant): AxisEnd => {
 };
 
 export const limitEntities = (config: Config): string[] => [
-  ...config.series.flatMap(({ limits }) =>
-    (limits ?? []).flatMap(({ entity }) => (entity === undefined ? [] : [entity])),
+  ...config.series.flatMap(({ limits = [], ends }) =>
+    [...limits, ends?.min, ends?.max].flatMap((source) => source?.entity ?? []),
   ),
   ...config.yaxis.flatMap(({ min, max }) =>
     [min, max].flatMap((end) => sourceOf(end)?.entity ?? []),
@@ -55,8 +72,9 @@ export const withLimits = (config: Config, hass: HomeAssistant): Config =>
           min: boundOf(axis.min, hass),
           max: boundOf(axis.max, hass),
         })),
-        series: config.series.map((series) =>
-          series.limits ? { ...series, thresholds: resolved(series, hass) } : series,
-        ),
+        series: config.series.map((series) => ({
+          ...(series.ends ? withEnds(series, hass) : series),
+          ...(series.limits ? { thresholds: resolved(series, hass) } : {}),
+        })),
       }
     : config;

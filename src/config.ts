@@ -42,6 +42,8 @@ import {
   type CompareConfig,
   type ChartType,
   type Config,
+  type End,
+  type EndConfig,
   type Extremas,
   type Generator,
   type NavigationConfig,
@@ -191,6 +193,43 @@ const limitsOf = (value: unknown, entity: string): Limit[] => {
       name: item.name === undefined ? undefined : show(item.name),
     };
   });
+};
+
+const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
+const endOf = (raw: unknown, what: string): number | End | undefined => {
+  const value = typeof raw === "string" ? raw.trim() : raw;
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && Number.isFinite(Number(value))) return Number(value);
+  const { entity, attribute, transform } = (
+    typeof value === "object" ? value : { entity: value }
+  ) as Partial<EndConfig>;
+  if (typeof entity !== "string" || !ENTITY_ID.test(entity)) {
+    throw new Error(`${what} must be a number or an entity, not "${show(value)}"`);
+  }
+  return {
+    entity,
+    attribute: attribute === "" ? undefined : attribute,
+    transform: transform ? compileTransform(transform, what) : undefined,
+  };
+};
+
+const endsOf = (
+  raw: Pick<SeriesConfig, "min" | "max">,
+  entity: string,
+): Pick<Series, "min" | "max" | "ends"> => {
+  const min = endOf(raw.min, `min of ${entity}`);
+  const max = endOf(raw.max, `max of ${entity}`);
+  const ends = {
+    ...(typeof min === "object" ? { min } : {}),
+    ...(typeof max === "object" ? { max } : {}),
+  };
+  return {
+    min: typeof min === "number" ? min : undefined,
+    max: typeof max === "number" ? max : undefined,
+    ends: ends.min || ends.max ? ends : undefined,
+  };
 };
 
 const thresholdsOf = (limits: readonly Limit[]): Threshold[] =>
@@ -647,8 +686,7 @@ const normalizeSeries = (
     thresholds: thresholdsOf(limits),
     limits: limits.some(({ value }) => value === undefined) ? limits : undefined,
     aggregate: oneOf(FUNCS, raw.aggregate, `aggregate of ${entity}`),
-    min: finite(raw.min, `min of ${entity}`),
-    max: finite(raw.max, `max of ${entity}`),
+    ...endsOf(raw, entity),
     source: Array.isArray(raw.source) ? raw.source.at(-1) : raw.source,
     ancestors: Array.isArray(raw.source) ? raw.source.slice(0, -1) : [],
     stateColors: raw.state_colors ?? {},

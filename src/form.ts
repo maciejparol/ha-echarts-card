@@ -87,11 +87,40 @@ const SERIES: Views = {
     viewed(value, { extremas: onOrOff, header_stats: asList, chart_stats: asList }),
 };
 
+const ENDS = ["min", "max"].map((name) => ({ name, source: `${name}_entity` }));
+
+const endsApart = (series: Json): Json => {
+  const apart = { ...series };
+  for (const { name, source } of ENDS) {
+    const end = apart[name];
+    if (isObject(end)) apart[source] = end;
+    else if (typeof end === "string" && end.includes(".") && !Number.isFinite(+end)) {
+      apart[source] = { entity: end.trim() };
+    } else continue;
+    apart[name] = undefined;
+  }
+  return apart;
+};
+
+const endsTogether = (value: unknown, before: unknown): unknown => {
+  if (!isObject(value)) return value;
+  const joined = { ...value };
+  for (const { name, source } of ENDS) {
+    const from = joined[source];
+    if (!(source in joined)) continue;
+    Reflect.deleteProperty(joined, source);
+    const typed = joined[name] !== undefined && joined[name] !== "";
+    const had = isObject(before) && isObject(before[source]);
+    if (isObject(from) && from.entity && !(typed && had)) joined[name] = from;
+  }
+  return joined;
+};
+
 const seriesView = (value: unknown): unknown => {
   if (!isObject(value)) return value;
   const { stack_group: group, ...rest } = value;
   const stack = rest.stack ?? group;
-  return viewed(stack === undefined ? rest : { ...rest, stack }, SERIES);
+  return viewed(endsApart(stack === undefined ? rest : { ...rest, stack }), SERIES);
 };
 
 const SECTIONED = new Set(Object.values(SECTIONS).flat());
@@ -160,7 +189,14 @@ export const toForm = (
   return sections ? (viewed(shown, { series: each(intoSections) }) as Json) : shown;
 };
 
-const FLAT: Views = { series: each(outOfSections) };
+const flat = (form: Json, before: Json): Json => {
+  if (!Array.isArray(form.series)) return form;
+  const known: unknown[] = Array.isArray(before.series) ? before.series : [];
+  const series = form.series.map((item, index) =>
+    endsTogether(outOfSections(item), outOfSections(known[index])),
+  );
+  return { ...form, series };
+};
 
 const numbers = (value: unknown): number[] | undefined => {
   if (typeof value !== "string") return undefined;
@@ -254,4 +290,4 @@ const restored = (
 };
 
 export const fromForm = (config: Json, shown: Json, next: Json): Json =>
-  restored(config, viewed(shown, FLAT), viewed(next, FLAT)) as Json;
+  restored(config, flat(shown, {}), flat(next, shown)) as Json;

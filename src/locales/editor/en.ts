@@ -143,6 +143,10 @@ export const en = {
     "Off: where the recorder's history does not reach, a line starts with hourly or daily statistics. On: only recorded states are drawn, and the settings of long-term statistics are not used.",
   "editor.percentiles": "Percentiles (e.g. 10, 50, 90)",
   "editor.color_threshold": "Colors by value",
+  "editor.min_entity": "Minimum from an entity",
+  "editor.max_entity": "Maximum from an entity",
+  "editor.end_help":
+    "Instead of a number: the range of a gauge or radar follows this entity.",
   "editor.threshold_entity_help":
     "Instead of a value: the color starts at the current value of this entity.",
   "editor.formula": "Formula",

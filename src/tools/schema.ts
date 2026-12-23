@@ -26,6 +26,7 @@ import {
   STATS,
   type CardConfig,
   type CompareConfig,
+  type EndConfig,
   type NavigationConfig,
   type PresetConfig,
   type RangeSelectorConfig,
@@ -184,6 +185,26 @@ const bound: Schema = {
 
 const func: Schema = { enum: [...FUNCS] };
 
+const end: Schema = {
+  anyOf: [
+    number,
+    {
+      type: "string",
+      pattern: String.raw`^\s*(?:[a-z0-9_]+\.[a-z0-9_]+|${NUMBER})\s*$`,
+    },
+    object(
+      {
+        entity,
+        attribute: { type: "string" },
+        transform: code,
+      } satisfies Props<EndConfig>,
+      ["entity"],
+    ),
+  ],
+  errorMessage:
+    "Use a number, or an entity with it, such as input_number.limit or { entity: input_number.limit, transform: return x * 1.2; }.",
+};
+
 const threshold: Schema = {
   ...object(
     {
@@ -309,8 +330,8 @@ const SERIES = {
   float_precision: { type: "integer", minimum: 0 },
   color_threshold: list(threshold),
   aggregate: func,
-  min: number,
-  max: number,
+  min: end,
+  max: end,
   source: { anyOf: [text, list(text)] },
   state_colors: { type: "object", additionalProperties: color },
   extend_to: { enum: ["now", "end", false] },

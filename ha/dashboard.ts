@@ -1,6 +1,7 @@
 const CARD = { type: "custom:echarts-card" };
 
 export const POWER = "sensor.test_power";
+export const PEAK = "sensor.test_peak";
 export const LIGHT = "binary_sensor.test_light";
 export const ENERGY = "test:energy";
 
@@ -45,6 +46,12 @@ export const CHARTS = [
     title: "Gauge",
     chart_type: "gauge",
     series: [{ entity: POWER, max: 1000 }],
+  },
+  {
+    ...CARD,
+    title: "Gauge up to an entity",
+    chart_type: "gauge",
+    series: [{ entity: POWER, max: { entity: PEAK, transform: "return x * 1.2;" } }],
   },
   {
     ...CARD,

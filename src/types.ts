@@ -138,6 +138,16 @@ export interface Limit extends Omit<ThresholdConfig, "transform"> {
   transform?: Transform;
 }
 
+export interface EndConfig {
+  entity: string;
+  attribute?: string;
+  transform?: string;
+}
+
+export interface End extends Omit<EndConfig, "transform"> {
+  transform?: Transform;
+}
+
 type NameConfig = string | NamePart | NamePart[];
 
 interface SeriesShowConfig {
@@ -192,8 +202,8 @@ export interface SeriesConfig extends ActionsConfig {
   float_precision?: number;
   color_threshold?: ThresholdConfig[];
   aggregate?: Func;
-  min?: number;
-  max?: number;
+  min?: number | string | EndConfig;
+  max?: number | string | EndConfig;
   source?: string | string[];
   state_colors?: Record<string, string>;
   extend_to?: ExtendTo;
@@ -391,6 +401,7 @@ export interface Series {
   aggregate?: Func;
   min?: number;
   max?: number;
+  ends?: { min?: End; max?: End };
   source?: string;
   ancestors: string[];
   stateColors: Record<string, string>;

@@ -63,6 +63,8 @@ const ANOTHER_NAME = new Set([
   "range_selector.navigation.max",
 ]);
 const NAME_PART = /(^|\.)name\.(type|text)$/;
+const inForm = (option: string) =>
+  option.replace(/^series\.(min|max)\./, "series.$1_entity.");
 
 const optionsIn = (schema: Schema, path = ""): string[] => {
   const node = definition(schema);
@@ -111,7 +113,7 @@ describe("the visual editor", () => {
     );
     expect(options).toContain("range_selector.show_range");
     expect(options).toContain("series.group_by.fill");
-    expect(options.filter((option) => !form.has(option))).toEqual([]);
+    expect(options.filter((option) => !form.has(inForm(option)))).toEqual([]);
   });
 
   it("shows what is on by default as on", () => {

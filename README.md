@@ -633,7 +633,7 @@ preset's `config` stay with the card they are written in, except its
 | `float_precision`                                | the entity's      | Decimals shown.                                                                                                                                                                                                                                                                                                 |
 | `color_threshold`                                |                   | A list of `{ value, color }`: the color from each value up. An `entity` instead of the `value` follows [another entity](#colors-that-follow-another-entity). A `name` names the range for time in range.                                                                                                        |
 | `aggregate`                                      | latest            | The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window.                                                                                                                                                                                                      |
-| `min`, `max`                                     | `0`, `100`        | The range of gauges and radars.                                                                                                                                                                                                                                                                                 |
+| `min`, `max`                                     | `0`, `100`        | The range of gauges and radars. An entity instead of a number follows it, see [below](#a-gauge-whose-range-follows-an-entity).                                                                                                                                                                                  |
 | `source`                                         |                   | Sankeys: the node this series flows from. Treemaps and sunbursts: the group it belongs to, or a list of groups from the top down.                                                                                                                                                                               |
 | `state_colors`                                   |                   | Timelines: a color per state.                                                                                                                                                                                                                                                                                   |
 | `extend_to`                                      | `now`             | Draw the last state until `now`, the `end` of the window, or not (`false`).                                                                                                                                                                                                                                     |
@@ -1382,6 +1382,30 @@ series:
 
 The whole chart takes the entity's current value, the past too. A threshold is
 left out while its entity has no number.
+
+### A gauge whose range follows an entity
+
+`min` and `max` of a series take an entity's id instead of a number, or an
+`entity` with, if needed, its `attribute` and a `transform`. Here the gauge
+ends at 120% of the month's peak:
+
+```yaml
+type: custom:echarts-card
+chart_type: gauge
+series:
+  - entity: sensor.power
+    max:
+      entity: sensor.peak_power
+      transform: return x * 1.2;
+    color_threshold:
+      - { value: 0, color: "#10B981" }
+      - entity: sensor.peak_power
+        transform: return x * 0.8;
+        color: "#F59E0B"
+      - { entity: sensor.peak_power, color: "#EF4444" }
+```
+
+While the entity has no number, the gauge uses the default, `0` or `100`.
 
 ### Dashed and dotted lines
 

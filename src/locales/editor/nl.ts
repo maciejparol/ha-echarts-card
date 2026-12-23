@@ -146,6 +146,10 @@ export const nl: Record<EditorKey, string> = {
     "Uit: waar de geschiedenis van de recorder niet reikt, begint de lijn met statistieken per uur of per dag. Aan: alleen opgeslagen statussen worden getekend en de instellingen voor langetermijnstatistieken worden niet gebruikt.",
   "editor.percentiles": "Percentielen (bijv. 10, 50, 90)",
   "editor.color_threshold": "Kleuren op waarde",
+  "editor.min_entity": "Minimum uit een entiteit",
+  "editor.max_entity": "Maximum uit een entiteit",
+  "editor.end_help":
+    "In plaats van een getal: het bereik van een meter of radar volgt deze entiteit.",
   "editor.threshold_entity_help":
     "In plaats van een waarde: de kleur begint bij de huidige waarde van deze entiteit.",
   "editor.formula": "Formule",
