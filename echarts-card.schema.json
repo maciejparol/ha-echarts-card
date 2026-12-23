@@ -1320,14 +1320,76 @@
           "markdownDescription": "The one value of donuts, gauges, radars, sankeys and the header: any `group_by` function, over the window.\n\nDefault: latest."
         },
         "min": {
-          "type": "number",
-          "description": "The range of gauges and radars. Default: 0, 100.",
-          "markdownDescription": "The range of gauges and radars.\n\nDefault: `0`, `100`."
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?:[a-z0-9_]+\\.[a-z0-9_]+|-?\\d+(?:\\.\\d+)?)\\s*$"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entity": {
+                  "title": "entity id",
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+                  "patternErrorMessage": "Use an entity id such as sensor.power."
+                },
+                "attribute": {
+                  "type": "string"
+                },
+                "transform": {
+                  "title": "JavaScript",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "entity"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "errorMessage": "Use a number, or an entity with it, such as input_number.limit or { entity: input_number.limit, transform: return x * 1.2; }.",
+          "description": "The range of gauges and radars. An entity instead of a number follows it, see below. Default: 0, 100.",
+          "markdownDescription": "The range of gauges and radars. An entity instead of a number follows it, see [below](https://github.com/maciejparol/ha-echarts-card#a-gauge-whose-range-follows-an-entity).\n\nDefault: `0`, `100`."
         },
         "max": {
-          "type": "number",
-          "description": "The range of gauges and radars. Default: 0, 100.",
-          "markdownDescription": "The range of gauges and radars.\n\nDefault: `0`, `100`."
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?:[a-z0-9_]+\\.[a-z0-9_]+|-?\\d+(?:\\.\\d+)?)\\s*$"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entity": {
+                  "title": "entity id",
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+                  "patternErrorMessage": "Use an entity id such as sensor.power."
+                },
+                "attribute": {
+                  "type": "string"
+                },
+                "transform": {
+                  "title": "JavaScript",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "entity"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "errorMessage": "Use a number, or an entity with it, such as input_number.limit or { entity: input_number.limit, transform: return x * 1.2; }.",
+          "description": "The range of gauges and radars. An entity instead of a number follows it, see below. Default: 0, 100.",
+          "markdownDescription": "The range of gauges and radars. An entity instead of a number follows it, see [below](https://github.com/maciejparol/ha-echarts-card#a-gauge-whose-range-follows-an-entity).\n\nDefault: `0`, `100`."
         },
         "source": {
           "anyOf": [
@@ -2658,10 +2720,72 @@
           ]
         },
         "min": {
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?:[a-z0-9_]+\\.[a-z0-9_]+|-?\\d+(?:\\.\\d+)?)\\s*$"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entity": {
+                  "title": "entity id",
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+                  "patternErrorMessage": "Use an entity id such as sensor.power."
+                },
+                "attribute": {
+                  "type": "string"
+                },
+                "transform": {
+                  "title": "JavaScript",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "entity"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "errorMessage": "Use a number, or an entity with it, such as input_number.limit or { entity: input_number.limit, transform: return x * 1.2; }."
         },
         "max": {
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?:[a-z0-9_]+\\.[a-z0-9_]+|-?\\d+(?:\\.\\d+)?)\\s*$"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "entity": {
+                  "title": "entity id",
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+                  "patternErrorMessage": "Use an entity id such as sensor.power."
+                },
+                "attribute": {
+                  "type": "string"
+                },
+                "transform": {
+                  "title": "JavaScript",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "entity"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "errorMessage": "Use a number, or an entity with it, such as input_number.limit or { entity: input_number.limit, transform: return x * 1.2; }."
         },
         "source": {
           "anyOf": [

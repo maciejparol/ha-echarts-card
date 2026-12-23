@@ -146,6 +146,10 @@ export const es: Record<EditorKey, string> = {
     "Desactivado: donde no llega el historial del grabador, la línea empieza con estadísticas por hora o por día. Activado: solo se dibujan los estados grabados y no se usan los ajustes de estadísticas a largo plazo.",
   "editor.percentiles": "Percentiles (p. ej. 10, 50, 90)",
   "editor.color_threshold": "Colores según el valor",
+  "editor.min_entity": "Mínimo de una entidad",
+  "editor.max_entity": "Máximo de una entidad",
+  "editor.end_help":
+    "En lugar de un número: el rango del indicador o radar sigue a esta entidad.",
   "editor.threshold_entity_help":
     "En lugar de un valor: el color empieza en el valor actual de esta entidad.",
   "editor.formula": "Fórmula",

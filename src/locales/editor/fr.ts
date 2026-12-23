@@ -146,6 +146,10 @@ export const fr: Record<EditorKey, string> = {
     "Désactivé : là où l'historique de l'enregistreur ne va pas, la ligne commence par des statistiques horaires ou journalières. Activé : seuls les états enregistrés sont tracés et les réglages des statistiques à long terme ne servent pas.",
   "editor.percentiles": "Centiles (ex. 10, 50, 90)",
   "editor.color_threshold": "Couleurs selon la valeur",
+  "editor.min_entity": "Minimum d'une entité",
+  "editor.max_entity": "Maximum d'une entité",
+  "editor.end_help":
+    "Au lieu d'un nombre : la plage de la jauge ou du radar suit cette entité.",
   "editor.threshold_entity_help":
     "Au lieu d'une valeur : la couleur commence à la valeur actuelle de cette entité.",
   "editor.formula": "Formule",

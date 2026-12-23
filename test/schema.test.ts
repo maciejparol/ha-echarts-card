@@ -27,6 +27,21 @@ describe("the options' schema", () => {
     expect(of({ entity: "sensor.b" })).not.toEqual([]);
   });
 
+  it.each([5, "5", "sensor.b", { entity: "sensor.b", transform: "return x;" }])(
+    "takes %j as the end of a gauge, as the card does",
+    (max) => {
+      const series = [{ entity: "sensor.a", max }];
+      expect(issues({ series })).toEqual([]);
+      expect(() => normalizeConfig(card({ series }))).not.toThrow();
+    },
+  );
+
+  it.each(["big", "~5", {}, true])("turns down %j as the end of a gauge", (max) => {
+    const series = [{ entity: "sensor.a", max }];
+    expect(issues({ series })).not.toEqual([]);
+    expect(() => normalizeConfig(card({ series }))).toThrow();
+  });
+
   it("needs the type and the series", () => {
     expect(validator.validate({}, CARD_REF).map((issue) => issue.message)).toEqual([
       "needs type",

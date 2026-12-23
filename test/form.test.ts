@@ -309,4 +309,49 @@ describe("options that can be written in more than one way", () => {
       null,
     ]);
   });
+
+  describe("with the range of a gauge from an entity", () => {
+    const source = { entity: "sensor.peak", transform: "return x * 1.2;" };
+    const shownSeries = (series: Json) =>
+      (toForm(card({ series: [{ entity: ENTITY, ...series }] })).series as Json[])[0];
+
+    it("shows a number and an entity in fields of their own", () => {
+      expect(shownSeries({ min: 5, max: source })).toEqual({
+        entity: ENTITY,
+        min: 5,
+        max_entity: source,
+      });
+      expect(shownSeries({ min: "1.5", max: "sensor.peak" })).toEqual({
+        entity: ENTITY,
+        min: "1.5",
+        max_entity: { entity: "sensor.peak" },
+      });
+    });
+
+    it("keeps an entity as it was written when something else changes", () => {
+      for (const max of ["sensor.peak", source]) {
+        expect(inSeries({ max }, { min: 1 })).toEqual({ entity: ENTITY, max, min: 1 });
+      }
+    });
+
+    it("writes what was filled in last", () => {
+      const both = { entity: ENTITY, max: source };
+      expect(inSeries({}, { max_entity: source })).toEqual(both);
+      expect(inSeries({ max: 5 }, { max_entity: source })).toEqual(both);
+      expect(inSeries({ max: source }, { max: 5 })).toEqual({ entity: ENTITY, max: 5 });
+      expect(
+        inSeries({ max: "sensor.peak" }, { max_entity: { ...source, attribute: "" } }),
+      ).toEqual(both);
+    });
+
+    it("takes it out when the entity is cleared", () => {
+      for (const max_entity of [undefined, {}, { ...source, entity: "" }]) {
+        expect(inSeries({ max: source }, { max_entity })).toEqual({ entity: ENTITY });
+        expect(inSeries({ max: 5 }, { max_entity })).toEqual({
+          entity: ENTITY,
+          max: 5,
+        });
+      }
+    });
+  });
 });

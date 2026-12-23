@@ -77,6 +77,64 @@ describe("thresholds from entities", () => {
   });
 });
 
+describe("a range from entities", () => {
+  const gauge = (range: Json) => ({
+    type: "custom:echarts-card",
+    chart_type: "gauge",
+    series: [{ entity: "sensor.a", ...range }],
+  });
+  const ends = (states: Parameters<typeof fakeHass>[0], range: Json) => {
+    const series = withLimits(normalizeConfig(gauge(range)), fakeHass(states))
+      .series[0];
+    return [series?.min, series?.max];
+  };
+
+  it("takes a state, or an attribute, transformed", () => {
+    const states = [entity(LIMIT, "10"), entity("climate.a", "heat", { low: 5 })];
+    expect(ends(states, { max: LIMIT })).toEqual([undefined, 10]);
+    expect(
+      ends(states, {
+        min: { entity: "climate.a", attribute: "low" },
+        max: { entity: LIMIT, transform: "return x * 1.2;" },
+      }),
+    ).toEqual([5, 12]);
+  });
+
+  it("keeps a fixed end beside one from an entity", () => {
+    expect(ends([entity(LIMIT, "10")], { min: 2, max: LIMIT })).toEqual([2, 10]);
+    expect(ends([], { min: "-1.5", max: "" })).toEqual([-1.5, undefined]);
+  });
+
+  it("falls back to the default while the entity has no number", () => {
+    expect(ends([entity(LIMIT, "unavailable")], { max: LIMIT })).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(ends([], { min: LIMIT })).toEqual([undefined, undefined]);
+  });
+
+  it("lists the entities, so that the card follows them", () => {
+    const config = normalizeConfig(
+      gauge({ min: "sensor.low", max: { entity: LIMIT } }),
+    );
+    expect(limitEntities(config)).toEqual(["sensor.low", LIMIT]);
+  });
+
+  it.each([true, "big", "~5", "opower:energy", {}, { entity: "" }, [LIMIT]])(
+    "turns down %j",
+    (max) => {
+      expect(() => normalizeConfig(gauge({ max }))).toThrow(
+        /max of sensor.a must be a number or an entity/,
+      );
+    },
+  );
+
+  it("names the end whose transform is wrong", () => {
+    const max = { entity: LIMIT, transform: "return (" };
+    expect(() => normalizeConfig(gauge({ max }))).toThrow(/max of sensor.a/);
+  });
+});
+
 describe("a card with a threshold from an entity", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW });
@@ -119,6 +177,23 @@ describe("a card with a threshold from an entity", () => {
     await settle(card);
     expect(edges()).toContain('"gte":30');
     expect(color()).not.toBe(before);
+  });
+
+  it("moves the end of a gauge with its entity", async () => {
+    const card = document.createElement("echarts-card");
+    const max = { entity: LIMIT, transform: "return x * 1.2;" };
+    card.setConfig({
+      type: "custom:echarts-card",
+      chart_type: "gauge",
+      series: [{ entity: "sensor.a", max }],
+    });
+    card.hass = hassWith("20");
+    document.body.append(card);
+    await settle(card);
+    expect(edges()).toContain('"max":24');
+    card.hass = hassWith("30", NOW + 1000);
+    await settle(card);
+    expect(edges()).toContain('"max":36');
   });
 
   it("shows what its transform throws", async () => {

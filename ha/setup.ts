@@ -10,7 +10,7 @@ import {
   type Session,
   type Tokens,
 } from "./api";
-import { CONFIG, DASHBOARD, ENERGY, LIGHT, POWER } from "./dashboard";
+import { CONFIG, DASHBOARD, ENERGY, LIGHT, PEAK, POWER } from "./dashboard";
 
 const run = promisify(execFile);
 const HOUR = 3_600_000;
@@ -117,6 +117,7 @@ const fill = async (url: string, token: string, session: Session): Promise<void>
     state_class: "measurement",
     friendly_name: "Power",
   };
+  await setState(url, token, PEAK, "1000", { ...power, friendly_name: "Peak" });
   for (const [index, state] of ["420", "560", "380", "500"].entries()) {
     await setState(url, token, POWER, state, power);
     await setState(url, token, LIGHT, index % 2 ? "on" : "off", {

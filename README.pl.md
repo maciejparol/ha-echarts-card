@@ -198,6 +198,9 @@ series:
       - { value: 85, color: "#EF4444" }
 ```
 
+`min` i `max` mogą też brać wartość z encji: `max: input_number.limit` albo
+`max: { entity: sensor.szczyt, transform: return x * 1.2; }`.
+
 ```yaml
 # Energia w każdej godzinie tygodnia
 type: custom:echarts-card

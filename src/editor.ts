@@ -227,6 +227,12 @@ export const configForm = (
     );
   const group = (entries: Field[]) => ({ object: { fields: fields(entries) } });
 
+  const end = group([
+    ["entity", { entity: {} }, { help: label("end_help"), required: true }],
+    ["attribute", text],
+    ["transform", code],
+  ]);
+
   const options = fields([
     ["entity", entityOrStatistic(statistics)],
     ["formula", text, { help: label("formula_help") }],
@@ -294,6 +300,8 @@ export const configForm = (
     ["max", amount],
     ["invert", toggle],
     ["extend_to", select(["now", "end", "off"], "extend")],
+    ["min_entity", end],
+    ["max_entity", end],
     [
       "color_threshold",
       {
